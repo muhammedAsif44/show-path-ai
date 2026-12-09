@@ -10,6 +10,7 @@
 - Point-only: AI never acts in the customer's app.
 
 - Row-Level Security is added together with login (admin module). Until then tables already have `company_id`, and `POST /meetings` finds a product by its globally unique `slug`. (Decided 2026-12-09.)
+- Customers join with a **personal invite link** (`/join/<random code>`), no account or password. Only a SHA-256 hash of the code is stored; the code travels in request bodies, never in URLs we log. The invite supplies the email (the browser cannot change it). Role: preset by the company in the invite, else the customer picks on the join form; the AI confirms by voice. Staff create invites by CLI or `POST /invites` with an admin key until staff login exists (Phase 4). (Decided 2026-12-09.)
 
 ## Don'ts
 1. Don't let the AI click/type in a real account.

@@ -79,12 +79,16 @@ Needs section 6 done (packages installed, `pnpm run infra:up` running).
    ```
 2. Copy the API settings: `copy services\api\.env.example services\api\.env`
 3. Start the API: `pnpm run dev:api`, then open http://localhost:8000/docs
-4. Without LiveKit keys, try these in the /docs page ("Try it out"):
-   - `POST /meetings` with `{"product_slug":"tecbooks","customer_name":"Ravi","customer_email":"ravi@example.com","language":"en"}`
-     gives 502 (expected: LiveKit is not configured yet).
-   - Same body with `"product_slug":"nope"` gives 404.
-   - `"customer_email":"bad"` gives 422.
-5. Run the tests: `cd services/api; uv run pytest -v` (Postgres must be running; LiveKit is faked).
+4. Make a personal join link for a customer (prints it once):
+   ```
+   pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com --role accountant --language en
+   ```
+   Copy the code at the end of the link (the part after `/join/`).
+5. In the /docs page ("Try it out"):
+   - `POST /invites/lookup` with `{"code":"<your code>"}` shows what the join form would prefill (no email).
+   - `POST /meetings` with `{"invite_code":"<your code>"}` gives 502 (expected: LiveKit is not configured yet).
+   - Change one letter of the code: you get 404 "Invite not found or expired".
+6. Run the tests: `cd services/api; uv run pytest -v` (Postgres must be running; LiveKit is faked).
 
 ### What is LiveKit, and what do I need?
 LiveKit is the engine for live video and voice calls. Our meeting room is a LiveKit "room". The customer's

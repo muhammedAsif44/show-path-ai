@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     livekit_agent_name: str = "showpath-agent"
     livekit_token_ttl_minutes: int = 60
 
+    # Invites: staff create personal join links. The admin key protects POST /invites until
+    # staff login exists (Phase 4). Empty = that endpoint is switched off.
+    admin_key: SecretStr = SecretStr("")
+    meet_base_url: str = "http://localhost:5173"
+    invite_default_days: int = 7
+
     # Demo data created by `python -m showpath_api.seed`
     seed_product_domain: str = "app.tecbooks.com"
 

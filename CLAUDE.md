@@ -51,6 +51,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
   Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001.
 - Inside one Python service: `uv run pytest`, `uv run ruff check .`, `uv run mypy .`
 - Inside one app: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`
+- Invite a customer (prints a one-time join link): `pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com --role accountant --language en`
 - Database: `pnpm run db:migrate` (= `cd services/api && uv run alembic upgrade head`), `pnpm run db:seed` (demo company + TecBooks).
   New migration after changing a model: `cd services/api && uv run alembic revision --autogenerate -m "what changed"`, then review the file.
 - `services/api` tests need Postgres running (`pnpm run infra:up`). They use a separate `showpath_test` database.

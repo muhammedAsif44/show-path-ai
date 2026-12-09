@@ -2,25 +2,29 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
-Language = Literal["en", "ml", "hi"]
-MeetingStatus = Literal["created", "live", "ended"]
+from showpath_api.schemas.common import Language, MeetingStatus, Role
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class MeetingCreate(BaseModel):
-    """Body of POST /meetings."""
+    """Body of POST /meetings: the customer confirms the join form.
+
+    The email is NOT here. It comes from the invite, so nobody can join as someone else.
+    Leave a field out to use the invite's preset. `role` and `language` are required if the
+    invite does not preset them.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    product_slug: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-    customer_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
-    ]
-    customer_email: EmailStr
-    language: Language
+    invite_code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20)]
+    customer_name: Name | None = None
+    language: Language | None = None
+    role: Role | None = None
 
 
 class MeetingCreated(BaseModel):
@@ -38,6 +42,7 @@ class MeetingOut(BaseModel):
     status: MeetingStatus
     product_slug: str
     language: Language
+    role: Role | None
     room_name: str
     created_at: datetime
     ended_at: datetime | None

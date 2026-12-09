@@ -14,7 +14,9 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
@@ -24,7 +26,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from showpath_api.config import get_settings
+from showpath_api.config import Settings, get_settings
 from showpath_api.db.session import get_session
 from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gateway
 from showpath_api.main import create_app
@@ -94,7 +96,9 @@ async def engine() -> AsyncIterator[AsyncEngine]:
 @pytest.fixture
 async def clean_tables(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE meetings, products, companies RESTART IDENTITY CASCADE"))
+        await conn.execute(
+            text("TRUNCATE meetings, invites, products, companies RESTART IDENTITY CASCADE")
+        )
 
 
 @pytest.fixture
@@ -108,11 +112,13 @@ def livekit() -> FakeLiveKit:
     return FakeLiveKit()
 
 
+ADMIN_KEY = "test-admin-key-123"
+
+
 @pytest.fixture
-async def client(
-    engine: AsyncEngine, clean_tables: None, livekit: FakeLiveKit
-) -> AsyncIterator[AsyncClient]:
-    app = create_app()
+def app(engine: AsyncEngine, clean_tables: None, livekit: FakeLiveKit) -> FastAPI:
+    """The real app, with the database pointed at showpath_test and LiveKit faked."""
+    application = create_app()
     maker = async_sessionmaker(engine, expire_on_commit=False)
 
     async def override_session() -> AsyncIterator[AsyncSession]:
@@ -122,7 +128,16 @@ async def client(
     def override_gateway() -> LiveKitGateway:
         return livekit
 
-    app.dependency_overrides[get_session] = override_session
-    app.dependency_overrides[get_livekit_gateway] = override_gateway
+    def override_settings() -> Settings:
+        return Settings(admin_key=SecretStr(ADMIN_KEY), meet_base_url="https://meet.test")
+
+    application.dependency_overrides[get_session] = override_session
+    application.dependency_overrides[get_livekit_gateway] = override_gateway
+    application.dependency_overrides[get_settings] = override_settings
+    return application
+
+
+@pytest.fixture
+async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c

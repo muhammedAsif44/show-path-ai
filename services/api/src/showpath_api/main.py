@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from showpath_api.config import get_settings
 from showpath_api.logging import configure_logging, request_id_middleware
-from showpath_api.routes import health, meetings
+from showpath_api.routes import health, invites, meetings
 
 
 def create_app() -> FastAPI:
@@ -23,6 +23,7 @@ def create_app() -> FastAPI:
         expose_headers=["X-Request-ID"],
     )
     app.include_router(health.router)
+    app.include_router(invites.router)
     app.include_router(meetings.router)
     return app
 

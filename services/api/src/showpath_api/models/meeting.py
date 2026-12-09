@@ -24,6 +24,13 @@ class Meeting(Base):
     )
     customer_name: Mapped[str] = mapped_column(Text, nullable=False)
     customer_email: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str | None] = mapped_column(Text, nullable=True)
+    invite_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("invites.id", name="fk_meetings_invite_id_invites"),
+        nullable=True,
+        index=True,
+    )
     language: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="created")
     room_name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)

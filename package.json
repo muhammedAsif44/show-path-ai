@@ -23,7 +23,8 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
     "protocol:gen": "pnpm --filter @showpath/protocol gen",
     "db:migrate": "uv run --directory services/api alembic upgrade head",
-    "db:seed": "uv run --directory services/api python -m showpath_api.seed"
+    "db:seed": "uv run --directory services/api python -m showpath_api.seed",
+    "invite:create": "uv run --directory services/api python -m showpath_api.invite create"
   },
   "devDependencies": {
     "prettier": "^3.3.0"

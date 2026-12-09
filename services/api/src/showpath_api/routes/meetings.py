@@ -11,6 +11,7 @@ from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gatew
 from showpath_api.logging import get_logger
 from showpath_api.schemas.meetings import MeetingCreate, MeetingCreated, MeetingOut
 from showpath_api.services import meetings as meetings_service
+from showpath_api.services.invites import InviteInvalidError
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 log = get_logger()
@@ -21,11 +22,16 @@ Gateway = Annotated[LiveKitGateway, Depends(get_livekit_gateway)]
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_meeting(body: MeetingCreate, session: Session, gateway: Gateway) -> MeetingCreated:
-    """Create a meeting and return what the browser needs to join the video room."""
+    """Join with an invite: returns what the browser needs to enter the video room."""
     try:
         return await meetings_service.create_meeting(session, gateway, body)
-    except meetings_service.ProductNotFoundError:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found") from None
+    except InviteInvalidError:
+        # Same answer for unknown, expired and malformed codes: we give no hints.
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Invite not found or expired") from None
+    except meetings_service.MissingChoiceError as error:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{error.field} is required"
+        ) from None
     except LiveKitError:
         log.error("livekit_failed", exc_info=True)
         raise HTTPException(
