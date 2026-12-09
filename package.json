@@ -25,6 +25,7 @@
   "devDependencies": {
     "prettier": "^3.3.0"
   },
+  "packageManager": "pnpm@12.16.1",
   "engines": {
     "node": ">=20"
   }
