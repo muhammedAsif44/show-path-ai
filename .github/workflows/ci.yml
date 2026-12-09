@@ -22,15 +22,15 @@ jobs:
       - run: pnpm -r --if-present build
 
   python:
-    name: Python ${{ matrix.service }} (ruff, mypy, pytest)
+    name: Python ${{ matrix.project }} (ruff, mypy, pytest)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service: [api, agent]
+        project: [services/api, services/agent, packages/protocol/python]
     defaults:
       run:
-        working-directory: services/${{ matrix.service }}
+        working-directory: ${{ matrix.project }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -38,6 +38,25 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy .
       - run: uv run pytest
+
+  protocol-drift:
+    # Fails if someone changed packages/protocol/schema but did not run `pnpm protocol:gen`,
+    # or edited the generated files by hand.
+    name: Protocol generated code is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v7
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+        working-directory: packages/protocol/python
+      - run: pnpm protocol:gen
+      - run: git diff --exit-code -- packages/protocol
 
   compose:
     name: Validate docker-compose file

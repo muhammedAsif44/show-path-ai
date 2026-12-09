@@ -12,15 +12,16 @@
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "test": "pnpm run test:ts && pnpm run test:py",
     "test:ts": "pnpm -r --if-present test",
-    "test:py": "uv run --directory services/api pytest && uv run --directory services/agent pytest",
+    "test:py": "uv run --directory services/api pytest && uv run --directory services/agent pytest && uv run --directory packages/protocol/python pytest",
     "lint": "pnpm run lint:ts && pnpm run lint:py",
     "lint:ts": "pnpm -r --if-present lint",
-    "lint:py": "uv run --directory services/api ruff check . && uv run --directory services/agent ruff check .",
+    "lint:py": "uv run --directory services/api ruff check . && uv run --directory services/agent ruff check . && uv run --directory packages/protocol/python ruff check .",
     "typecheck": "pnpm run typecheck:ts && pnpm run typecheck:py",
     "typecheck:ts": "pnpm -r --if-present typecheck",
-    "typecheck:py": "uv run --directory services/api mypy . && uv run --directory services/agent mypy .",
+    "typecheck:py": "uv run --directory services/api mypy . && uv run --directory services/agent mypy . && uv run --directory packages/protocol/python mypy .",
     "format": "prettier --write \"apps/**/*.{ts,tsx,css,json,html}\" \"*.{json,md}\"",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
+    "protocol:gen": "pnpm --filter @showpath/protocol gen"
   },
   "devDependencies": {
     "prettier": "^3.3.0"

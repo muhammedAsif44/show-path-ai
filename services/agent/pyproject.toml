@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.8",
     "pydantic-settings>=2.4",
+    "showpath-protocol",
 ]
 
 [dependency-groups]
@@ -36,3 +37,6 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv.sources]
+showpath-protocol = { path = "../../packages/protocol/python", editable = true }

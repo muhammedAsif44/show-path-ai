@@ -118,6 +118,8 @@ run(
 );
 run('uv', ['run', 'ruff', 'check', '--fix', '--quiet', pyOut], pyDir);
 run('uv', ['run', 'ruff', 'format', '--quiet', pyOut], pyDir);
+// Always use LF line endings, so Windows and Linux produce identical files.
+writeFileSync(pyOut, readFileSync(pyOut, 'utf8').replace(/\r\n/g, '\n'));
 
 // ---------- 3. TypeScript (Zod) ----------
 
