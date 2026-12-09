@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+
+/* Showpath design tokens (see CLAUDE.md "Code style") */
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #5b47fb;
+  --color-ink: #14122b;
+  --color-coral: #ff6b4a;
+  --color-mint: #14b88f;
+  --color-canvas: #f7f6fd;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
