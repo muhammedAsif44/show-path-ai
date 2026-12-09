@@ -35,10 +35,22 @@ docs             Product and design docs
 ```
 
 ## Commands
-- Python (in each service): `uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run mypy .`
-- TypeScript (in each app): `pnpm install`, `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`
-- Local stack: `docker compose -f infra/docker-compose.yml up -d` (Postgres + pgvector, Redis, MinIO)
-- Migrations: `cd services/api && uv run alembic upgrade head`
+Run these from the repo root unless noted. One-time setup: install Node 22+, pnpm, uv
+(`winget install astral-sh.uv`) and Docker Desktop.
+- Install everything: `pnpm install`, then `uv sync` inside `services/api` and `services/agent`
+- Check everything (lint + typecheck + tests, TS and Python): `pnpm run check`
+- Separate checks: `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`
+  (each also has `:ts` and `:py` versions, e.g. `pnpm run test:py`)
+- Run apps: `pnpm run dev:meet` (http://localhost:5173), `pnpm run dev:admin` (http://localhost:5174),
+  `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent`
+- Format TS/JSON: `pnpm run format`
+- Local stack: `pnpm run infra:up` / `pnpm run infra:down`
+  (= `docker compose -f infra/docker-compose.yml up -d` / `down`).
+  Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001.
+- Inside one Python service: `uv run pytest`, `uv run ruff check .`, `uv run mypy .`
+- Inside one app: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`
+- Migrations (after Alembic is added in Phase 2): `cd services/api && uv run alembic upgrade head`
+- CI: `.github/workflows/ci.yml` runs the TS checks, Python checks per service and a compose-file check on every push.
 (Update this section when commands change.)
 
 ## How to work in this repo

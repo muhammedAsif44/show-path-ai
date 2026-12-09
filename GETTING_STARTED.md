@@ -30,3 +30,40 @@ Commit them first: `git add . && git commit -m "Project docs and Claude Code set
 
 ## 5. Your first prompt
 See docs/BUILD_PROMPTS.md → P0. Or simply type `/next-step`.
+
+## 6. Run everything on your laptop (Windows, PowerShell)
+Needs: Node 22+, pnpm, uv (`winget install astral-sh.uv`), Docker Desktop (running).
+Open a new terminal after installing uv so it is on your PATH.
+
+1. Install packages
+   ```
+   pnpm install
+   cd services/api; uv sync; cd ../..
+   cd services/agent; uv sync; cd ../..
+   ```
+2. (Optional) copy settings templates. Defaults work without them.
+   ```
+   copy infra\.env.example infra\.env
+   copy services\api\.env.example services\api\.env
+   copy services\agent\.env.example services\agent\.env
+   copy apps\meet\.env.example apps\meet\.env
+   copy apps\admin\.env.example apps\admin\.env
+   ```
+3. Start Postgres, Redis, MinIO
+   ```
+   pnpm run infra:up
+   docker compose -f infra/docker-compose.yml ps
+   ```
+   All three should show "healthy". MinIO console: http://localhost:9001 (login showpath / showpath-secret).
+4. Run each program in its own terminal
+   ```
+   pnpm run dev:api      # http://localhost:8000/health and http://localhost:8000/docs
+   pnpm run dev:agent    # prints a hello message
+   pnpm run dev:meet     # http://localhost:5173
+   pnpm run dev:admin    # http://localhost:5174
+   ```
+5. Check the code (lint, types, tests for everything)
+   ```
+   pnpm run check
+   ```
+6. Stop the database stack: `pnpm run infra:down` (add `-v` inside the compose command to delete data).

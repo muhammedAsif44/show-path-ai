@@ -4,11 +4,11 @@
 
 ### Phase 0 — Prepare
 - [ ] Written employer permission + TecBooks demo approval (Asif, outside code)
-- [ ] Monorepo structure + tooling (uv, pnpm workspaces, ruff, mypy, eslint, prettier)
-- [ ] GitHub Actions CI: lint, typecheck, tests for Python & TS
-- [ ] infra/docker-compose.yml: Postgres+pgvector, Redis, MinIO
+- [x] Monorepo structure + tooling (uv, pnpm workspaces, ruff, mypy, eslint, prettier)
+- [x] GitHub Actions CI: lint, typecheck, tests for Python & TS (first run on GitHub not yet checked)
+- [x] infra/docker-compose.yml: Postgres+pgvector, Redis, MinIO
 - [ ] packages/protocol: JSON Schemas + generated Pydantic & Zod + round-trip tests
-- [ ] .env.example for all services
+- [x] .env.example for all services
 - [ ] evals/: format + first 30 TecBooks screenshots & 30 questions (data by Asif)
 Done when: CI green; protocol used in a Python and a TS test.
 
@@ -61,4 +61,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - [ ] Chrome Web Store; product script; docker-compose self-host; docs; OSS release
 
 ## Progress log
-- (date) — note
+- 2026-12-09: Phase 0 scaffolding done. Monorepo (pnpm workspaces + uv), hello-world in meet, admin, api, agent, docker-compose (Postgres+pgvector, Redis, MinIO), CI workflow, .env.example files. Host ports are 5434 (Postgres) and 6380 (Redis) to avoid clashes. MinIO image is cgr.dev/chainguard/minio because upstream no longer publishes images. TypeScript is pinned to 6.0.3 because typescript-eslint does not support TS 7. Still open in Phase 0: employer permission, packages/protocol, evals data.
