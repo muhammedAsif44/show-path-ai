@@ -21,7 +21,9 @@
     "typecheck:py": "uv run --directory services/api mypy . && uv run --directory services/agent mypy . && uv run --directory packages/protocol/python mypy .",
     "format": "prettier --write \"apps/**/*.{ts,tsx,css,json,html}\" \"*.{json,md}\"",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
-    "protocol:gen": "pnpm --filter @showpath/protocol gen"
+    "protocol:gen": "pnpm --filter @showpath/protocol gen",
+    "db:migrate": "uv run --directory services/api alembic upgrade head",
+    "db:seed": "uv run --directory services/api python -m showpath_api.seed"
   },
   "devDependencies": {
     "prettier": "^3.3.0"

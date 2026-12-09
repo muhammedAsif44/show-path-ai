@@ -9,6 +9,8 @@
 - Web products only; desktop browsers only.
 - Point-only: AI never acts in the customer's app.
 
+- Row-Level Security is added together with login (admin module). Until then tables already have `company_id`, and `POST /meetings` finds a product by its globally unique `slug`. (Decided 2026-12-09.)
+
 ## Don'ts
 1. Don't let the AI click/type in a real account.
 2. Don't rely only on vision-guessed coordinates; Helper positions first, OCR fallback.

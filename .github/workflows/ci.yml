@@ -31,6 +31,23 @@ jobs:
     defaults:
       run:
         working-directory: ${{ matrix.project }}
+    # services/api tests need a real PostgreSQL (they create a separate "showpath_test" database).
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: showpath
+          POSTGRES_PASSWORD: showpath
+          POSTGRES_DB: showpath
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U showpath"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SHOWPATH_API_DATABASE_URL: postgresql+asyncpg://showpath:showpath@localhost:5432/showpath
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

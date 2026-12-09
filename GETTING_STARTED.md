@@ -68,3 +68,36 @@ Open a new terminal after installing uv so it is on your PATH.
    pnpm run check
    ```
 6. Stop the database stack: `pnpm run infra:down` (add `-v` inside the compose command to delete data).
+
+## 7. Try the meetings API (P2)
+Needs section 6 done (packages installed, `pnpm run infra:up` running).
+
+1. Create the tables, then add the demo company and TecBooks product:
+   ```
+   pnpm run db:migrate
+   pnpm run db:seed
+   ```
+2. Copy the API settings: `copy services\api\.env.example services\api\.env`
+3. Start the API: `pnpm run dev:api`, then open http://localhost:8000/docs
+4. Without LiveKit keys, try these in the /docs page ("Try it out"):
+   - `POST /meetings` with `{"product_slug":"tecbooks","customer_name":"Ravi","customer_email":"ravi@example.com","language":"en"}`
+     gives 502 (expected: LiveKit is not configured yet).
+   - Same body with `"product_slug":"nope"` gives 404.
+   - `"customer_email":"bad"` gives 422.
+5. Run the tests: `cd services/api; uv run pytest -v` (Postgres must be running; LiveKit is faked).
+
+### What is LiveKit, and what do I need?
+LiveKit is the engine for live video and voice calls. Our meeting room is a LiveKit "room". The customer's
+browser and our AI agent both join it. You do not run LiveKit yourself: LiveKit Cloud runs it for you (free tier).
+To try POST /meetings for real:
+1. Make a free project at https://cloud.livekit.io
+2. In the project settings, create an API key. You get 3 things: a URL (`wss://...livekit.cloud`), an API key and an API secret.
+3. Put them in `services/api/.env` (never in chat, never in git):
+   ```
+   SHOWPATH_API_LIVEKIT_URL=wss://your-project.livekit.cloud
+   SHOWPATH_API_LIVEKIT_API_KEY=your key
+   SHOWPATH_API_LIVEKIT_API_SECRET=your secret
+   ```
+4. Restart the API and call `POST /meetings` again. You should get 201 with `meeting_id`, `livekit_url` and `token`.
+   In the LiveKit Cloud dashboard you can then see the room and the dispatch request for "showpath-agent".
+   The agent itself does not join yet, because no agent worker is running (that is a later module).
