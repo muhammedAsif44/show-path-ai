@@ -44,6 +44,8 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - Run apps: `pnpm run dev:meet` (http://localhost:5173), `pnpm run dev:admin` (http://localhost:5174),
   `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent`
 - Format TS/JSON: `pnpm run format`
+- Regenerate protocol code after editing `packages/protocol/schema/`: `pnpm protocol:gen`
+  (Python protocol package: `cd packages/protocol/python && uv sync`, then `uv run pytest`)
 - Local stack: `pnpm run infra:up` / `pnpm run infra:down`
   (= `docker compose -f infra/docker-compose.yml up -d` / `down`).
   Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001.

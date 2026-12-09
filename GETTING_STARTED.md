@@ -40,6 +40,7 @@ Open a new terminal after installing uv so it is on your PATH.
    pnpm install
    cd services/api; uv sync; cd ../..
    cd services/agent; uv sync; cd ../..
+   cd packages/protocol/python; uv sync; cd ../../..
    ```
 2. (Optional) copy settings templates. Defaults work without them.
    ```
