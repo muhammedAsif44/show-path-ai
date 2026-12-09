@@ -1,18 +1,50 @@
 """Settings read from environment variables (or a local .env file).
 
 pydantic-settings turns env vars like SHOWPATH_API_ENV into typed Python fields.
+Secrets use SecretStr so they never show up in logs or repr().
 """
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from functools import lru_cache
+from typing import Annotated
+
+from pydantic import SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SHOWPATH_API_", env_file=".env", extra="ignore")
 
     env: str = "development"
+    log_level: str = "INFO"
+
     database_url: str = "postgresql+asyncpg://showpath:showpath@localhost:5434/showpath"
     redis_url: str = "redis://localhost:6380/0"
 
+    # Browser origins allowed to call the API (meet and admin). In .env: comma separated.
+    cors_origins: Annotated[list[str], NoDecode] = [
+        "http://localhost:5173",
+        "http://localhost:5174",
+    ]
 
+    # LiveKit (server side only. The secret must never reach the browser.)
+    livekit_url: str = "wss://your-project.livekit.cloud"
+    livekit_api_key: SecretStr = SecretStr("")
+    livekit_api_secret: SecretStr = SecretStr("")
+    livekit_agent_name: str = "showpath-agent"
+    livekit_token_ttl_minutes: int = 60
+
+    # Demo data created by `python -m showpath_api.seed`
+    seed_product_domain: str = "app.tecbooks.com"
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def split_origins(cls, value: object) -> object:
+        """Allow "a,b" in .env as well as a real list."""
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+
+@lru_cache
 def get_settings() -> Settings:
     return Settings()

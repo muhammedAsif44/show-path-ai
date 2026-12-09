@@ -1,21 +1,29 @@
 """FastAPI entry point. Run with: uv run uvicorn showpath_api.main:app --reload"""
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
 
 from showpath_api.config import get_settings
+from showpath_api.logging import configure_logging, request_id_middleware
+from showpath_api.routes import health
 
 
-class Health(BaseModel):
-    status: str
-    service: str
-    env: str
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+
+    app = FastAPI(title="Showpath API", version="0.0.0")
+    app.middleware("http")(request_id_middleware)
+    # CORS: only the meet and admin addresses from .env may call the API from a browser.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
+    app.include_router(health.router)
+    return app
 
 
-app = FastAPI(title="Showpath API", version="0.0.0")
-
-
-@app.get("/health")
-def health() -> Health:
-    """Tiny hello-world endpoint. Returns 200 when the service is alive."""
-    return Health(status="ok", service="showpath-api", env=get_settings().env)
+app = create_app()
