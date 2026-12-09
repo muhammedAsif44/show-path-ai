@@ -1,0 +1,31 @@
+{
+  "name": "showpath",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Showpath monorepo: AI onboarding meetings for SaaS products",
+  "scripts": {
+    "dev:meet": "pnpm --filter @showpath/meet dev",
+    "dev:admin": "pnpm --filter @showpath/admin dev",
+    "dev:api": "uv run --directory services/api uvicorn showpath_api.main:app --reload --port 8000",
+    "dev:agent": "uv run --directory services/agent python -m showpath_agent",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "test": "pnpm run test:ts && pnpm run test:py",
+    "test:ts": "pnpm -r --if-present test",
+    "test:py": "uv run --directory services/api pytest && uv run --directory services/agent pytest",
+    "lint": "pnpm run lint:ts && pnpm run lint:py",
+    "lint:ts": "pnpm -r --if-present lint",
+    "lint:py": "uv run --directory services/api ruff check . && uv run --directory services/agent ruff check .",
+    "typecheck": "pnpm run typecheck:ts && pnpm run typecheck:py",
+    "typecheck:ts": "pnpm -r --if-present typecheck",
+    "typecheck:py": "uv run --directory services/api mypy . && uv run --directory services/agent mypy .",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json,html}\" \"*.{json,md}\"",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

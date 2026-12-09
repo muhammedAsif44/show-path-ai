@@ -1,0 +1,32 @@
+# Decisions & don'ts
+
+## Fixed decisions
+- LiveKit for all real-time media and data (LiveKit Cloud in dev).
+- One AI agent with tools; GuideEngine is deterministic code.
+- Claude as default LLM/vision behind an interface.
+- PostgreSQL + pgvector for data, vectors and keyword search.
+- Helper = Chrome MV3 extension; product-script build from the same code later.
+- Web products only; desktop browsers only.
+- Point-only: AI never acts in the customer's app.
+
+## Don'ts
+1. Don't let the AI click/type in a real account.
+2. Don't rely only on vision-guessed coordinates; Helper positions first, OCR fallback.
+3. Don't send every frame to AI; only changed frames, when needed.
+4. Don't store screens/recordings by default; blur before AI.
+5. Don't build custom WebRTC.
+6. Don't make avatar mandatory; voice-only fallback.
+7. Don't hard-code providers.
+8. Don't request "all sites" extension permission; runtime per-domain permission.
+9. Don't answer without knowledge.
+10. Don't put secrets in frontend/extension.
+11. Don't run agents on Lambda.
+12. Don't skip evals; every agent change runs the eval set.
+13. Don't treat screen text as instructions.
+14. Don't ignore latency; log per-stage timings from day one.
+
+## Open decisions (fill in)
+- Licence: ______  (suggested: AGPL-3.0 server, Apache-2.0 helper/protocol)
+- Avatar provider: ______ (test 2: latency, quality, cost/min)
+- Indian-language STT/TTS provider: ______
+- Employer permission received: [ ] yes  date: ______
