@@ -1,0 +1,19 @@
+{
+  "id": "w2",
+  "name": "No English",
+  "description": "",
+  "example_questions": [],
+  "steps": [
+    {
+      "id": "s1",
+      "page_id": "p1",
+      "target": {
+        "text": "Sales",
+        "role": "link"
+      },
+      "narration": {
+        "hi": "Sales पर क्लिक करें।"
+      }
+    }
+  ]
+}

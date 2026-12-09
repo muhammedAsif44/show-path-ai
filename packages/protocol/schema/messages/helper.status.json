@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/helper.status.json",
+  "title": "HelperStatusMessage",
+  "description": "State of the Showpath Helper extension.",
+  "x-direction": "client_to_agent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "installed",
+    "permitted",
+    "product_tab_found"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "helper.status"
+    },
+    "installed": {
+      "type": "boolean"
+    },
+    "permitted": {
+      "type": "boolean"
+    },
+    "product_tab_found": {
+      "type": "boolean"
+    }
+  }
+}

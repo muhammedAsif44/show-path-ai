@@ -1,0 +1,23 @@
+{
+  "id": "tecbooks-invoices",
+  "product_id": "tecbooks",
+  "url_pattern": "/invoices",
+  "title": "Invoices",
+  "headings": [
+    "Invoices"
+  ],
+  "description": "List of all invoices. Start a new invoice from here.",
+  "elements": [
+    {
+      "name": "New Invoice",
+      "role": "button",
+      "purpose": "Starts a new invoice."
+    },
+    {
+      "name": "Search",
+      "role": "searchbox",
+      "purpose": "Finds an invoice by number or customer."
+    }
+  ],
+  "screenshot_key": "tecbooks/pages/invoices.png"
+}

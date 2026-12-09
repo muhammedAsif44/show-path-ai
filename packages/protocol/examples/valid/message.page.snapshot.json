@@ -1,0 +1,47 @@
+{
+  "v": 1,
+  "id": "6f1c2b9e-3d4a-4b5c-8d6e-7f8091a2b309",
+  "ts": 1765270000009,
+  "type": "page.snapshot",
+  "url": "https://app.tecbooks.example/invoices",
+  "title": "Invoices - TecBooks",
+  "headings": [
+    "Invoices"
+  ],
+  "elements": [
+    {
+      "id": "el-1",
+      "text": "Sales",
+      "role": "link",
+      "box": [
+        0.02,
+        0.101,
+        0.12,
+        0.04
+      ]
+    },
+    {
+      "id": "el-2",
+      "text": "New Invoice",
+      "role": "button",
+      "box": [
+        0.02,
+        0.10200000000000001,
+        0.12,
+        0.04
+      ]
+    },
+    {
+      "id": "el-3",
+      "text": "",
+      "role": "button",
+      "box": [
+        0.02,
+        0.10300000000000001,
+        0.12,
+        0.04
+      ],
+      "aria_label": "Search"
+    }
+  ]
+}

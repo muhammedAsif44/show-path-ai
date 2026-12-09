@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/page.changed.json",
+  "title": "PageChangedMessage",
+  "description": "The customer moved to another page.",
+  "x-direction": "client_to_agent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "url",
+    "title"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "page.changed"
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    }
+  }
+}

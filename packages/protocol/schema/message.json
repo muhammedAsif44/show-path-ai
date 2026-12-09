@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "message.json",
+  "title": "Message",
+  "description": "Any data-channel message. The \"type\" field says which one.",
+  "oneOf": [
+    {
+      "$ref": "messages/arrow.show.json"
+    },
+    {
+      "$ref": "messages/arrow.clear.json"
+    },
+    {
+      "$ref": "messages/status.json"
+    },
+    {
+      "$ref": "messages/plan.update.json"
+    },
+    {
+      "$ref": "messages/caption.json"
+    },
+    {
+      "$ref": "messages/handoff.json"
+    },
+    {
+      "$ref": "messages/page.snapshot.json"
+    },
+    {
+      "$ref": "messages/page.changed.json"
+    },
+    {
+      "$ref": "messages/click.json"
+    },
+    {
+      "$ref": "messages/helper.status.json"
+    },
+    {
+      "$ref": "messages/chat.json"
+    }
+  ],
+  "discriminator": {
+    "propertyName": "type"
+  }
+}

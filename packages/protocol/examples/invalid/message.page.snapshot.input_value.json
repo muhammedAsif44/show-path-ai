@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "id": "6f1c2b9e-3d4a-4b5c-8d6e-7f8091a2b325",
+  "ts": 1765270000025,
+  "type": "page.snapshot",
+  "url": "https://app.tecbooks.example/login",
+  "title": "Login",
+  "headings": [],
+  "elements": [
+    {
+      "id": "el-1",
+      "text": "Email",
+      "role": "textbox",
+      "box": [
+        0.02,
+        0.101,
+        0.12,
+        0.04
+      ],
+      "value": "ravi@example.com"
+    }
+  ]
+}

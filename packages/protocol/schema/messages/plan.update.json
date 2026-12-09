@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/plan.update.json",
+  "title": "PlanUpdateMessage",
+  "description": "The current learning plan and the state of each item.",
+  "x-direction": "agent_to_client",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "plan_id",
+    "items"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "plan.update"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.json#/$defs/PlanItem"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/page.snapshot.json",
+  "title": "PageSnapshotMessage",
+  "description": "What is on the product page. Max 80 elements. Never values the user typed.",
+  "x-direction": "client_to_agent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "url",
+    "title",
+    "headings",
+    "elements"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "page.snapshot"
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "headings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.json#/$defs/PageElement"
+      },
+      "maxItems": 80
+    }
+  }
+}

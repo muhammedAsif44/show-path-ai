@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "6f1c2b9e-3d4a-4b5c-8d6e-7f8091a2b312",
+  "ts": 1765270000012,
+  "type": "click",
+  "element": {
+    "id": "el-2",
+    "text": "New Invoice",
+    "role": "button"
+  }
+}

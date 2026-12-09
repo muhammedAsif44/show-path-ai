@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/handoff.json",
+  "title": "HandoffMessage",
+  "description": "A human support person is being called or has joined.",
+  "x-direction": "agent_to_client",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "state"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "handoff"
+    },
+    "state": {
+      "enum": [
+        "requested",
+        "joined",
+        "ended"
+      ]
+    },
+    "staff_name": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

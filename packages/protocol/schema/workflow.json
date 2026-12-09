@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow.json",
+  "title": "Workflow",
+  "description": "A task the AI can guide, e.g. \"Create invoice\", as ordered steps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "example_questions", "steps"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "example_questions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "title": "WorkflowStep",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "page_id", "target", "narration"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "page_id": { "type": "string", "minLength": 1, "description": "Id of the PageCard this step happens on." },
+          "target": { "$ref": "common.json#/$defs/StepTarget" },
+          "narration": {
+            "title": "Narration",
+            "description": "What the AI says for this step, per language. English is required.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["en"],
+            "properties": {
+              "en": { "type": "string", "minLength": 1 },
+              "ml": { "type": "string", "minLength": 1 },
+              "hi": { "type": "string", "minLength": 1 }
+            }
+          },
+          "optional": { "type": "boolean", "default": false, "description": "true = the customer may skip this step." }
+        }
+      }
+    }
+  }
+}

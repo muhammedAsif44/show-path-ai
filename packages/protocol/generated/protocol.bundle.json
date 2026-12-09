@@ -1,0 +1,803 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Message",
+  "description": "Any data-channel message. The \"type\" field says which one.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ArrowShowMessage"
+    },
+    {
+      "$ref": "#/$defs/ArrowClearMessage"
+    },
+    {
+      "$ref": "#/$defs/StatusMessage"
+    },
+    {
+      "$ref": "#/$defs/PlanUpdateMessage"
+    },
+    {
+      "$ref": "#/$defs/CaptionMessage"
+    },
+    {
+      "$ref": "#/$defs/HandoffMessage"
+    },
+    {
+      "$ref": "#/$defs/PageSnapshotMessage"
+    },
+    {
+      "$ref": "#/$defs/PageChangedMessage"
+    },
+    {
+      "$ref": "#/$defs/ClickMessage"
+    },
+    {
+      "$ref": "#/$defs/HelperStatusMessage"
+    },
+    {
+      "$ref": "#/$defs/ChatMessage"
+    }
+  ],
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "$defs": {
+    "ProtocolVersion": {
+      "title": "ProtocolVersion",
+      "description": "Protocol version. Bump only for breaking changes.",
+      "const": 1
+    },
+    "MessageId": {
+      "title": "MessageId",
+      "description": "Unique id of this message (UUID).",
+      "type": "string",
+      "format": "uuid"
+    },
+    "Timestamp": {
+      "title": "Timestamp",
+      "description": "When the message was created, in milliseconds since 1970 (Date.now()).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "Fraction": {
+      "title": "Fraction",
+      "description": "A number from 0 to 1 (a share of the screen width or height).",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "Box": {
+      "title": "Box",
+      "description": "Rectangle [x, y, width, height]. Each number is a fraction of the screen, from 0 to 1.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Fraction"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "ArrowTarget": {
+      "title": "ArrowTarget",
+      "description": "How to find the thing the arrow points at. Helper uses text/role/aria_label/selector; video mode uses box.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "aria_label": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/Box"
+        }
+      }
+    },
+    "StepTarget": {
+      "title": "StepTarget",
+      "description": "The element a workflow step points at.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "role"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aria_label": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        }
+      }
+    },
+    "PageElement": {
+      "title": "PageElement",
+      "description": "One visible clickable element on the page. Never contains values the user typed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "role",
+        "box"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aria_label": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/Box"
+        }
+      }
+    },
+    "ClickedElement": {
+      "title": "ClickedElement",
+      "description": "The element the user clicked.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "PlanItem": {
+      "title": "PlanItem",
+      "description": "One item in the customer's learning plan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "state"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "todo",
+            "active",
+            "done"
+          ]
+        }
+      }
+    },
+    "ArrowClearMessage": {
+      "title": "ArrowClearMessage",
+      "description": "Remove the arrow (one step, or all if step_id is missing).",
+      "x-direction": "agent_to_client",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "arrow.clear"
+        },
+        "step_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ArrowShowMessage": {
+      "title": "ArrowShowMessage",
+      "description": "Show an arrow on the element the customer should click.",
+      "x-direction": "agent_to_client",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "step_id",
+        "label",
+        "mode",
+        "target"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "arrow.show"
+        },
+        "step_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short text next to the arrow, e.g. \"Click here\"."
+        },
+        "mode": {
+          "enum": [
+            "dom",
+            "video"
+          ],
+          "description": "dom = Helper draws on the real page; video = draw on the shared video using target.box."
+        },
+        "target": {
+          "$ref": "#/$defs/ArrowTarget"
+        }
+      }
+    },
+    "CaptionMessage": {
+      "title": "CaptionMessage",
+      "description": "Live caption of what the AI says.",
+      "x-direction": "agent_to_client",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "text",
+        "lang",
+        "final"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "caption"
+        },
+        "text": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "description": "Language code, e.g. en, ml, hi."
+        },
+        "final": {
+          "type": "boolean",
+          "description": "false while the sentence is still being spoken."
+        }
+      }
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A chat message typed by the customer.",
+      "x-direction": "client_to_agent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "text"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "chat"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "ClickMessage": {
+      "title": "ClickMessage",
+      "description": "The customer clicked an element.",
+      "x-direction": "client_to_agent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "element"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "click"
+        },
+        "element": {
+          "$ref": "#/$defs/ClickedElement"
+        }
+      }
+    },
+    "HandoffMessage": {
+      "title": "HandoffMessage",
+      "description": "A human support person is being called or has joined.",
+      "x-direction": "agent_to_client",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "state"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "handoff"
+        },
+        "state": {
+          "enum": [
+            "requested",
+            "joined",
+            "ended"
+          ]
+        },
+        "staff_name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "HelperStatusMessage": {
+      "title": "HelperStatusMessage",
+      "description": "State of the Showpath Helper extension.",
+      "x-direction": "client_to_agent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "installed",
+        "permitted",
+        "product_tab_found"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "helper.status"
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "permitted": {
+          "type": "boolean"
+        },
+        "product_tab_found": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PageChangedMessage": {
+      "title": "PageChangedMessage",
+      "description": "The customer moved to another page.",
+      "x-direction": "client_to_agent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "url",
+        "title"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "page.changed"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "PageSnapshotMessage": {
+      "title": "PageSnapshotMessage",
+      "description": "What is on the product page. Max 80 elements. Never values the user typed.",
+      "x-direction": "client_to_agent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "url",
+        "title",
+        "headings",
+        "elements"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "page.snapshot"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "headings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PageElement"
+          },
+          "maxItems": 80
+        }
+      }
+    },
+    "PlanUpdateMessage": {
+      "title": "PlanUpdateMessage",
+      "description": "The current learning plan and the state of each item.",
+      "x-direction": "agent_to_client",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "plan_id",
+        "items"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "plan.update"
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanItem"
+          }
+        }
+      }
+    },
+    "StatusMessage": {
+      "title": "StatusMessage",
+      "description": "What the AI is doing right now.",
+      "x-direction": "agent_to_client",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type",
+        "state"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "status"
+        },
+        "state": {
+          "enum": [
+            "thinking",
+            "looking",
+            "speaking",
+            "waiting_click",
+            "idle"
+          ]
+        }
+      }
+    },
+    "PageCard": {
+      "title": "PageCard",
+      "description": "What Showpath knows about one page of the product.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "product_id",
+        "url_pattern",
+        "title",
+        "headings",
+        "description",
+        "elements"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "product_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path pattern, e.g. \"/invoices\"."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "headings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "title": "PageCardElement",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "role",
+              "purpose"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "screenshot_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Storage key of the page screenshot (optional until a screenshot exists)."
+        }
+      }
+    },
+    "Workflow": {
+      "title": "Workflow",
+      "description": "A task the AI can guide, e.g. \"Create invoice\", as ordered steps.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "example_questions",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "example_questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "title": "WorkflowStep",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "page_id",
+              "target",
+              "narration"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "page_id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Id of the PageCard this step happens on."
+              },
+              "target": {
+                "$ref": "#/$defs/StepTarget"
+              },
+              "narration": {
+                "title": "Narration",
+                "description": "What the AI says for this step, per language. English is required.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "en"
+                ],
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "ml": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "hi": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "optional": {
+                "type": "boolean",
+                "default": false,
+                "description": "true = the customer may skip this step."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

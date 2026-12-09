@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/arrow.clear.json",
+  "title": "ArrowClearMessage",
+  "description": "Remove the arrow (one step, or all if step_id is missing).",
+  "x-direction": "agent_to_client",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "arrow.clear"
+    },
+    "step_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

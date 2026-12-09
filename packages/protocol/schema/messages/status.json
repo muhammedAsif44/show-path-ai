@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/status.json",
+  "title": "StatusMessage",
+  "description": "What the AI is doing right now.",
+  "x-direction": "agent_to_client",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "state"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "status"
+    },
+    "state": {
+      "enum": [
+        "thinking",
+        "looking",
+        "speaking",
+        "waiting_click",
+        "idle"
+      ]
+    }
+  }
+}

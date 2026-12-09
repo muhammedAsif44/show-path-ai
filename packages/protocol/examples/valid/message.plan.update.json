@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "id": "6f1c2b9e-3d4a-4b5c-8d6e-7f8091a2b306",
+  "ts": 1765270000006,
+  "type": "plan.update",
+  "plan_id": "accountant-basics",
+  "items": [
+    {
+      "id": "create-customer",
+      "title": "Create a customer",
+      "state": "done"
+    },
+    {
+      "id": "create-invoice",
+      "title": "Create an invoice",
+      "state": "active"
+    },
+    {
+      "id": "record-payment",
+      "title": "Record a payment",
+      "state": "todo"
+    }
+  ]
+}

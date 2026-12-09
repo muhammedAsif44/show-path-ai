@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/arrow.show.json",
+  "title": "ArrowShowMessage",
+  "description": "Show an arrow on the element the customer should click.",
+  "x-direction": "agent_to_client",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "type",
+    "step_id",
+    "label",
+    "mode",
+    "target"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "../common.json#/$defs/ProtocolVersion"
+    },
+    "id": {
+      "$ref": "../common.json#/$defs/MessageId"
+    },
+    "ts": {
+      "$ref": "../common.json#/$defs/Timestamp"
+    },
+    "type": {
+      "const": "arrow.show"
+    },
+    "step_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short text next to the arrow, e.g. \"Click here\"."
+    },
+    "mode": {
+      "enum": [
+        "dom",
+        "video"
+      ],
+      "description": "dom = Helper draws on the real page; video = draw on the shared video using target.box."
+    },
+    "target": {
+      "$ref": "../common.json#/$defs/ArrowTarget"
+    }
+  }
+}

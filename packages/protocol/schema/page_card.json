@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "page_card.json",
+  "title": "PageCard",
+  "description": "What Showpath knows about one page of the product.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "product_id", "url_pattern", "title", "headings", "description", "elements"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "url_pattern": { "type": "string", "minLength": 1, "description": "Path pattern, e.g. \"/invoices\"." },
+    "title": { "type": "string", "minLength": 1 },
+    "headings": { "type": "array", "items": { "type": "string" } },
+    "description": { "type": "string" },
+    "elements": {
+      "type": "array",
+      "items": {
+        "title": "PageCardElement",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "role", "purpose"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "purpose": { "type": "string" }
+        }
+      }
+    },
+    "screenshot_key": { "type": "string", "minLength": 1, "description": "Storage key of the page screenshot (optional until a screenshot exists)." }
+  }
+}

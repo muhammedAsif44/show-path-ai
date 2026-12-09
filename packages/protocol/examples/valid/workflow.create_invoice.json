@@ -1,0 +1,35 @@
+{
+  "id": "create-invoice",
+  "name": "Create invoice",
+  "description": "Make and save a new sales invoice.",
+  "example_questions": [
+    "How do I create an invoice?",
+    "How do I bill a customer?"
+  ],
+  "steps": [
+    {
+      "id": "create-invoice-1",
+      "page_id": "tecbooks-dashboard",
+      "target": {
+        "text": "Sales",
+        "role": "link"
+      },
+      "narration": {
+        "en": "Click Sales on the left.",
+        "hi": "बाईं ओर Sales पर क्लिक करें।"
+      }
+    },
+    {
+      "id": "create-invoice-2",
+      "page_id": "tecbooks-invoices",
+      "target": {
+        "text": "New Invoice",
+        "role": "button"
+      },
+      "narration": {
+        "en": "Now click New Invoice."
+      },
+      "optional": false
+    }
+  ]
+}

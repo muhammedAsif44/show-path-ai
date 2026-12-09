@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.json",
+  "title": "Common",
+  "description": "Shared building blocks used by many messages.",
+  "$defs": {
+    "ProtocolVersion": {
+      "title": "ProtocolVersion",
+      "description": "Protocol version. Bump only for breaking changes.",
+      "const": 1
+    },
+    "MessageId": {
+      "title": "MessageId",
+      "description": "Unique id of this message (UUID).",
+      "type": "string",
+      "format": "uuid"
+    },
+    "Timestamp": {
+      "title": "Timestamp",
+      "description": "When the message was created, in milliseconds since 1970 (Date.now()).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "Fraction": {
+      "title": "Fraction",
+      "description": "A number from 0 to 1 (a share of the screen width or height).",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "Box": {
+      "title": "Box",
+      "description": "Rectangle [x, y, width, height]. Each number is a fraction of the screen, from 0 to 1.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Fraction"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "ArrowTarget": {
+      "title": "ArrowTarget",
+      "description": "How to find the thing the arrow points at. Helper uses text/role/aria_label/selector; video mode uses box.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "aria_label": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/Box"
+        }
+      }
+    },
+    "StepTarget": {
+      "title": "StepTarget",
+      "description": "The element a workflow step points at.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "role"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aria_label": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        }
+      }
+    },
+    "PageElement": {
+      "title": "PageElement",
+      "description": "One visible clickable element on the page. Never contains values the user typed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "role",
+        "box"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aria_label": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/Box"
+        }
+      }
+    },
+    "ClickedElement": {
+      "title": "ClickedElement",
+      "description": "The element the user clicked.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "PlanItem": {
+      "title": "PlanItem",
+      "description": "One item in the customer's learning plan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "state"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "todo",
+            "active",
+            "done"
+          ]
+        }
+      }
+    }
+  }
+}
