@@ -1,0 +1,102 @@
+import uuid
+
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from tests.conftest import INTERNAL_TOKEN
+from tests.helpers import make_product
+from tests.knowledge_helpers import add_document_chunks, add_pages_and_workflow
+
+AUTH = {"Authorization": f"Bearer {INTERNAL_TOKEN}"}
+
+
+async def test_internal_endpoints_need_the_service_token(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    product = await make_product(session)
+    body = {"product_id": str(product.id), "question": "invoice"}
+    assert (await client.post("/internal/knowledge/search", json=body)).status_code == 401
+    wrong = {"Authorization": "Bearer nope"}
+    assert (
+        await client.post("/internal/knowledge/search", json=body, headers=wrong)
+    ).status_code == 401
+    basic = {"Authorization": f"Basic {INTERNAL_TOKEN}"}
+    assert (
+        await client.post("/internal/knowledge/search", json=body, headers=basic)
+    ).status_code == 401
+    assert (
+        await client.post("/internal/knowledge/search", json=body, headers=AUTH)
+    ).status_code == 200
+
+
+async def test_search_endpoint(
+    client: AsyncClient, session: AsyncSession, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    product = await make_product(session)
+    await add_document_chunks(
+        sessions, product, "help.md", ["Your GSTIN is under Settings.", "Invoices live in Sales."]
+    )
+    response = await client.post(
+        "/internal/knowledge/search",
+        headers=AUTH,
+        json={"product_id": str(product.id), "question": "Where is my GSTIN?"},
+    )
+    assert response.status_code == 200
+    [first, *_] = response.json()["results"]
+    assert first["text"] == "Your GSTIN is under Settings."
+    assert first["source"]["filename"] == "help.md" and first["kind"] == "document"
+
+
+async def test_search_unknown_product_and_bad_input(client: AsyncClient) -> None:
+    unknown = {"product_id": str(uuid.uuid4()), "question": "x"}
+    assert (
+        await client.post("/internal/knowledge/search", json=unknown, headers=AUTH)
+    ).status_code == 404
+    empty = {"product_id": str(uuid.uuid4()), "question": "  "}
+    assert (
+        await client.post("/internal/knowledge/search", json=empty, headers=AUTH)
+    ).status_code == 422
+
+
+async def test_workflow_endpoint_returns_ordered_steps_in_protocol_format(
+    client: AsyncClient, session: AsyncSession, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    product = await make_product(session)
+    await add_pages_and_workflow(sessions, product)
+    for name in ("create-invoice", "Create Invoice"):
+        response = await client.get(f"/internal/workflows/{product.id}/{name}", headers=AUTH)
+        assert response.status_code == 200
+        body = response.json()
+        assert body["id"] == "create-invoice"
+        assert [s["id"] for s in body["steps"]] == ["s1", "s2"]
+        assert body["steps"][0]["page_id"] == "dashboard"
+        assert body["steps"][1]["target"] == {"text": "New Invoice", "role": "button"}
+        assert body["steps"][0]["optional"] is False
+    missing = await client.get(f"/internal/workflows/{product.id}/nope", headers=AUTH)
+    assert missing.status_code == 404
+
+
+async def test_page_match_by_url_and_by_headings(
+    client: AsyncClient, session: AsyncSession, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    product = await make_product(session)
+    await add_pages_and_workflow(sessions, product)
+
+    async def match(**body: object) -> dict[str, object]:
+        r = await client.post(
+            "/internal/pages/match", headers=AUTH, json={"product_id": str(product.id), **body}
+        )
+        assert r.status_code == 200
+        return r.json()  # type: ignore[no-any-return]
+
+    assert (await match(url="https://app.tecbooks.com/invoices?page=2"))["match"][
+        "key"
+    ] == "invoices-list"  # type: ignore[index]
+    assert (await match(url="/invoices/123"))["match"]["key"] == "invoice-edit"  # type: ignore[index]
+    assert (await match(headings=["Invoice details"]))["match"]["key"] == "invoice-edit"  # type: ignore[index]
+    nothing = await match(url="/reports/tax", headings=["Tax report"])
+    assert nothing == {"match": None, "score": None}
+    bad = await client.post(
+        "/internal/pages/match", headers=AUTH, json={"product_id": str(product.id)}
+    )
+    assert bad.status_code == 422

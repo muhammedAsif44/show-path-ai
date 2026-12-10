@@ -1,0 +1,129 @@
+"""Private endpoints for the AI agent. Protected by a service token (Authorization: Bearer ...).
+
+Each request names a product; we find its company and set it, so Row-Level Security only lets
+that company's knowledge through.
+"""
+
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from showpath_protocol import Workflow as WorkflowSchema
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from showpath_api.db.session import get_session, set_company
+from showpath_api.knowledge.embeddings import EmbeddingProvider, get_embedding_provider
+from showpath_api.knowledge.pages import best_page
+from showpath_api.knowledge.search import search
+from showpath_api.models import PageCard, Product, Workflow, WorkflowStep
+from showpath_api.schemas.internal import (
+    PageMatchRequest,
+    PageMatchResponse,
+    SearchRequest,
+    SearchResponse,
+    SearchResult,
+)
+from showpath_api.security import require_internal_token
+
+router = APIRouter(
+    prefix="/internal", tags=["internal"], dependencies=[Depends(require_internal_token)]
+)
+
+Session = Annotated[AsyncSession, Depends(get_session)]
+Embedder = Annotated[EmbeddingProvider, Depends(get_embedding_provider)]
+
+
+async def _scope(session: AsyncSession, product_id: uuid.UUID) -> Product:
+    product = await session.get(Product, product_id)
+    if product is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
+    await set_company(session, product.company_id)
+    return product
+
+
+@router.post("/knowledge/search")
+async def knowledge_search(
+    body: SearchRequest, session: Session, embedder: Embedder
+) -> SearchResponse:
+    """Hybrid search over this product's documents, pages and tasks."""
+    product = await _scope(session, body.product_id)
+    hits = await search(session, embedder, product.id, body.question, body.limit)
+    return SearchResponse(
+        results=[
+            SearchResult(
+                kind=h.kind,
+                heading=h.heading,
+                text=h.text,
+                score=h.score,
+                similarity=h.similarity,
+                source=h.source,
+            )
+            for h in hits
+        ]
+    )
+
+
+@router.get("/workflows/{product_id}/{name}")
+async def get_workflow(product_id: uuid.UUID, name: str, session: Session) -> dict[str, Any]:
+    """One task with its ordered steps, in the protocol's Workflow format. Found by key or name."""
+    product = await _scope(session, product_id)
+    workflow = await session.scalar(
+        select(Workflow).where(
+            Workflow.product_id == product.id,
+            or_(Workflow.key == name, func.lower(Workflow.name) == name.strip().lower()),
+        )
+    )
+    if workflow is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Workflow not found")
+    rows = (
+        await session.execute(
+            select(WorkflowStep, PageCard.key)
+            .outerjoin(PageCard, PageCard.id == WorkflowStep.page_id)
+            .where(WorkflowStep.workflow_id == workflow.id)
+            .order_by(WorkflowStep.step_order)
+        )
+    ).all()
+    body = {
+        "id": workflow.key,
+        "name": workflow.name,
+        "description": workflow.description,
+        "example_questions": workflow.example_questions,
+        "steps": [
+            {
+                "id": step.key,
+                "page_id": page_key or "unknown",
+                "target": step.target,
+                "narration": step.narration,
+                "optional": step.optional,
+            }
+            for step, page_key in rows
+        ],
+    }
+    return WorkflowSchema.model_validate(body).model_dump(mode="json", exclude_none=True)
+
+
+@router.post("/pages/match")
+async def match_page(body: PageMatchRequest, session: Session) -> PageMatchResponse:
+    """The page card that best fits the customer's current address and headings."""
+    if not body.url and not body.headings:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Send a url or headings")
+    product = await _scope(session, body.product_id)
+    pages = list(
+        (await session.scalars(select(PageCard).where(PageCard.product_id == product.id))).all()
+    )
+    found = best_page(pages, body.url, body.headings)
+    if found is None:
+        return PageMatchResponse(match=None, score=None)
+    page = found.page
+    return PageMatchResponse(
+        match={
+            "key": page.key,
+            "url_pattern": page.url_pattern,
+            "title": page.title,
+            "headings": page.headings,
+            "description": page.description,
+            "elements": page.elements,
+        },
+        score=found.score,
+    )
