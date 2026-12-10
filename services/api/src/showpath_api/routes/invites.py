@@ -1,9 +1,8 @@
 """Invites: staff create personal join links, the join page looks a code up."""
 
-import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +10,7 @@ from showpath_api.config import Settings, get_settings
 from showpath_api.db.session import get_session
 from showpath_api.models import Product
 from showpath_api.schemas.invites import InviteCreate, InviteCreated, InviteInfo, InviteLookup
+from showpath_api.security import require_admin_key
 from showpath_api.services import invites as invites_service
 from showpath_api.services.invites import InviteInvalidError
 
@@ -18,18 +18,6 @@ router = APIRouter(prefix="/invites", tags=["invites"])
 
 Session = Annotated[AsyncSession, Depends(get_session)]
 Config = Annotated[Settings, Depends(get_settings)]
-
-
-def require_admin_key(
-    settings: Config, x_admin_key: Annotated[str | None, Header()] = None
-) -> None:
-    """Temporary staff check until real login exists (Phase 4).
-
-    If no ADMIN_KEY is configured, the endpoint is off: every call is refused.
-    """
-    expected = settings.admin_key.get_secret_value()
-    if not expected or not x_admin_key or not secrets.compare_digest(x_admin_key, expected):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not allowed")
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_key)])

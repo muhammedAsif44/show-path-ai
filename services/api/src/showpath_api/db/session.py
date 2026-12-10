@@ -12,7 +12,6 @@ from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Any
 
-from pgvector.asyncpg import register_vector
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -27,14 +26,13 @@ APP_ROLE = "showpath_app"
 
 
 def make_engine(url: str) -> AsyncEngine:
-    """An engine whose connections run as the app role and understand pgvector values."""
+    """An engine whose connections run as the app role (not a superuser)."""
     engine = create_async_engine(url, pool_pre_ping=True)
 
     @event.listens_for(engine.sync_engine, "connect")
     def on_connect(dbapi_connection: Any, _record: Any) -> None:
         async def setup(conn: Any) -> None:
             await conn.execute(f"SET ROLE {APP_ROLE}")
-            await register_vector(conn)
 
         dbapi_connection.run_async(setup)
 

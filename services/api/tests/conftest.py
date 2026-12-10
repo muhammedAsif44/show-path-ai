@@ -7,6 +7,7 @@
 """
 
 import asyncio
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,9 @@ from sqlalchemy.ext.asyncio import (
 
 from showpath_api.config import Settings, get_settings
 from showpath_api.db.session import get_session, make_engine
+from showpath_api.jobs import get_job_queue
+from showpath_api.knowledge.embeddings import FakeEmbeddingProvider, get_embedding_provider
+from showpath_api.knowledge.storage import MemoryStorage, get_storage
 from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gateway
 from showpath_api.main import create_app
 
@@ -125,10 +129,48 @@ def livekit() -> FakeLiveKit:
 
 
 ADMIN_KEY = "test-admin-key-123"
+INTERNAL_TOKEN = "test-internal-token-456"
+
+
+class FakeQueue:
+    """Records jobs instead of sending them to Redis."""
+
+    def __init__(self) -> None:
+        self.jobs: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def enqueue_ingest(self, document_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        self.jobs.append((document_id, company_id))
 
 
 @pytest.fixture
-def app(engine: AsyncEngine, clean_tables: None, livekit: FakeLiveKit) -> FastAPI:
+def storage() -> MemoryStorage:
+    return MemoryStorage()
+
+
+@pytest.fixture
+def queue() -> FakeQueue:
+    return FakeQueue()
+
+
+@pytest.fixture
+def embedder() -> FakeEmbeddingProvider:
+    return FakeEmbeddingProvider()
+
+
+@pytest.fixture
+def sessions(engine: AsyncEngine, clean_tables: None) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(engine, expire_on_commit=False)
+
+
+@pytest.fixture
+def app(
+    engine: AsyncEngine,
+    clean_tables: None,
+    livekit: FakeLiveKit,
+    storage: MemoryStorage,
+    queue: FakeQueue,
+    embedder: FakeEmbeddingProvider,
+) -> FastAPI:
     """The real app, with the database pointed at showpath_test and LiveKit faked."""
     application = create_app()
     maker = async_sessionmaker(engine, expire_on_commit=False)
@@ -141,11 +183,19 @@ def app(engine: AsyncEngine, clean_tables: None, livekit: FakeLiveKit) -> FastAP
         return livekit
 
     def override_settings() -> Settings:
-        return Settings(admin_key=SecretStr(ADMIN_KEY), meet_base_url="https://meet.test")
+        return Settings(
+            admin_key=SecretStr(ADMIN_KEY),
+            internal_token=SecretStr(INTERNAL_TOKEN),
+            meet_base_url="https://meet.test",
+            upload_max_mb=1,
+        )
 
     application.dependency_overrides[get_session] = override_session
     application.dependency_overrides[get_livekit_gateway] = override_gateway
     application.dependency_overrides[get_settings] = override_settings
+    application.dependency_overrides[get_storage] = lambda: storage
+    application.dependency_overrides[get_job_queue] = lambda: queue
+    application.dependency_overrides[get_embedding_provider] = lambda: embedder
     return application
 
 
