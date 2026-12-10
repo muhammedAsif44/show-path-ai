@@ -12,6 +12,7 @@ const StoredSchema = z.object({
   livekitUrl: z.string().min(1),
   token: z.string().min(1),
   customerName: z.string(),
+  productName: z.string(),
 });
 export type StoredMeeting = z.infer<typeof StoredSchema>;
 

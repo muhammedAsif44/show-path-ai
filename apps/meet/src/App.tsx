@@ -1,9 +1,43 @@
+import { lazy, Suspense } from 'react';
+import { Route, Routes } from 'react-router';
+
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { JoinPage } from '@/routes/JoinPage';
+import { NotFoundPage } from '@/routes/NotFoundPage';
+import { LeftPage } from '@/routes/LeftPage';
+
+// The room pulls in LiveKit (a large library), so it is loaded only when someone enters a room.
+const RoomPage = lazy(() => import('@/routes/RoomPage').then((m) => ({ default: m.RoomPage })));
+
+// Only exists in development (npm run dev). It is left out of the production build.
+const RoomPreview = import.meta.env.DEV ? lazy(() => import('@/dev/RoomPreview')) : null;
+
 export function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-3 px-6">
-      <p className="text-sm font-medium text-primary">Showpath</p>
-      <h1 className="text-3xl font-semibold">Showpath Meet</h1>
-      <p className="text-base text-ink/70">Hello world. The meeting room will live here.</p>
-    </main>
+    <TooltipProvider>
+      <Routes>
+        <Route path="/join/:code" element={<JoinPage />} />
+        <Route
+          path="/m/:meetingId"
+          element={
+            <Suspense fallback={null}>
+              <RoomPage />
+            </Suspense>
+          }
+        />
+        <Route path="/left" element={<LeftPage />} />
+        {RoomPreview && (
+          <Route
+            path="/dev/room"
+            element={
+              <Suspense fallback={null}>
+                <RoomPreview />
+              </Suspense>
+            }
+          />
+        )}
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </TooltipProvider>
   );
 }

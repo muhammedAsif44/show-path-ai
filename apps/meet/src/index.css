@@ -101,33 +101,36 @@
 /* The state decides the motion. data-state: listening | thinking | looking | speaking | waiting_click */
 .rings {
   --ring-color: var(--primary);
+  --ring-line: #a99fff; /* light violet: visible on the dark stage */
   position: relative;
+  container-type: inline-size;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
 }
 .rings[data-state='waiting_click'] {
   --ring-color: var(--coral);
+  --ring-line: var(--coral);
 }
 .rings__ring {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  border: 2px solid var(--ring-color);
+  border: 2px solid var(--ring-line);
   opacity: 0.35;
   transform: scale(var(--s, 0.5));
 }
 .rings__ring:nth-child(1) {
   --s: 0.52;
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .rings__ring:nth-child(2) {
   --s: 0.72;
-  opacity: 0.35;
+  opacity: 0.55;
 }
 .rings__ring:nth-child(3) {
   --s: 0.94;
-  opacity: 0.2;
+  opacity: 0.32;
 }
 .rings__core {
   position: relative;
@@ -139,7 +142,8 @@
   background: var(--ring-color);
   color: #fff;
   font-weight: 600;
-  font-size: clamp(1.5rem, 4vw, 3rem);
+  font-size: 14cqw; /* scales with the rings, so the disc stays a circle */
+  line-height: 1;
 }
 .rings[data-state='waiting_click'] .rings__core {
   color: var(--foreground); /* ink on coral = 6.5:1, white on coral would be 2.8:1 */

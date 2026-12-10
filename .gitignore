@@ -21,3 +21,7 @@ Thumbs.db
 .vscode/
 # Local Claude settings
 .claude/settings.local.json
+
+# Playwright
+e2e/.results/
+playwright-report/
