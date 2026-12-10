@@ -1,0 +1,63 @@
+{
+  "note": "EXAMPLE DATA. Replace every item with real TecBooks pages (keep the same shape). Maya answers from this, so it must be true.",
+  "items": [
+    {
+      "id": "dashboard",
+      "product_id": "tecbooks",
+      "url_pattern": "/",
+      "title": "Dashboard",
+      "headings": ["Dashboard"],
+      "description": "EXAMPLE: The first page after login. Shows a summary of the business.",
+      "elements": [
+        { "name": "Sales", "role": "link", "purpose": "EXAMPLE: Opens the Sales menu (invoices, customers, payments)." }
+      ]
+    },
+    {
+      "id": "invoices-list",
+      "product_id": "tecbooks",
+      "url_pattern": "/invoices",
+      "title": "Invoices",
+      "headings": ["Invoices"],
+      "description": "EXAMPLE: A list of all invoices.",
+      "elements": [
+        { "name": "New Invoice", "role": "button", "purpose": "EXAMPLE: Starts a new invoice." },
+        { "name": "Search", "role": "searchbox", "purpose": "EXAMPLE: Finds an invoice by number or customer." }
+      ]
+    },
+    {
+      "id": "invoice-new",
+      "product_id": "tecbooks",
+      "url_pattern": "/invoices/new",
+      "title": "New Invoice",
+      "headings": ["New Invoice"],
+      "description": "EXAMPLE: The form for a new invoice.",
+      "elements": [
+        { "name": "Customer", "role": "combobox", "purpose": "EXAMPLE: Choose who the invoice is for." },
+        { "name": "Save", "role": "button", "purpose": "EXAMPLE: Saves the invoice." }
+      ]
+    },
+    {
+      "id": "customers-list",
+      "product_id": "tecbooks",
+      "url_pattern": "/customers",
+      "title": "Customers",
+      "headings": ["Customers"],
+      "description": "EXAMPLE: A list of all customers.",
+      "elements": [
+        { "name": "New Customer", "role": "button", "purpose": "EXAMPLE: Adds a new customer." }
+      ]
+    },
+    {
+      "id": "payment-new",
+      "product_id": "tecbooks",
+      "url_pattern": "/payments/new",
+      "title": "Record Payment",
+      "headings": ["Record Payment"],
+      "description": "EXAMPLE: The form to record money received for an invoice.",
+      "elements": [
+        { "name": "Invoice", "role": "combobox", "purpose": "EXAMPLE: Choose the invoice that was paid." },
+        { "name": "Save", "role": "button", "purpose": "EXAMPLE: Saves the payment." }
+      ]
+    }
+  ]
+}

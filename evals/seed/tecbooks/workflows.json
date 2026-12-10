@@ -1,0 +1,45 @@
+{
+  "note": "EXAMPLE DATA. Replace with the real TecBooks steps. Button names must match the screen exactly.",
+  "items": [
+    {
+      "id": "create-invoice",
+      "name": "Create invoice",
+      "description": "EXAMPLE: Make and save a new sales invoice.",
+      "example_questions": ["How do I create an invoice?", "How do I bill a customer?"],
+      "steps": [
+        { "id": "1", "page_id": "dashboard", "target": { "text": "Sales", "role": "link" },
+          "narration": { "en": "EXAMPLE: Click Sales on the left." } },
+        { "id": "2", "page_id": "invoices-list", "target": { "text": "New Invoice", "role": "button" },
+          "narration": { "en": "EXAMPLE: Now click New Invoice." } },
+        { "id": "3", "page_id": "invoice-new", "target": { "text": "Customer", "role": "combobox" },
+          "narration": { "en": "EXAMPLE: Choose the customer." } },
+        { "id": "4", "page_id": "invoice-new", "target": { "text": "Save", "role": "button" },
+          "narration": { "en": "EXAMPLE: Click Save." } }
+      ]
+    },
+    {
+      "id": "add-customer",
+      "name": "Add customer",
+      "description": "EXAMPLE: Add a new customer.",
+      "example_questions": ["How do I add a customer?"],
+      "steps": [
+        { "id": "1", "page_id": "dashboard", "target": { "text": "Sales", "role": "link" },
+          "narration": { "en": "EXAMPLE: Click Sales on the left." } },
+        { "id": "2", "page_id": "customers-list", "target": { "text": "New Customer", "role": "button" },
+          "narration": { "en": "EXAMPLE: Click New Customer." } }
+      ]
+    },
+    {
+      "id": "record-payment",
+      "name": "Record payment",
+      "description": "EXAMPLE: Record money received for an invoice.",
+      "example_questions": ["How do I record a payment?", "A customer paid me, what now?"],
+      "steps": [
+        { "id": "1", "page_id": "payment-new", "target": { "text": "Invoice", "role": "combobox" },
+          "narration": { "en": "EXAMPLE: Choose the invoice that was paid." } },
+        { "id": "2", "page_id": "payment-new", "target": { "text": "Save", "role": "button" },
+          "narration": { "en": "EXAMPLE: Click Save." }, "optional": false }
+      ]
+    }
+  ]
+}
