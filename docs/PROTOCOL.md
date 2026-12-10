@@ -31,6 +31,13 @@ Every message: `{ "v": 1, "id": "<uuid>", "ts": <epoch_ms>, "type": "<type>", ..
 
 Change process: edit schema → regenerate (`pnpm protocol:gen`) → update both sides → update this doc → bump `v` if breaking.
 
+## Over LiveKit
+- All messages travel on the LiveKit data channel with topic `showpath.v1`, as UTF-8 JSON, sent reliable.
+- Size: LiveKit reliable data packets hold up to 15 KiB. The browser refuses to send more. A `page.snapshot` with 80 elements stays well below that, but keep element text short.
+- **Trust rule (apps/meet):** the browser only accepts agent-to-browser messages from the participant LiveKit marks as the AI agent (`participant.isAgent`). Messages from anyone else, on another topic, invalid, or of a browser-to-agent type are ignored with a `console.warn`.
+- **Sending:** messages are checked with the Zod schema before they are sent, and only browser-to-agent types may be sent.
+- Direction lists: `AGENT_TO_CLIENT_TYPES` / `CLIENT_TO_AGENT_TYPES` (TS and Python) are generated from `x-direction` in each schema.
+
 ## Where it lives
 - Schemas: `packages/protocol/schema/` (one file per message, plus `common.json`, `page_card.json`, `workflow.json`).
 - TypeScript: `import { parseMessage, safeParseMessage, envelope } from '@showpath/protocol'` (Zod 4).

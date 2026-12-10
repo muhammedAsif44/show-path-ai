@@ -24,7 +24,8 @@
     "protocol:gen": "pnpm --filter @showpath/protocol gen",
     "db:migrate": "uv run --directory services/api alembic upgrade head",
     "db:seed": "uv run --directory services/api python -m showpath_api.seed",
-    "invite:create": "uv run --directory services/api python -m showpath_api.invite create"
+    "invite:create": "uv run --directory services/api python -m showpath_api.invite create",
+    "test:e2e": "pnpm --filter @showpath/meet test:e2e"
   },
   "devDependencies": {
     "prettier": "^3.3.0"

@@ -21,6 +21,21 @@ jobs:
       - run: pnpm run test:ts
       - run: pnpm -r --if-present build
 
+  e2e:
+    # Real Chromium opens the meet app. The API is faked inside the tests, so no backend is needed.
+    name: Browser tests (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @showpath/meet exec playwright install --with-deps chromium
+      - run: pnpm run test:e2e
+
   python:
     name: Python ${{ matrix.project }} (ruff, mypy, pytest)
     runs-on: ubuntu-latest

@@ -105,3 +105,19 @@ To try POST /meetings for real:
 4. Restart the API and call `POST /meetings` again. You should get 201 with `meeting_id`, `livekit_url` and `token`.
    In the LiveKit Cloud dashboard you can then see the room and the dispatch request for "showpath-agent".
    The agent itself does not join yet, because no agent worker is running (that is a later module).
+
+## 8. See the meeting UI (P3)
+1. Pretend room (no keys needed): `pnpm run dev:meet`, then open http://localhost:5173/dev/room.
+   Use the buttons at the top to switch Maya between listening, thinking, looking, speaking and waiting for a click.
+2. The real join page:
+   ```
+   pnpm run infra:up
+   pnpm run db:migrate
+   pnpm run db:seed
+   pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com
+   ```
+   Copy the link it prints (`http://localhost:5173/join/...`). Then, in two terminals: `pnpm run dev:api` and `pnpm run dev:meet`.
+   Open the link, tick the box and click **Join meeting**.
+3. Without LiveKit keys you will see "We could not start the meeting" (the API answers 502). That is expected.
+4. With LiveKit keys in `services/api/.env` (section 7) you enter the room. Maya shows "Maya is joining" because the AI agent does not exist yet.
+5. Browser tests: `pnpm --filter @showpath/meet exec playwright install chromium` once, then `pnpm run test:e2e`.
