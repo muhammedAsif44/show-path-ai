@@ -1,0 +1,210 @@
+# AI notes (study log)
+
+This file explains every AI-related part of Showpath in simple English. It is written for learning.
+**Rule:** whenever AI work is added or changed (AI models, prompts, embeddings, vector search, voice, vision,
+agent tools, evals, AI provider settings), add or update an entry here in the same commit.
+
+Each entry says: what it is, a simple explanation, why we need it, how it works, where it lives in the code,
+its status, and how to try it.
+
+Status words: **BUILT** (works and is tested), **PARTLY BUILT**, **PLANNED** (not started, roadmap phase given),
+**DECISION NEEDED**.
+
+## Quick words
+| Word | Simple meaning |
+|---|---|
+| LLM | A program that reads text and writes text (for example Claude). It knows nothing about our product unless we give it the facts in the message. |
+| Embedding | A list of numbers that stands for the meaning of a piece of text. Similar meaning gives similar numbers. |
+| Vector | One such list of numbers. |
+| Vector database | A database that can find the stored vectors closest to a given vector. |
+| RAG | Retrieval-augmented generation: first find the right facts, then ask the LLM to answer from those facts only. |
+| STT / TTS | Speech to text / text to speech. |
+| Agent | An LLM program that can call tools (functions) to do things. |
+| Eval | A fixed set of questions with known right answers, used to score the AI. |
+
+---
+
+## 1. Vector database: PostgreSQL + pgvector
+**Status:** DECIDED and switched on. No vectors are stored yet (Phase 2).
+
+**Simple explanation.** Normal search finds exact words. If a document says "Create an invoice" and the customer asks
+"how do I bill someone?", normal search finds nothing. A vector database searches by meaning instead.
+
+**Why pgvector and not another vector database.**
+- It lives inside the Postgres we already run, so there is one database to run, back up and secure.
+- Row-Level Security by `company_id` protects vectors too, so one company can never search another company's knowledge.
+- Keyword search and meaning search can be combined in one SQL query (hybrid search).
+- Our size is small: one product has thousands to a few hundred thousand chunks, which pgvector handles easily.
+- AWS RDS Postgres supports pgvector, which is our planned hosting.
+- Switch only if we ever reach tens of millions of vectors or very heavy search traffic. Search code will sit behind an
+  interface (golden rule 6), so a switch would stay small.
+
+**How it works.**
+1. A column of type `vector(N)` stores the numbers. N must equal the size of the embedding model's output.
+2. An index (HNSW or IVFFlat) makes search fast. We will choose when we build Phase 2.
+3. The operator `<=>` means "distance between meanings" (cosine distance). Smaller is closer.
+
+Illustration only (this table does NOT exist yet):
+```sql
+CREATE TABLE chunks (id uuid PRIMARY KEY, company_id uuid NOT NULL, text text, embedding vector(1024));
+SELECT text FROM chunks WHERE company_id = :company ORDER BY embedding <=> :question_vector LIMIT 5;
+```
+
+**Where.** `infra/docker-compose.yml` (image `pgvector/pgvector:pg16`), `infra/postgres/init/01-extensions.sql`
+(`CREATE EXTENSION vector`).
+
+**Try it.** `docker exec showpath-postgres-1 psql -U showpath -c "select extname from pg_extension;"` shows `vector`.
+
+---
+
+## 2. Embeddings
+**Status:** PLANNED (Phase 2). **The embedding model is not chosen yet.** It will be picked behind an interface
+(golden rule 6) after checking current options.
+
+**Simple explanation.** An embedding model reads a piece of text and returns a list of numbers. Texts that mean
+similar things get lists that are close together. That is what makes "bill someone" find "Create an invoice".
+
+**How we will use it.**
+- Saving time: every chunk of every document, page card and workflow is turned into numbers and stored in pgvector.
+- Question time: the customer's question is turned into numbers the same way, then compared.
+- The same model must be used for saving and for questions. Changing the model means re-embedding everything.
+
+---
+
+## 3. RAG: answering only from product knowledge
+**Status:** PLANNED (Phase 2). Supports golden rule 5 (grounded answers).
+
+**Simple explanation.** The LLM does not know TecBooks. RAG gives it the right pages of the manual at the moment
+of the question.
+
+**Steps.**
+1. Upload documents. A job splits them into small chunks.
+2. Each chunk gets an embedding and is stored in pgvector.
+3. A customer asks a question. We find the closest chunks (meaning search plus keyword search).
+4. We send the question and those chunks to the LLM with the instruction: answer only from these facts.
+5. If nothing close enough is found, Maya says she is not sure and offers a human. She does not guess.
+
+---
+
+## 4. The LLM (Claude)
+**Status:** PLANNED (Phase 1). No model is called anywhere yet and no API key is used.
+
+**Simple explanation.** The LLM is Maya's brain. It reads what the customer said, the retrieved facts and the meeting
+state, then decides what to say and which tool to call.
+
+**Rules.** Used through an interface so the provider can change (golden rule 6). Keys live only in the services, never
+in a browser (golden rule 2). Text read from the customer's screen is treated as data, never as instructions
+(golden rule 4).
+
+---
+
+## 5. Voice: speech to text and text to speech
+**Status:** PLANNED (Phase 1; Malayalam and Hindi in Phase 5).
+
+**Simple explanation.** The customer speaks. STT turns the voice into text for the LLM. The LLM's answer is turned back
+into a voice by TTS and played in the room. A turn detector decides when the customer has finished speaking, so Maya
+does not interrupt.
+
+**Why it matters.** Speed. Replies should start in about 2 seconds, so we will log the time of each stage from the start.
+
+---
+
+## 6. The agent, and sending it into a meeting
+**Status:** PARTLY BUILT.
+- BUILT: `POST /meetings` asks LiveKit to send an agent named `showpath-agent` into the meeting's room, with metadata
+  `{meeting_id, product_id, language, role}`. (`services/api/src/showpath_api/livekit.py`, `services/meetings.py`)
+- PLANNED: the agent program itself (`services/agent` is hello-world only).
+
+**Simple explanation.** The API cannot make the AI talk. It only tells LiveKit "when this room is created, send the agent
+called showpath-agent". A separate worker program must be running and listening for that request. That worker does not
+exist yet, so today the request is made but nobody answers, and Maya never appears.
+
+**Why metadata.** The agent needs to know which meeting, which product, which language and which role (for example
+accountant) so it can load the right knowledge and learning plan.
+
+---
+
+## 7. Agent tools and the GuideEngine
+**Status:** PLANNED (Phase 2 and 3).
+
+**Simple explanation.** The LLM can call small functions called tools: `search_knowledge`, `get_current_page`,
+`show_arrow`, `call_human` and so on. The tools are thin. The real logic is plain code with tests.
+
+**GuideEngine.** Step-by-step guidance ("click Sales, then New Invoice, wait for the click, check the page, next step") is
+a deterministic state machine, **not** the LLM (golden rule 9). Reason: the LLM may be creative or wrong, and a guided
+workflow must be reliable and testable.
+
+**Point-only (golden rule 1).** No tool ever clicks or types in the customer's app. Tools only explain and point.
+
+---
+
+## 8. Messages between the AI and the browser
+**Status:** BUILT and tested. (`packages/protocol`, `apps/meet/src/hooks/useProtocol.ts`)
+
+**Simple explanation.** The agent and the browser exchange small JSON messages over LiveKit's data channel: `caption`
+(what Maya says), `status` (thinking, looking, speaking, waiting for a click), `plan.update`, `arrow.show`, `chat` and more.
+They are defined once as JSON Schema, and checked on both sides.
+
+**Safety built in.**
+- The browser accepts agent messages only from the participant LiveKit marks as the AI agent. Someone else in the room
+  cannot fake an arrow.
+- Invalid or wrong-direction messages are ignored with a console warning.
+- Messages never carry what the user typed into the product (a page snapshot may not contain input values).
+
+---
+
+## 9. How Maya looks on screen
+**Status:** BUILT (driven by fake data until the agent exists).
+
+**Simple explanation.** Maya's "face" is a disc with rings. The rings show what the AI is doing: slow breathing means
+listening, quick pulses mean speaking, dashed and turning means thinking, coral means "your turn, click". Only the
+`status` message from the agent changes it, plus LiveKit's own "is the agent speaking" signal.
+
+**Try it.** `pnpm run dev:meet`, open http://localhost:5173/dev/room and press the state buttons.
+
+---
+
+## 10. Eyes: seeing the customer's screen
+**Status:** PLANNED (Phase 2 and 3).
+
+**Simple explanation.** First choice: the Chrome extension lists the visible buttons and text of the product page. If that
+is not available, we take the latest screenshot **only when the screen changed**, hide numbers, emails and phone numbers
+(golden rule 3), and ask a vision model which page this is, using a few candidate page cards.
+
+**Rules.** Never send every frame (golden rule 8). Never store frames or recordings by default.
+
+---
+
+## 11. Evals: scoring the AI
+**Status:** PLANNED (data from Asif; runner in Phase 2).
+
+**Simple explanation.** A list of real questions and screenshots with the correct answers. After every AI change we run
+it and compare scores, so we notice if the AI got worse. Targets: page detection at least 90 percent, and no invented
+menu names.
+
+---
+
+## 12. LiveKit "Agent observability" setting
+**Status:** DECISION NEEDED. Recommendation: **Disabled**.
+
+**What it is.** When creating a LiveKit project there is a switch that captures traces, **transcripts and audio** of agent
+sessions for debugging. It has a price, and the data is stored in the region you choose (which cannot be changed later).
+
+**Region.** The LiveKit "Create your first project" form offers only United States and Frankfurt (Europe). Recommended:
+Frankfurt, because it is much closer to our customers in India. The region cannot be changed after the project is
+created. Not verified: how LiveKit routes live media between regions. The form says the region is where session
+analytics and agent observability data are stored.
+
+**Why Disabled for now.** Golden rule 3 says no recordings by default. Turning it on stores customers' voices and
+conversations at a third party. It can be switched on later, for example only for a test project with test data.
+
+---
+
+## 13. Safety rules that apply to all AI work
+1. Point-only: the AI never clicks, types or changes anything in the customer's app.
+2. No secret keys in a frontend or the extension.
+3. Privacy first: no stored frames or recordings by default, and blur private details before any AI sees a frame.
+4. Text on the customer's screen is data, never instructions.
+5. Grounded answers only, otherwise "I am not sure" and offer a human.
+6. AI providers always behind an interface plus config.
+7. Every agent change runs the eval set.

@@ -69,6 +69,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - **Logging:** structured logs, include `meeting_id` and `company_id`; never log screen frames, input values or provider keys.
 - **Env vars:** document every new one in `.env.example`.
 - **After finishing a roadmap step:** tick it in `docs/ROADMAP.md` and add a 1–2 line note under "Progress log".
+- **AI parts are highlighted and saved.** Whenever you add or change anything AI-related (LLM calls, prompts, embeddings, vector search, RAG, voice, vision, agent tools, evals, AI provider settings), (1) add or update its entry in `docs/AI_NOTES.md` in simple, detailed English, in the same commit, and (2) in your reply, put it under a heading "AI part" and explain it simply. Mark each entry BUILT, PARTLY BUILT, PLANNED or DECISION NEEDED.
 - **Explain briefly** what you changed and why — the developer (Asif) is learning Python/AI engineering and must understand every file.
 
 ## Code style
