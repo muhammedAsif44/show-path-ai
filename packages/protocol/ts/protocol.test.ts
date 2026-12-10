@@ -9,10 +9,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AGENT_TO_CLIENT_TYPES,
+  CLIENT_TO_AGENT_TYPES,
   MESSAGE_TYPES,
   PageCardSchema,
   WorkflowSchema,
   envelope,
+  isAgentToClient,
+  isClientToAgent,
   parseMessage,
   safeParseMessage,
 } from './index';
@@ -21,7 +25,9 @@ const examplesDir = join(import.meta.dirname, '..', 'examples');
 
 function load(kind: 'valid' | 'invalid'): [string, unknown][] {
   const dir = join(examplesDir, kind);
-  const names = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  const names = readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
   return names.map((name) => [name, JSON.parse(readFileSync(join(dir, name), 'utf8')) as unknown]);
 }
 
@@ -72,5 +78,19 @@ describe('helpers', () => {
   it('every message type has a valid example', () => {
     const covered = new Set(load('valid').map(([, d]) => (d as { type?: string }).type));
     for (const type of MESSAGE_TYPES) expect(covered).toContain(type);
+  });
+});
+
+describe('directions', () => {
+  it('every message type has exactly one direction', () => {
+    const all = [...AGENT_TO_CLIENT_TYPES, ...CLIENT_TO_AGENT_TYPES].sort();
+    expect(all).toEqual([...MESSAGE_TYPES].sort());
+  });
+
+  it('sorts messages by direction', () => {
+    const status = parseMessage({ ...envelope(), type: 'status', state: 'idle' });
+    const chat = parseMessage({ ...envelope(), type: 'chat', text: 'hi' });
+    expect([isAgentToClient(status), isClientToAgent(status)]).toEqual([true, false]);
+    expect([isAgentToClient(chat), isClientToAgent(chat)]).toEqual([false, true]);
   });
 });

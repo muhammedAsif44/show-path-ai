@@ -12,7 +12,14 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from showpath_protocol import PageCard, Workflow, dump_message, parse_message
+from showpath_protocol import (
+    AGENT_TO_CLIENT_TYPES,
+    CLIENT_TO_AGENT_TYPES,
+    PageCard,
+    Workflow,
+    dump_message,
+    parse_message,
+)
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
@@ -59,3 +66,10 @@ def test_parse_message_picks_class_by_type() -> None:
 def test_workflow_step_optional_defaults_to_false() -> None:
     workflow = Workflow.model_validate(load(EXAMPLES / "valid" / "workflow.create_invoice.json"))
     assert workflow.steps[0].optional is False
+
+
+def test_directions_cover_every_message_once() -> None:
+    assert not AGENT_TO_CLIENT_TYPES & CLIENT_TO_AGENT_TYPES
+    assert "arrow.show" in AGENT_TO_CLIENT_TYPES
+    assert "page.snapshot" in CLIENT_TO_AGENT_TYPES
+    assert len(AGENT_TO_CLIENT_TYPES | CLIENT_TO_AGENT_TYPES) == 11

@@ -85,6 +85,17 @@ mkdirSync(join(root, 'generated'), { recursive: true });
 const bundleFile = join(root, 'generated', 'protocol.bundle.json');
 writeFileSync(bundleFile, JSON.stringify(bundle, null, 2) + '\n');
 
+/** Message "type" values that travel in one direction (from "x-direction" in each schema). */
+const typesFor = (direction) =>
+  messageTitles.filter((t) => defs[t]['x-direction'] === direction).map((t) => defs[t].properties.type.const);
+const directionLists = [
+  ['AGENT_TO_CLIENT_TYPES', 'agent_to_client', 'Messages the AI agent sends to the browser.'],
+  ['CLIENT_TO_AGENT_TYPES', 'client_to_agent', 'Messages the browser sends to the AI agent.'],
+];
+for (const [, direction] of directionLists) {
+  if (typesFor(direction).length === 0) throw new Error(`No messages with x-direction "${direction}"`);
+}
+
 // ---------- 2. Python ----------
 
 const pyDir = join(root, 'python');
@@ -120,6 +131,22 @@ run('uv', ['run', 'ruff', 'check', '--fix', '--quiet', pyOut], pyDir);
 run('uv', ['run', 'ruff', 'format', '--quiet', pyOut], pyDir);
 // Always use LF line endings, so Windows and Linux produce identical files.
 writeFileSync(pyOut, readFileSync(pyOut, 'utf8').replace(/\r\n/g, '\n'));
+
+const pyDirections = join(pyDir, 'src', 'showpath_protocol', 'directions.py');
+const pyList = (direction) => typesFor(direction).map((t) => `"${t}"`).join(', ');
+writeFileSync(
+  pyDirections,
+  [
+    `# ${header}`,
+    '"""Which message types travel in which direction."""',
+    '',
+    `AGENT_TO_CLIENT_TYPES: frozenset[str] = frozenset({${pyList('agent_to_client')}})`,
+    `CLIENT_TO_AGENT_TYPES: frozenset[str] = frozenset({${pyList('client_to_agent')}})`,
+    '',
+  ].join('\n'),
+);
+run('uv', ['run', 'ruff', 'format', '--quiet', pyDirections], pyDir);
+writeFileSync(pyDirections, readFileSync(pyDirections, 'utf8').replace(/\r\n/g, '\n'));
 
 // ---------- 3. TypeScript (Zod) ----------
 
@@ -166,6 +193,10 @@ lines.push(
     .join(', ')}] as const;`,
 );
 lines.push('export type MessageType = (typeof MESSAGE_TYPES)[number];', '');
+for (const [constName, direction, doc] of directionLists) {
+  lines.push(`/** ${doc} */`);
+  lines.push(`export const ${constName} = [${typesFor(direction).map((t) => `'${t}'`).join(', ')}] as const;`, '');
+}
 
 const tsDir = join(root, 'ts', 'generated');
 mkdirSync(tsDir, { recursive: true });

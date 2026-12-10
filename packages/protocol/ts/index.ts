@@ -4,7 +4,12 @@
 
 import { z } from 'zod';
 
-import { MessageSchema, type Message } from './generated/schemas';
+import {
+  AGENT_TO_CLIENT_TYPES,
+  CLIENT_TO_AGENT_TYPES,
+  MessageSchema,
+  type Message,
+} from './generated/schemas';
 
 export * from './generated/schemas';
 
@@ -21,4 +26,26 @@ export function safeParseMessage(data: unknown): z.ZodSafeParseResult<Message> {
 /** The fields every message has. Fill them in when you create a new message. */
 export function envelope(): { v: 1; id: string; ts: number } {
   return { v: 1, id: crypto.randomUUID(), ts: Date.now() };
+}
+
+/** A message the AI agent sends to the browser. */
+export type AgentToClientMessage = Extract<
+  Message,
+  { type: (typeof AGENT_TO_CLIENT_TYPES)[number] }
+>;
+/** A message the browser sends to the AI agent. */
+export type ClientToAgentMessage = Extract<
+  Message,
+  { type: (typeof CLIENT_TO_AGENT_TYPES)[number] }
+>;
+
+const agentTypes: ReadonlySet<string> = new Set(AGENT_TO_CLIENT_TYPES);
+const clientTypes: ReadonlySet<string> = new Set(CLIENT_TO_AGENT_TYPES);
+
+export function isAgentToClient(message: Message): message is AgentToClientMessage {
+  return agentTypes.has(message.type);
+}
+
+export function isClientToAgent(message: Message): message is ClientToAgentMessage {
+  return clientTypes.has(message.type);
 }

@@ -347,3 +347,22 @@ export const MESSAGE_TYPES = [
   'chat',
 ] as const;
 export type MessageType = (typeof MESSAGE_TYPES)[number];
+
+/** Messages the AI agent sends to the browser. */
+export const AGENT_TO_CLIENT_TYPES = [
+  'arrow.show',
+  'arrow.clear',
+  'status',
+  'plan.update',
+  'caption',
+  'handoff',
+] as const;
+
+/** Messages the browser sends to the AI agent. */
+export const CLIENT_TO_AGENT_TYPES = [
+  'page.snapshot',
+  'page.changed',
+  'click',
+  'helper.status',
+  'chat',
+] as const;

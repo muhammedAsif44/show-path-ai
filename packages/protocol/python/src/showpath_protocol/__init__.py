@@ -6,6 +6,7 @@ This file only adds small helpers on top.
 
 from typing import Any
 
+from showpath_protocol.directions import AGENT_TO_CLIENT_TYPES, CLIENT_TO_AGENT_TYPES
 from showpath_protocol.models import (
     ArrowClearMessage,
     ArrowShowMessage,
@@ -68,6 +69,8 @@ def dump_message(message: AnyMessage) -> str:
 
 
 __all__ = [
+    "AGENT_TO_CLIENT_TYPES",
+    "CLIENT_TO_AGENT_TYPES",
     "AnyMessage",
     "ArrowClearMessage",
     "ArrowShowMessage",
