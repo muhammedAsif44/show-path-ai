@@ -15,9 +15,9 @@ Done when: CI green; protocol used in a Python and a TS test.
 ### Phase 1 — Meeting core
 - [x] API: POST /meetings → LiveKit token + agent dispatch (tested with a fake LiveKit, and verified on 2026-12-10 against real LiveKit Cloud: 201, token, agent dispatch with metadata)
 - [x] Meet: join page, room (mic, cam, chat, status) (UI and protocol handling done and tested; not yet tried in a real call with an agent)
-- [ ] Agent: worker joins room; STT → Claude → TTS; turn detection; interruptions
-- [ ] Captions + status over data channel
-- [ ] Per-stage latency + token logging (Langfuse)
+- [ ] Agent: worker joins room; STT → Claude → TTS; turn detection; interruptions (BUILT: worker receives real LiveKit jobs; live voice test pending provider keys)
+- [ ] Captions + status over data channel (both halves built and unit-tested; live test pending)
+- [ ] Per-stage latency + token logging (Langfuse) (console timing built; Langfuse optional, untried)
 Done when: voice conversation works; replies start in ~2 s.
 
 ### Phase 2 — Eyes & knowledge
@@ -66,3 +66,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-09: P2 backend done. services/api has settings, JSON logs with request id, CORS from .env, async SQLAlchemy + Alembic (companies, products, meetings), POST /meetings (LiveKit token + dispatch "showpath-agent"), GET /meetings/{id}, seed command. 24 tests incl. real Postgres test DB; LiveKit faked. RLS deferred to the login module.
 - 2026-12-09: Personal invite links added (closes the open product-slug hole). invites table + meetings.role/invite_id (migration 0002), POST /invites (admin key), POST /invites/lookup, POST /meetings now takes invite_code (API contract change, approved), rejoin reuses the room without a second agent, CLI `pnpm run invite:create`. 47 API tests; real LiveKit and the meet UI not yet tried.
 - 2026-12-10: apps/meet built. Join page /join/:code (invite lookup, role, consent), room /m/:id (Maya stage + voice rings, captions, status chip, Chat/Plan tabs, reconnect banner, connection quality, Share screen placeholder for P6), useProtocol hook (only trusts the agent, checks with Zod), disconnect handling (left / ended / other tab / lost + rejoin), lazy-loaded room, dev preview /dev/room. 93 unit tests + 9 Playwright tests. Not done: real call with LiveKit keys, agent side of captions/status.
+- 2026-12-10: P4 agent built (services/agent): LiveKit Agents 1.9.1 worker "showpath-agent" (AgentServer), Deepgram STT, Claude claude-sonnet-5-5 at effort low, Cartesia/ElevenLabs TTS via a provider factory, Silero VAD, LiveKit turn detector, BVC noise cancellation, live + final captions, status, typed chat, per-turn timing, optional Langfuse (allow_pii=False). 41 tests. Verified: worker registers and receives a real job from POST /meetings. Not yet: live voice (needs Anthropic, Deepgram and TTS keys).

@@ -7,7 +7,7 @@
     "dev:meet": "pnpm --filter @showpath/meet dev",
     "dev:admin": "pnpm --filter @showpath/admin dev",
     "dev:api": "uv run --directory services/api uvicorn showpath_api.main:app --reload --port 8000",
-    "dev:agent": "uv run --directory services/agent python -m showpath_agent",
+    "dev:agent": "uv run --directory services/agent python -m showpath_agent dev",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "test": "pnpm run test:ts && pnpm run test:py",

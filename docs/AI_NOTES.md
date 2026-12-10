@@ -132,7 +132,7 @@ of the question.
 ---
 
 ## 4. The LLM (Claude)
-**Status:** PLANNED (Phase 1). No model is called anywhere yet and no API key is used.
+**Status:** BUILT (P4), live test pending keys. Model `claude-sonnet-5-5` (the project docs name Sonnet for the brain), effort `low` for fast voice replies; temperature is not sent because current models reject it. Set in `services/agent/.env`.
 
 **Simple explanation.** The LLM is Maya's brain. It reads what the customer said, the retrieved facts and the meeting
 state, then decides what to say and which tool to call.
@@ -144,7 +144,7 @@ in a browser (golden rule 2). Text read from the customer's screen is treated as
 ---
 
 ## 5. Voice: speech to text and text to speech
-**Status:** PLANNED (Phase 1; Malayalam and Hindi in Phase 5).
+**Status:** BUILT (P4) in English, live test pending keys. Deepgram `nova-3` (ears), Cartesia or ElevenLabs (mouth). Malayalam and Hindi in Phase 5.
 
 **Simple explanation.** The customer speaks. STT turns the voice into text for the LLM. The LLM's answer is turned back
 into a voice by TTS and played in the room. A turn detector decides when the customer has finished speaking, so Maya
@@ -161,7 +161,7 @@ does not interrupt.
 - VERIFIED on 2026-12-10 against real LiveKit Cloud (project `showpath-dev`, Frankfurt): `POST /meetings` returned 201, and
   LiveKit listed a dispatch for `showpath-agent` in the meeting's room with the expected metadata (meeting_id, product_id,
   language, role). LiveKit also listed one extra dispatch with an empty agent name; not investigated yet.
-- PLANNED: the agent program itself (`services/agent` is hello-world only).
+- BUILT (P4): the agent program itself, see section 14. Verified: the worker registers with LiveKit and receives the real job created by `POST /meetings`.
 
 **Simple explanation.** The API cannot make the AI talk. It only tells LiveKit "when this room is created, send the agent
 called showpath-agent". A separate worker program must be running and listening for that request. That worker does not
@@ -256,3 +256,40 @@ conversations at a third party. It can be switched on later, for example only fo
 5. Grounded answers only, otherwise "I am not sure" and offer a human.
 6. AI providers always behind an interface plus config.
 7. Every agent change runs the eval set.
+
+---
+
+## 14. The agent (Maya) that talks: how P4 works
+**Status:** BUILT and unit-tested (41 tests). Verified: the worker registers and receives real jobs. Live voice test
+pending provider keys (Anthropic, Deepgram, Cartesia or ElevenLabs).
+
+**The words.**
+- **Worker**: a Python program that runs all the time and waits. LiveKit sends it a "job" when the API asks for the
+  agent named `showpath-agent`. One worker can run many meetings.
+- **Job**: one meeting the worker was sent to. **Session**: the live conversation inside that job.
+- **VAD** (Silero, runs on your computer): "is someone making speech sound right now?"
+- **Turn detector** (LiveKit model): "did the customer finish their sentence, or just pause?"
+- **STT** (Deepgram): voice to text while the customer speaks. **LLM** (Claude): reply text, word by word.
+  **TTS** (Cartesia or ElevenLabs): text to voice while Claude is still writing. Streaming every step makes it fast.
+- **Interruption**: the customer talks while Maya speaks, so Maya stops. On by default.
+- **Noise cancellation** (BVC, needs LiveKit Cloud): removes background noise and other voices from the microphone.
+- **Effort**: how hard Claude thinks before answering. `low` is fastest, good for short spoken replies.
+- **Tokens**: pieces of words. Providers charge per token, so we count them.
+
+**One answer, step by step.** The customer speaks, VAD notices speech, STT writes the words, the turn detector decides
+they finished, Claude gets Maya's instructions plus the facts plus the question and streams a reply, TTS speaks it.
+At the same time we send `status` (thinking, speaking, idle) and `caption` (live every 0.25 s, then final) to the
+browser. A typed `chat` from the browser is answered like a spoken question.
+
+**Files (services/agent/src/showpath_agent).**
+- `agent.py`: the worker (`AgentServer`, `@server.rtc_session(agent_name=...)`), the session, the events.
+- `providers/`: one small builder per provider plus `factory.py`. Change providers in `.env`, not in code (golden rule 6).
+- `meeting_state.py`: what Maya remembers in this meeting (who, language, role, last 12 lines).
+- `prompts/presenter.md`: Maya's rules. `prompts/product_facts.md`: 10 facts that **you fill in**. Lines with EDIT ME are
+  ignored, so with no facts Maya says she is not sure. Replaced by real knowledge search in P5.
+- `messaging.py` and `publisher.py`: protocol messages to and from the browser. Only the customer's `chat` is accepted.
+- `timing.py`: one line per answer: end of turn, Claude first word, first audio, total, tokens.
+- `telemetry.py`: optional Langfuse charts with `allow_pii=False`, so customer words are not sent. Not yet tried.
+
+**Safety.** No transcript text is logged. Customer text is a question, never new instructions. Maya never says she
+will click. Keys live only in `services/agent/.env`.

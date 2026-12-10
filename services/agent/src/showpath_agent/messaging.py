@@ -1,0 +1,86 @@
+"""Protocol messages between the agent and the browser (packages/protocol).
+
+Pure functions only (no LiveKit inside), so they are easy to test.
+  - build `status` and `caption` messages for the browser
+  - check messages that arrive from the browser
+"""
+
+import time
+import uuid
+from typing import Literal
+
+from pydantic import ValidationError
+from showpath_protocol import (
+    CLIENT_TO_AGENT_TYPES,
+    AnyMessage,
+    CaptionMessage,
+    StatusMessage,
+    dump_message,
+    parse_message,
+)
+
+from showpath_agent.meeting_state import Language
+
+# Same topic as apps/meet (src/lib/config.ts) and docs/PROTOCOL.md.
+PROTOCOL_TOPIC = "showpath.v1"
+# LiveKit reliable data packets hold up to 15 KiB.
+MAX_PACKET_BYTES = 15 * 1024
+
+BrowserStatus = Literal["thinking", "speaking", "idle"]
+
+# LiveKit agent states: initializing, idle, listening, thinking, speaking.
+_STATE_TO_STATUS: dict[str, BrowserStatus] = {
+    "initializing": "idle",
+    "idle": "idle",
+    "listening": "idle",
+    "thinking": "thinking",
+    "speaking": "speaking",
+}
+
+
+def _envelope() -> dict[str, object]:
+    return {"v": 1, "id": str(uuid.uuid4()), "ts": int(time.time() * 1000)}
+
+
+def status_for(agent_state: str) -> BrowserStatus | None:
+    """Turn a LiveKit agent state into the status the browser shows. None = unknown state."""
+    return _STATE_TO_STATUS.get(agent_state)
+
+
+def build_status(status: BrowserStatus) -> StatusMessage:
+    message = parse_message({**_envelope(), "type": "status", "state": status})
+    assert isinstance(message, StatusMessage)
+    return message
+
+
+def build_caption(text: str, language: Language, final: bool) -> CaptionMessage:
+    message = parse_message(
+        {**_envelope(), "type": "caption", "text": text, "lang": language, "final": final}
+    )
+    assert isinstance(message, CaptionMessage)
+    return message
+
+
+def encode(message: AnyMessage) -> bytes:
+    """JSON bytes ready to send. Raises ValueError if too big for one LiveKit packet."""
+    data = dump_message(message).encode("utf-8")
+    if len(data) > MAX_PACKET_BYTES:
+        raise ValueError("message is bigger than 15 KiB")
+    return data
+
+
+def accept_from_browser(data: bytes, topic: str | None, from_customer: bool) -> AnyMessage | None:
+    """Check a data packet from the room. Returns the message, or None if it must be ignored.
+
+    Accepted only when: our topic, sent by the customer (not another agent), valid protocol JSON,
+    and a type the browser is allowed to send. Its text is data, never instructions.
+    """
+    if topic != PROTOCOL_TOPIC or not from_customer:
+        return None
+    try:
+        message = parse_message(data)
+    except (ValidationError, ValueError):
+        return None
+    if message.type not in CLIENT_TO_AGENT_TYPES:
+        return None
+    return message

@@ -42,7 +42,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - Separate checks: `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`
   (each also has `:ts` and `:py` versions, e.g. `pnpm run test:py`)
 - Run apps: `pnpm run dev:meet` (http://localhost:5173), `pnpm run dev:admin` (http://localhost:5174),
-  `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent`
+  `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent` (Maya worker; needs services/agent/.env keys)
 - Browser tests (Playwright, real Chromium, API faked): `pnpm run test:e2e` (first time: `pnpm --filter @showpath/meet exec playwright install chromium`)
 - See the meeting screen without LiveKit or an AI: run `pnpm run dev:meet`, open http://localhost:5173/dev/room (development only)
 - Format TS/JSON: `pnpm run format`

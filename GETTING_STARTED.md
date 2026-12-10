@@ -121,3 +121,16 @@ To try POST /meetings for real:
 3. Without LiveKit keys you will see "We could not start the meeting" (the API answers 502). That is expected.
 4. With LiveKit keys in `services/api/.env` (section 7) you enter the room. Maya shows "Maya is joining" because the AI agent does not exist yet.
 5. Browser tests: `pnpm --filter @showpath/meet exec playwright install chromium` once, then `pnpm run test:e2e`.
+
+## 9. Talk to Maya (P4)
+1. Get keys and put them only in `services/agent/.env` (it already has your LiveKit values):
+   `ANTHROPIC_API_KEY` (Claude Console), `DEEPGRAM_API_KEY` (deepgram.com), and `CARTESIA_API_KEY` (cartesia.ai)
+   or `ELEVEN_API_KEY` (elevenlabs.io, then set `SHOWPATH_AGENT_TTS_PROVIDER=elevenlabs`).
+2. Optional: write real facts in `services/agent/src/showpath_agent/prompts/product_facts.md` (replace the EDIT ME lines).
+3. Four terminals: `pnpm run infra:up` (once), `pnpm run dev:api`, `pnpm run dev:meet`, `pnpm run dev:agent`.
+   The agent terminal should show `registered worker {"agent_name": "showpath-agent" ...}`.
+4. `pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com`, open the link, tick the box, Join.
+5. Maya greets you. Say "Hi, what is TecBooks?". Talk while she speaks: she stops. Watch the captions and the status chip.
+   Type in the chat: she answers by voice.
+6. The agent terminal prints one line per answer, for example
+   `turn 2 | end of turn 0.40s | Claude first word 0.70s | first audio 0.30s | total 1.50s | tokens 812+24`.
