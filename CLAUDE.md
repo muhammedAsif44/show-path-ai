@@ -45,6 +45,8 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
   `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent` (Maya worker; needs services/agent/.env keys)
 - Browser tests (Playwright, real Chromium, API faked): `pnpm run test:e2e` (first time: `pnpm --filter @showpath/meet exec playwright install chromium`)
 - See the meeting screen without LiveKit or an AI: run `pnpm run dev:meet`, open http://localhost:5173/dev/room (development only)
+- Knowledge: `pnpm run dev:jobs` (background worker for uploaded documents; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/tecbooks/*.json`).
+  Real embedding-model test (downloads ~67 MB once): `cd services/api && RUN_MODEL_TESTS=1 uv run pytest tests/test_embeddings.py`
 - Format TS/JSON: `pnpm run format`
 - Regenerate protocol code after editing `packages/protocol/schema/`: `pnpm protocol:gen`
   (Python protocol package: `cd packages/protocol/python && uv sync`, then `uv run pytest`)

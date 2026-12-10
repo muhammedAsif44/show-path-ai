@@ -134,3 +134,18 @@ To try POST /meetings for real:
    Type in the chat: she answers by voice.
 6. The agent terminal prints one line per answer, for example
    `turn 2 | end of turn 0.40s | Claude first word 0.70s | first audio 0.30s | total 1.50s | tokens 812+24`.
+
+## 10. Product knowledge and search (P5)
+1. Edit the TecBooks notes: `evals/seed/tecbooks/page_cards.json` (5 pages) and `workflows.json` (3 tasks). Replace all EXAMPLE text.
+2. `pnpm run infra:up`, `pnpm run db:migrate`, `pnpm run db:seed`, then `pnpm run seed:knowledge`
+   (first time downloads the free embedding model, about 67 MB).
+3. In `services/api/.env` set `SHOWPATH_API_ADMIN_KEY` and `SHOWPATH_API_INTERNAL_TOKEN` (long random values).
+4. Two terminals: `pnpm run dev:api` and `pnpm run dev:jobs`.
+5. Open http://localhost:8000/docs:
+   - `POST /products/{product_id}/documents`: click "Try it out", fill the `x-admin-key` field, choose a PDF/DOCX/HTML/MD file.
+     (Product id: `docker exec showpath-postgres-1 psql -U showpath -t -c "select id from products where slug='tecbooks'"`.)
+   - `GET /products/{product_id}/documents/{document_id}`: status becomes `ready` after a few seconds.
+   - `POST /internal/knowledge/search` with header `Authorization: Bearer <internal token>` and
+     `{"product_id": "...", "question": "a question from your file"}`: the right text comes back with its source.
+   - `POST /internal/pages/match` with `{"product_id": "...", "url": "https://app.tecbooks.com/invoices"}`.
+

@@ -11,6 +11,9 @@
 
 - Row-Level Security is added together with login (admin module). Until then tables already have `company_id`, and `POST /meetings` finds a product by its globally unique `slug`. (Decided 2026-12-09.)
 - Customers join with a **personal invite link** (`/join/<random code>`), no account or password. Only a SHA-256 hash of the code is stored; the code travels in request bodies, never in URLs we log. The invite supplies the email (the browser cannot change it). Role: preset by the company in the invite, else the customer picks on the join form; the AI confirms by voice. Staff create invites by CLI or `POST /invites` with an admin key until staff login exists (Phase 4). (Decided 2026-12-09.)
+- Embeddings run locally with fastembed `BAAI/bge-small-en-v1.5` (free, 384 dims) behind `EmbeddingProvider`. (2026-12-10)
+- RLS really applies: the API switches each connection to the non-superuser role `showpath_app`; migrations run as the owner. Knowledge tables have RLS now; companies/products/meetings/invites get it with login. (2026-12-10)
+- Page cards and workflows are also stored as search chunks, so one hybrid search (vector + full-text, merged with RRF) covers documents, pages and tasks. (2026-12-10)
 
 ## Don'ts
 1. Don't let the AI click/type in a real account.

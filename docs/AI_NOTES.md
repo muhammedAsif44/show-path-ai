@@ -25,7 +25,7 @@ Status words: **BUILT** (works and is tested), **PARTLY BUILT**, **PLANNED** (no
 ---
 
 ## 1. Vector database: PostgreSQL + pgvector
-**Status:** DECIDED and switched on. No vectors are stored yet (Phase 2).
+**Status:** BUILT (P5). Vectors live in the `chunks` table (384 numbers each). Search is exact for now (filter by product, then compare); an HNSW index comes when a product gets large.
 
 **Simple explanation.** Normal search finds exact words. If a document says "Create an invoice" and the customer asks
 "how do I bill someone?", normal search finds nothing. A vector database searches by meaning instead.
@@ -103,8 +103,10 @@ re-embedding of many rows creates table bloat. Both are manageable at our size, 
 ---
 
 ## 2. Embeddings
-**Status:** PLANNED (Phase 2). **The embedding model is not chosen yet.** It will be picked behind an interface
-(golden rule 6) after checking current options.
+**Status:** BUILT (P5). Model `BAAI/bge-small-en-v1.5` through `fastembed`: free, runs on this computer, downloaded once
+(about 67 MB), 384 numbers per text, MIT licence. Behind `EmbeddingProvider` (golden rule 6). Tests use a fake provider.
+A multilingual model with the same 384 size exists (`paraphrase-multilingual-MiniLM-L12-v2`) for Malayalam/Hindi later: re-embed, no migration.
+Verified with the real model: "How do I bill a customer?" lands closer to "Create an invoice" than to "Delete your account".
 
 **Simple explanation.** An embedding model reads a piece of text and returns a list of numbers. Texts that mean
 similar things get lists that are close together. That is what makes "bill someone" find "Create an invoice".
@@ -117,7 +119,8 @@ similar things get lists that are close together. That is what makes "bill someo
 ---
 
 ## 3. RAG: answering only from product knowledge
-**Status:** PLANNED (Phase 2). Supports golden rule 5 (grounded answers).
+**Status:** PARTLY BUILT (P5): the library and search exist (`POST /internal/knowledge/search`). Maya does not call it yet
+(next module: agent tool `search_knowledge`). Supports golden rule 5 (grounded answers).
 
 **Simple explanation.** The LLM does not know TecBooks. RAG gives it the right pages of the manual at the moment
 of the question.
@@ -308,3 +311,35 @@ will click. Keys live only in `services/agent/.env`.
 
 Rules for free tiers: test data only (no real customer data), expect rate limits, quality and speed differ from the paid
 set, so re-run the evals before trusting answers.
+
+---
+
+## 16. Product knowledge library and hybrid search (P5)
+**Status:** BUILT and tested (100 API tests). Verified for real: uploaded PDF and Markdown became `ready`; real-model
+searches returned the right text; page match and workflow endpoints work. Seed data is still EXAMPLE text.
+
+**Three kinds of knowledge.** Page cards (one per screen, with its buttons), workflows (tasks as ordered steps),
+documents (PDF, Word, HTML, Markdown). All three become **chunks** in one table, so one search covers everything.
+
+**Why chunks.** A whole manual mixes many topics, so its meaning numbers would be a blur. We cut it at headings into
+parts of about 500-800 tokens (about 4 characters per token), keep numbered steps together, and keep the heading with
+its text. Search then returns the exact paragraph.
+
+**Hybrid search, tiny example.** Question: "How do I bill a customer?"
+- Meaning search (pgvector, cosine distance) finds "Create an invoice ..." although no word is shared.
+- Keyword search (Postgres full-text, `english` stemming) finds exact terms like "GSTIN" or a button name.
+- Reciprocal Rank Fusion merges both lists: each list gives 1/(60 + rank) points. Found by both beats first in one.
+Each result has `kind`, `text`, `source` (file name, page key or task key), `score` and `similarity` (0..1).
+
+**Upload pipeline.** `POST /products/{id}/documents` (staff, X-Admin-Key) saves the file in MinIO under ids only,
+creates a `documents` row, and puts a job on Redis. The ARQ worker (`pnpm run dev:jobs`) reads the file, splits it,
+makes embeddings, saves chunks and sets `ready` (or `failed` with a plain reason, e.g. scanned PDF without text).
+
+**Private endpoints for the agent** (Bearer service token): `/internal/knowledge/search`, `/internal/workflows/{product}/{name}`
+(protocol Workflow format), `/internal/pages/match` (by web address first, then headings; no AI).
+
+**Data safety (Row-Level Security).** Postgres hides rows whose `company_id` differs from `app.company_id`, set per
+transaction. Our database user is a superuser, and Postgres ignores RLS for superusers, so the app switches every
+connection to the normal role `showpath_app`. Tests prove: the app is not a superuser, company B cannot read, change,
+delete or create company A's rows, and no company set means no rows.
+
