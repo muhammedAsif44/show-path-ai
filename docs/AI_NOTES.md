@@ -293,3 +293,18 @@ browser. A typed `chat` from the browser is answered like a spoken question.
 
 **Safety.** No transcript text is logged. Customer text is a question, never new instructions. Maya never says she
 will click. Keys live only in `services/agent/.env`.
+
+---
+
+## 15. Free (zero-cost) providers for development
+**Status:** DECISION NEEDED. Nothing is connected yet. Claude stays the planned default for real customers
+(docs/DECISIONS.md); a free set would be a development/testing option, chosen in `.env` through the provider factory.
+
+| Job | Paid default | Free option (checked Dec 2026, from mostly third-party sources, verify on the provider site) |
+|---|---|---|
+| Brain (LLM) | Claude | Groq free tier (open models, no credit card reported). Google Gemini free tier, but Google says free-tier data is used to improve its products, so test data only. Or a model on your own laptop (truly free, slower; LiveKit support not yet checked). |
+| Ears (STT) | Deepgram (one-time free credit, about $200, amount varies by source) | Groq Whisper free tier (reported 20 requests/min, 2,000/day). |
+| Mouth (TTS) | Cartesia / ElevenLabs | ElevenLabs free plan (about 10,000 credits a month, roughly 1,500 words). Groq TTS free limits not confirmed. |
+
+Rules for free tiers: test data only (no real customer data), expect rate limits, quality and speed differ from the paid
+set, so re-run the evals before trusting answers.
