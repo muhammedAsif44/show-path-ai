@@ -57,6 +57,11 @@ deleted it must be deleted in both places). For an app already on Postgres with 
 one database is the common and simplest choice. Separate vector databases are the common choice when there are tens of
 millions of vectors, strict very-low-latency targets under heavy load, or billions of vectors.
 
+**What about Chroma?** Easy and quick for prototypes, but sources describe weak multi-tenant isolation (fine for a few
+collections managed by hand, not for many companies needing separation), concurrency limits in persistent mode, and no
+built-in replication. A common path is to prototype in Chroma and move to Qdrant, Weaviate or pgvector for production.
+Most sources are vendor blogs, so treat them as guidance. Not chosen: we need company isolation and already run Postgres.
+
 **The real weak spot: filtering.** Every search we do is filtered by company and product (a very selective filter).
 Approximate (HNSW) indexes can return too few rows when the filter is selective, because the filter is applied after the
 index search. pgvector 0.8.0 added "iterative index scans" (`hnsw.iterative_scan`, `hnsw.max_scan_tuples`) to scan

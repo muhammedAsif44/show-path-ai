@@ -70,6 +70,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - **Env vars:** document every new one in `.env.example`.
 - **After finishing a roadmap step:** tick it in `docs/ROADMAP.md` and add a 1–2 line note under "Progress log".
 - **AI parts are highlighted and saved.** Whenever you add or change anything AI-related (LLM calls, prompts, embeddings, vector search, RAG, voice, vision, agent tools, evals, AI provider settings), (1) add or update its entry in `docs/AI_NOTES.md` in simple, detailed English, in the same commit, and (2) in your reply, put it under a heading "AI part" and explain it simply. Mark each entry BUILT, PARTLY BUILT, PLANNED or DECISION NEEDED.
+- **Token saving (every prompt):** caveman style replies (answer first, no filler). Long learning detail goes into `docs/AI_NOTES.md`, chat just points to it. Do not re-read unchanged files, batch independent tool calls, trim command output (tail/grep), no subagents unless needed. Use full plain sentences only for security warnings, irreversible actions, or when Asif is confused.
 - **Explain briefly** what you changed and why — the developer (Asif) is learning Python/AI engineering and must understand every file.
 
 ## Code style
