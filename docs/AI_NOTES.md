@@ -50,6 +50,28 @@ CREATE TABLE chunks (id uuid PRIMARY KEY, company_id uuid NOT NULL, text text, e
 SELECT text FROM chunks WHERE company_id = :company ORDER BY embedding <=> :question_vector LIMIT 5;
 ```
 
+**One database or two?** pgvector is not a second database. It is Postgres with an extra column type and search
+operators. The choice is "Postgres only" (what we do) versus "Postgres plus a separate vector database such as Qdrant,
+Pinecone or Weaviate". Two databases means two things to run, secure, back up and keep in sync (when a document is
+deleted it must be deleted in both places). For an app already on Postgres with a modest amount of knowledge per company,
+one database is the common and simplest choice. Separate vector databases are the common choice when there are tens of
+millions of vectors, strict very-low-latency targets under heavy load, or billions of vectors.
+
+**The real weak spot: filtering.** Every search we do is filtered by company and product (a very selective filter).
+Approximate (HNSW) indexes can return too few rows when the filter is selective, because the filter is applied after the
+index search. pgvector 0.8.0 added "iterative index scans" (`hnsw.iterative_scan`, `hnsw.max_scan_tuples`) to scan
+further until enough matching rows are found. Measured on our local database: pgvector extension version `1.0.0`; the
+setting `hnsw.iterative_scan` exists and shows `strict_order`, and `hnsw.max_scan_tuples` is 20000.
+
+**Our plan (an engineering inference, to be proven with the evals in Phase 2).** One product has a small amount of
+knowledge, so first filter by `company_id` and `product_id` with a normal B-tree index, then compare distances exactly.
+Exact search over thousands of rows is fast and has perfect recall (no missed results). Add an HNSW index only when a
+product grows large enough that exact search is slow, and then use iterative scans. Always measure recall on our own
+eval set before choosing.
+
+**Other known costs.** Building an HNSW index uses a lot of memory on the same machine that serves customers. Frequent
+re-embedding of many rows creates table bloat. Both are manageable at our size, and are the signs to watch.
+
 **Where.** `infra/docker-compose.yml` (image `pgvector/pgvector:pg16`), `infra/postgres/init/01-extensions.sql`
 (`CREATE EXTENSION vector`).
 
