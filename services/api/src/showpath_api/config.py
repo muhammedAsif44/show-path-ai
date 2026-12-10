@@ -5,7 +5,7 @@ Secrets use SecretStr so they never show up in logs or repr().
 """
 
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -38,6 +38,22 @@ class Settings(BaseSettings):
     admin_key: SecretStr = SecretStr("")
     meet_base_url: str = "http://localhost:5173"
     invite_default_days: int = 7
+
+    # Private endpoints for the AI agent (/internal/...). Sent as "Authorization: Bearer <token>".
+    # Empty = those endpoints are switched off.
+    internal_token: SecretStr = SecretStr("")
+
+    # File storage (MinIO locally, S3 in production)
+    minio_endpoint: str = "localhost:9000"
+    minio_access_key: str = "showpath"
+    minio_secret_key: SecretStr = SecretStr("showpath-secret")
+    minio_bucket: str = "showpath"
+    minio_secure: bool = False
+
+    # Knowledge: embeddings run locally for free (no API key). 384 numbers per text.
+    embedding_provider: Literal["fastembed"] = "fastembed"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    upload_max_mb: int = 20
 
     # Demo data created by `python -m showpath_api.seed`
     seed_product_domain: str = "app.tecbooks.com"

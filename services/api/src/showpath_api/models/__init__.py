@@ -2,7 +2,18 @@
 
 from showpath_api.models.company import Company
 from showpath_api.models.invite import Invite
+from showpath_api.models.knowledge import Chunk, Document, PageCard, Workflow, WorkflowStep
 from showpath_api.models.meeting import Meeting
 from showpath_api.models.product import Product
 
-__all__ = ["Company", "Invite", "Meeting", "Product"]
+__all__ = [
+    "Chunk",
+    "Company",
+    "Document",
+    "Invite",
+    "Meeting",
+    "PageCard",
+    "Product",
+    "Workflow",
+    "WorkflowStep",
+]

@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from showpath_api.config import Settings, get_settings
-from showpath_api.db.session import get_session
+from showpath_api.db.session import get_session, make_engine
 from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gateway
 from showpath_api.main import create_app
 
@@ -88,16 +88,28 @@ async def engine() -> AsyncIterator[AsyncEngine]:
     url = test_database_url()
     # Alembic runs its own event loop, so run it in a worker thread.
     await asyncio.to_thread(_migrate, url)
-    test_engine = create_async_engine(url)
+    # Same as the app: connections run as the non-superuser role, so Row-Level Security applies.
+    test_engine = make_engine(url)
     yield test_engine
     await test_engine.dispose()
 
 
+@pytest.fixture(scope="session")
+async def owner_engine(engine: AsyncEngine) -> AsyncIterator[AsyncEngine]:
+    """The database owner (superuser). Only for cleaning tables between tests."""
+    owner = create_async_engine(test_database_url())
+    yield owner
+    await owner.dispose()
+
+
 @pytest.fixture
-async def clean_tables(engine: AsyncEngine) -> None:
-    async with engine.begin() as conn:
+async def clean_tables(owner_engine: AsyncEngine) -> None:
+    async with owner_engine.begin() as conn:
         await conn.execute(
-            text("TRUNCATE meetings, invites, products, companies RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE chunks, workflow_steps, workflows, page_cards, documents, "
+                "meetings, invites, products, companies RESTART IDENTITY CASCADE"
+            )
         )
 
 
