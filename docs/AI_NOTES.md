@@ -158,6 +158,9 @@ does not interrupt.
 **Status:** PARTLY BUILT.
 - BUILT: `POST /meetings` asks LiveKit to send an agent named `showpath-agent` into the meeting's room, with metadata
   `{meeting_id, product_id, language, role}`. (`services/api/src/showpath_api/livekit.py`, `services/meetings.py`)
+- VERIFIED on 2026-12-10 against real LiveKit Cloud (project `showpath-dev`, Frankfurt): `POST /meetings` returned 201, and
+  LiveKit listed a dispatch for `showpath-agent` in the meeting's room with the expected metadata (meeting_id, product_id,
+  language, role). LiveKit also listed one extra dispatch with an empty agent name; not investigated yet.
 - PLANNED: the agent program itself (`services/agent` is hello-world only).
 
 **Simple explanation.** The API cannot make the AI talk. It only tells LiveKit "when this room is created, send the agent

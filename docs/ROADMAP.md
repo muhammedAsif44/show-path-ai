@@ -13,7 +13,7 @@
 Done when: CI green; protocol used in a Python and a TS test.
 
 ### Phase 1 — Meeting core
-- [x] API: POST /meetings → LiveKit token + agent dispatch (tested with a fake LiveKit; not yet tried against real LiveKit Cloud)
+- [x] API: POST /meetings → LiveKit token + agent dispatch (tested with a fake LiveKit, and verified on 2026-12-10 against real LiveKit Cloud: 201, token, agent dispatch with metadata)
 - [x] Meet: join page, room (mic, cam, chat, status) (UI and protocol handling done and tested; not yet tried in a real call with an agent)
 - [ ] Agent: worker joins room; STT → Claude → TTS; turn detection; interruptions
 - [ ] Captions + status over data channel
