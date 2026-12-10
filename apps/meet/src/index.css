@@ -3,19 +3,210 @@
 @import '@fontsource/poppins/500.css';
 @import '@fontsource/poppins/600.css';
 
-/* Showpath design tokens (see CLAUDE.md "Code style") */
-@theme {
-  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #5b47fb;
-  --color-ink: #14122b;
-  --color-coral: #ff6b4a;
-  --color-mint: #14b88f;
-  --color-canvas: #f7f6fd;
+/*
+ * Showpath design tokens.
+ * Brand: violet #5B47FB, ink #14122B, coral #FF6B4A, mint #14B88F, canvas #F7F6FD.
+ *
+ * Jobs of each colour (see apps/meet/README.md):
+ *   violet = Maya and the main action      coral = "your turn, click" (used ONLY for that)
+ *   mint   = connected / done              ink   = text
+ *
+ * Contrast (WCAG AA needs 4.5 for text, 3 for controls). Measured, not guessed:
+ *   coral and mint are too light for text on the canvas (2.6 and 2.4), so text on them is ink (6.5, 7.2)
+ *   and where coral or mint must BE the text colour we use the darker coral-text / mint-text (5.3 / 5.4).
+ */
+:root {
+  --background: #f7f6fd;
+  --foreground: #14122b;
+  --card: #ffffff;
+  --card-foreground: #14122b;
+  --popover: #ffffff;
+  --popover-foreground: #14122b;
+  --primary: #5b47fb;
+  --primary-foreground: #ffffff;
+  --secondary: #ece9ff;
+  --secondary-foreground: #14122b;
+  --muted: #efedf9;
+  --muted-foreground: #5e5b78;
+  --accent: #ece9ff;
+  --accent-foreground: #14122b;
+  --destructive: #b3261e;
+  --border: #d9d5ee;
+  --input: #8a86a8;
+  --ring: #5b47fb;
+  --radius: 0.875rem;
+
+  --coral: #ff6b4a;
+  --coral-text: #b83a1c;
+  --mint: #14b88f;
+  --mint-text: #0a7357;
+  --violet-tint: #ece9ff;
+  --stage: #14122b;
 }
 
-body {
-  margin: 0;
-  background: var(--color-canvas);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+@theme inline {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-coral: var(--coral);
+  --color-coral-text: var(--coral-text);
+  --color-mint: var(--mint);
+  --color-mint-text: var(--mint-text);
+  --color-violet-tint: var(--violet-tint);
+  --color-stage: var(--stage);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ---- Maya's voice rings: the one expressive element ------------------------------------ */
+/* The state decides the motion. data-state: listening | thinking | looking | speaking | waiting_click */
+.rings {
+  --ring-color: var(--primary);
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.rings[data-state='waiting_click'] {
+  --ring-color: var(--coral);
+}
+.rings__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--ring-color);
+  opacity: 0.35;
+  transform: scale(var(--s, 0.5));
+}
+.rings__ring:nth-child(1) {
+  --s: 0.52;
+  opacity: 0.55;
+}
+.rings__ring:nth-child(2) {
+  --s: 0.72;
+  opacity: 0.35;
+}
+.rings__ring:nth-child(3) {
+  --s: 0.94;
+  opacity: 0.2;
+}
+.rings__core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: var(--ring-color);
+  color: #fff;
+  font-weight: 600;
+  font-size: clamp(1.5rem, 4vw, 3rem);
+}
+.rings[data-state='waiting_click'] .rings__core {
+  color: var(--foreground); /* ink on coral = 6.5:1, white on coral would be 2.8:1 */
+}
+
+@keyframes rings-breathe {
+  0%,
+  100% {
+    transform: scale(var(--s));
+  }
+  50% {
+    transform: scale(calc(var(--s) * 1.05));
+  }
+}
+@keyframes rings-speak {
+  0%,
+  100% {
+    transform: scale(var(--s));
+  }
+  50% {
+    transform: scale(calc(var(--s) * 1.14));
+  }
+}
+@keyframes rings-think {
+  from {
+    transform: scale(var(--s)) rotate(0deg);
+  }
+  to {
+    transform: scale(var(--s)) rotate(360deg);
+  }
+}
+.rings[data-state='listening'] .rings__ring {
+  animation: rings-breathe 4.5s ease-in-out infinite;
+}
+.rings[data-state='looking'] .rings__ring {
+  animation: rings-breathe 2.6s ease-in-out infinite;
+}
+.rings[data-state='speaking'] .rings__ring {
+  animation: rings-speak 0.9s ease-in-out infinite;
+}
+.rings[data-state='speaking'] .rings__ring:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.rings[data-state='speaking'] .rings__ring:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.rings[data-state='thinking'] .rings__ring {
+  border-style: dashed;
+  animation: rings-think 9s linear infinite;
+}
+.rings[data-state='thinking'] .rings__ring:nth-child(2) {
+  animation-direction: reverse;
+}
+.rings[data-state='waiting_click'] .rings__ring {
+  animation: rings-breathe 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rings__ring {
+    animation: none !important;
+  }
+}
+
+/*
+ * LiveKit's React package logs a console warning if its ready-made stylesheet is missing.
+ * We build our own UI with its hooks and do not use that stylesheet, so we tell it that styling is handled.
+ */
+.lk-room-container {
+  --lk-has-imported-styles: 1;
 }
