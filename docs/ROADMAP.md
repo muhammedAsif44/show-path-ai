@@ -21,7 +21,7 @@ Done when: CI green; protocol used in a Python and a TS test.
 Done when: voice conversation works; replies start in ~2 s.
 
 ### Phase 2 — Eyes & knowledge
-- [ ] DB schema + migrations + RLS (companies, products, page_cards, workflows, documents, chunks)
+- [ ] DB schema + migrations + RLS (companies, products, page_cards, workflows, documents, chunks). Migration must run `CREATE EXTENSION IF NOT EXISTS vector` (see docs/AI_NOTES.md)
 - [ ] Document ingestion + hybrid search
 - [ ] Seed TecBooks page cards & 10 workflows
 - [ ] Screen share + frame-on-change + privacy blur

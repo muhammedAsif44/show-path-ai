@@ -57,6 +57,24 @@ deleted it must be deleted in both places). For an app already on Postgres with 
 one database is the common and simplest choice. Separate vector databases are the common choice when there are tens of
 millions of vectors, strict very-low-latency targets under heavy load, or billions of vectors.
 
+**Does it still work on a server?** Yes, if that server's Postgres has the pgvector extension. Our API image holds no
+database; the vectors live in Postgres. Docker server: the image `pgvector/pgvector:pg16` already contains it. AWS RDS:
+pgvector is supported, but you must run `CREATE EXTENSION IF NOT EXISTS vector;` yourself. Today only
+`infra/postgres/init/01-extensions.sql` does this, and it runs only when a new local Docker volume is first created. So
+**Phase 2 must add `CREATE EXTENSION IF NOT EXISTS vector` to an Alembic migration**, so every server gets it. Vectors live
+in the Postgres data volume, so back it up (losing the volume loses the data).
+
+**High-end plan for learning and a portfolio (in order, Phase 2 onward).**
+1. Vector search behind an interface (`VectorStore`) with a pgvector implementation first.
+2. Hybrid search: keyword (`tsvector`) plus vector, merged with Reciprocal Rank Fusion.
+3. Eval harness with real numbers (recall@k, answer-grounded-in-sources) and a CI check that fails on regression.
+4. Ingestion pipeline: chunking, content hash to skip re-embedding unchanged text, a `model_id` column so we can re-embed
+   when the model changes, jobs on the Redis queue.
+5. Multi-tenant Row-Level Security applied to chunks and vectors, tested.
+6. Per-stage latency logging (search time, LLM first token, voice).
+7. Benchmark: exact search vs HNSW with iterative scan. Optional experiment: a second adapter (for example Qdrant) run only in
+   local Docker to compare numbers. Not deployed, not the default.
+
 **What about Chroma?** Easy and quick for prototypes, but sources describe weak multi-tenant isolation (fine for a few
 collections managed by hand, not for many companies needing separation), concurrency limits in persistent mode, and no
 built-in replication. A common path is to prototype in Chroma and move to Qdrant, Weaviate or pgvector for production.
