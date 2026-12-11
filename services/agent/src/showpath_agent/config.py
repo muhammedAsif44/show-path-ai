@@ -40,6 +40,27 @@ class Settings(BaseSettings):
     # Empty = the provider's default voice.
     tts_voice: str = ""
 
+    # Eyes (screen understanding). Keys: GEMINI_API_KEY (read by the Google SDK) and
+    # SHOWPATH_AGENT_INTERNAL_TOKEN (the same token as SHOWPATH_API_INTERNAL_TOKEN in services/api).
+    internal_token: str = ""
+    vision_provider: Literal["gemini"] = "gemini"
+    # No default on purpose: model names change. Pick one from the Google AI pricing page.
+    vision_model: str = ""
+    # Look at most once per this many seconds, however fast the video is.
+    eyes_min_interval_s: float = 1.0
+    # How different two thumbnails must be (0-255 average) to count as "the screen changed".
+    eyes_change_threshold: float = 6.0
+    # Wait until the screen stops changing for this long before asking the vision model.
+    eyes_settle_s: float = 0.8
+    # Pictures sent to the vision model are shrunk to at most this width (pixels).
+    eyes_max_width: int = 1024
+    # Below this confidence the page counts as "unknown".
+    eyes_min_confidence: float = 0.5
+    # How many page cards are offered to the vision model as answer choices.
+    eyes_candidates: int = 8
+    # If checking the screen takes longer than this, Maya first says a short filler.
+    filler_after_s: float = 1.0
+
     # Remove background noise and other voices from the customer's microphone.
     noise_cancellation: bool = True
 

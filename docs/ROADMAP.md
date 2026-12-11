@@ -24,10 +24,10 @@ Done when: voice conversation works; replies start in ~2 s.
 - [x] DB schema + migrations + RLS (companies, products, page_cards, workflows, documents, chunks). RLS active on the knowledge tables; companies/products get it with login (see DECISIONS). Migration must run `CREATE EXTENSION IF NOT EXISTS vector` (see docs/AI_NOTES.md)
 - [x] Document ingestion + hybrid search
 - [ ] Seed TecBooks page cards & 10 workflows (loader + 5 EXAMPLE pages / 3 EXAMPLE tasks ready; real notes by Asif)
-- [ ] Screen share + frame-on-change + privacy blur
-- [ ] Vision page detection with candidate page cards
-- [ ] Agent tools: get_current_page, read_screen, search_knowledge, get_workflow
-- [ ] Eval runner: page accuracy & groundedness
+- [x] Screen share + frame-on-change + privacy blur (built + unit-tested; real browser share and real meeting not yet tried)
+- [x] Vision page detection with candidate page cards (Gemini free tier behind an interface; real call untested)
+- [x] Agent tools: get_current_page, read_screen, search_knowledge, get_workflow
+- [ ] Eval runner: page accuracy & groundedness (page accuracy runner built: pnpm run eval:pages; needs your screenshots; groundedness not built)
 Done when: page detection ≥ 90% on eval; no invented menu names.
 
 ### Phase 3 — Helper & arrows
@@ -68,3 +68,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-10: apps/meet built. Join page /join/:code (invite lookup, role, consent), room /m/:id (Maya stage + voice rings, captions, status chip, Chat/Plan tabs, reconnect banner, connection quality, Share screen placeholder for P6), useProtocol hook (only trusts the agent, checks with Zod), disconnect handling (left / ended / other tab / lost + rejoin), lazy-loaded room, dev preview /dev/room. 93 unit tests + 9 Playwright tests. Not done: real call with LiveKit keys, agent side of captions/status.
 - 2026-12-10: P4 agent built (services/agent): LiveKit Agents 1.9.1 worker "showpath-agent" (AgentServer), Deepgram STT, Claude claude-sonnet-5-5 at effort low, Cartesia/ElevenLabs TTS via a provider factory, Silero VAD, LiveKit turn detector, BVC noise cancellation, live + final captions, status, typed chat, per-turn timing, optional Langfuse (allow_pii=False). 41 tests. Verified: worker registers and receives a real job from POST /meetings. Not yet: live voice (needs Anthropic, Deepgram and TTS keys).
 - 2026-12-10: P5 knowledge built: migration 0003 (page_cards, workflows, workflow_steps, documents, chunks) with RLS + app role, upload to MinIO + ARQ ingestion (PDF/DOCX/HTML/MD, heading-aware chunking), free local embeddings (bge-small, 384), hybrid search with RRF, internal agent endpoints (search, workflow, page match), seed loader. 100 API tests incl. RLS proof. Verified with real files and the real model.
+- 2026-12-11: P6 built. Meet: real Share screen button (prefers a browser tab), friendly message + Share again when sharing stops. Agent: FrameSampler (change-only), RapidOCR PrivacyBlur (fail closed), PageDetector (Helper snapshot or Gemini vision behind an interface), ScreenWatcher (settle, one check at a time, status looking, filler), four tools, prompt = answer only from tool results. API: GET /internal/pages/{product_id}. eval:pages runner. Tests: 100 meet, 92 agent. Real voice, real Gemini and screenshots not yet tried.

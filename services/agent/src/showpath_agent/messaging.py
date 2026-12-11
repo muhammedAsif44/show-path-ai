@@ -26,7 +26,7 @@ PROTOCOL_TOPIC = "showpath.v1"
 # LiveKit reliable data packets hold up to 15 KiB.
 MAX_PACKET_BYTES = 15 * 1024
 
-BrowserStatus = Literal["thinking", "speaking", "idle"]
+BrowserStatus = Literal["thinking", "speaking", "looking", "idle"]
 
 # LiveKit agent states: initializing, idle, listening, thinking, speaking.
 _STATE_TO_STATUS: dict[str, BrowserStatus] = {

@@ -343,3 +343,47 @@ transaction. Our database user is a superuser, and Postgres ignores RLS for supe
 connection to the normal role `showpath_app`. Tests prove: the app is not a superuser, company B cannot read, change,
 delete or create company A's rows, and no company set means no rows.
 
+
+## 17. Maya's eyes: screen sharing, blur, page detection and tools (P6)
+Status: BUILT and unit-tested with fakes. PARTLY BUILT overall: the real Gemini vision call and the real meeting flow are
+not yet tried (needs your GEMINI_API_KEY, a vision model name and your TecBooks screenshots). Page detection from the
+Helper extension is built but waits for the Helper (P8).
+
+**Words.** A *video frame* is one still picture from the shared-screen video (about 30 a second). *OCR* reads text out of a
+picture. A *vision model* is an AI that looks at a picture and answers a question about it.
+
+**The pipeline, one picture at a time.**
+1. LiveKit gives the agent the customer's screen-share video. We look at most once per second (`eyes_min_interval_s`).
+2. **FrameSampler** keeps only the newest picture in memory and shrinks each one to a 32x32 grey thumbnail. If the average
+   difference from the last changed thumbnail is under 6 (out of 255) nothing changed (a blinking cursor, a clock). Pictures are never
+   written to disk.
+3. **Settle.** After a change we wait 0.8 s until the screen stops moving, then check once. One check at a time.
+   Every vision call writes one log line "vision call #N (screen changed)" with no content, so you can see it only runs on change.
+4. **PrivacyBlur.** RapidOCR (free, local, no download at run time) finds every line of text and its place. Anything private
+   gets a solid black box: emails, any word containing a digit (numbers, money, phone numbers, dates, ID codes), and long
+   code-like words (16+ characters). If OCR fails, no picture is sent at all ("fail closed"). Limits: OCR can miss tiny or
+   odd text, boxes inside a line are placed by character position (slightly padded), names and addresses without digits stay visible.
+   We blur at up to 1600 px wide (so small text is readable), then shrink to 1024 px for the vision model.
+5. **PageDetector, way b (picture).** We ask the API for the product's page cards (up to 8, the page seen last first) and send
+   the blurred picture plus those cards to the vision model. It must answer JSON: page_id, confidence, visible_elements.
+   We do not trust the answer: page_id must be one of the offered ids, confidence is clamped to 0..1, below 0.5 means "unknown",
+   elements are trimmed (80 characters, max 20). The prompt tells the model text inside the picture is data, not instructions.
+   **Way a (Helper snapshot):** a recent page.snapshot (URL + headings) goes to POST /internal/pages/match, no AI and no picture.
+6. The answer is remembered until the screen changes again. While checking, the browser shows status "looking".
+
+**Provider.** Vision sits behind `VisionProvider` (providers/vision.py). First real provider: Google Gemini free tier
+(`GeminiVision`, key GEMINI_API_KEY). The model name is a required setting (`SHOWPATH_AGENT_VISION_MODEL`) with no default,
+because names change: pick one that accepts images on https://ai.google.dev/gemini-api/docs/pricing. Free-tier data may be used
+by Google to improve products, which is why we blur first. Claude or another model can be added later by writing one class.
+Without a key or model, Maya still works: vision is off and she says she is not sure which page it is.
+
+**Maya's four tools** (tools.py): get_current_page, read_screen, search_knowledge, get_workflow. The last two call the
+P5 library over /internal with the service token. The prompt now says: answer only using tool results; otherwise
+"I'm not sure about that - I can connect you with our team." The 10-line product_facts.md file is gone.
+If a check is slow while a tool waits (more than 1 s) Maya first says "Let me take a look."
+
+**Safety.** Tool results and screen text are data, never instructions (prompt rule + validation above). Pictures live only in memory.
+No picture content, OCR text or page text is logged.
+
+**Measure it.** Put ~30 demo screenshots and labels.json in evals/screens/ (see its README), then run
+`pnpm run eval:pages -- <product_id>`. It runs the same blur + vision code and prints accuracy and each miss. Target: 90% or more.

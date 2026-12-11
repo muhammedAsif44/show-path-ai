@@ -27,6 +27,7 @@
     "invite:create": "uv run --directory services/api python -m showpath_api.invite create",
     "test:e2e": "pnpm --filter @showpath/meet test:e2e",
     "dev:jobs": "uv run --directory services/api arq showpath_api.jobs.WorkerSettings",
+    "eval:pages": "uv run --directory services/agent python -m showpath_agent.eval_pages",
     "seed:knowledge": "uv run --directory services/api python -m showpath_api.knowledge.seed --product tecbooks --folder ../../evals/seed/tecbooks"
   },
   "devDependencies": {

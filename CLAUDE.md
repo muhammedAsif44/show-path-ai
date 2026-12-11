@@ -47,6 +47,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - See the meeting screen without LiveKit or an AI: run `pnpm run dev:meet`, open http://localhost:5173/dev/room (development only)
 - Knowledge: `pnpm run dev:jobs` (background worker for uploaded documents; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/tecbooks/*.json`).
   Real embedding-model test (downloads ~67 MB once): `cd services/api && RUN_MODEL_TESTS=1 uv run pytest tests/test_embeddings.py`
+- Page detection accuracy (needs GEMINI_API_KEY, API running, screenshots in `evals/screens/`): `pnpm run eval:pages -- <product_id>`
 - Format TS/JSON: `pnpm run format`
 - Regenerate protocol code after editing `packages/protocol/schema/`: `pnpm protocol:gen`
   (Python protocol package: `cd packages/protocol/python && uv sync`, then `uv run pytest`)

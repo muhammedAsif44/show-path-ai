@@ -149,3 +149,15 @@ To try POST /meetings for real:
      `{"product_id": "...", "question": "a question from your file"}`: the right text comes back with its source.
    - `POST /internal/pages/match` with `{"product_id": "...", "url": "https://app.tecbooks.com/invoices"}`.
 
+## 11. Screen sharing and Maya's eyes (P6)
+1. Get a free Gemini key from aistudio.google.com. Put it in `services/agent/.env` as `GEMINI_API_KEY`. Choose an image-capable model from
+   https://ai.google.dev/gemini-api/docs/pricing and set `SHOWPATH_AGENT_VISION_MODEL`. Never paste keys in chat.
+2. Make sure `SHOWPATH_AGENT_INTERNAL_TOKEN` in `services/agent/.env` equals `SHOWPATH_API_INTERNAL_TOKEN` in `services/api/.env`.
+3. Replace the EXAMPLE notes in `evals/seed/tecbooks/` with your real TecBooks pages, then `pnpm run seed:knowledge`.
+4. Terminals: `pnpm run infra:up`, `pnpm run dev:api`, `pnpm run dev:agent`, `pnpm run dev:meet`. Create an invite (`pnpm run invite:create ...`), join.
+5. Press **Share screen**, choose the TecBooks browser tab. Ask "Which page am I on?". In the agent terminal you should see
+   "vision call #1" once, and no more while the screen does not change. Close the share with the browser's own bar: the room shows a
+   message and a **Share again** button.
+6. Accuracy: save ~30 screenshots + labels.json in `evals/screens/` (see its README), then `pnpm run eval:pages -- <product_id>`.
+7. Without a Gemini key everything still starts; Maya says she is not sure which page it is.
+Not tested by me: a real voice meeting, the real Gemini call, a real screen share in a browser (only unit tests, a fake-OCR blur test and a real-OCR smoke test).

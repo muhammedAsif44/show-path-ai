@@ -1,0 +1,87 @@
+"""Talks to the Showpath API's private /internal endpoints (the knowledge library from P5).
+
+Every call carries the service token. Nothing here touches the database directly.
+"""
+
+from typing import Any
+
+import httpx
+
+TIMEOUT_S = 10.0
+
+
+class KnowledgeError(Exception):
+    """The library could not be reached or answered with an error."""
+
+
+class KnowledgeClient:
+    def __init__(
+        self,
+        base_url: str,
+        token: str,
+        product_id: str,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._product_id = product_id
+        self._http = httpx.AsyncClient(
+            base_url=base_url,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=TIMEOUT_S,
+            transport=transport,
+        )
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
+
+    async def _call(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        try:
+            response = await self._http.request(method, url, **kwargs)
+        except httpx.HTTPError as error:
+            raise KnowledgeError(type(error).__name__) from None
+        if response.status_code >= 500 or response.status_code in (401, 403):
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        return response
+
+    async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
+        response = await self._call(
+            "POST",
+            "/internal/knowledge/search",
+            json={"product_id": self._product_id, "question": question[:1000], "limit": limit},
+        )
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        results: list[dict[str, Any]] = response.json()["results"]
+        return results
+
+    async def workflow(self, name: str) -> dict[str, Any] | None:
+        response = await self._call("GET", f"/internal/workflows/{self._product_id}/{name}")
+        if response.status_code == 404:
+            return None
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        workflow: dict[str, Any] = response.json()
+        return workflow
+
+    async def match_page(
+        self, url: str | None, headings: list[str] | None
+    ) -> tuple[dict[str, Any], float] | None:
+        response = await self._call(
+            "POST",
+            "/internal/pages/match",
+            json={"product_id": self._product_id, "url": url, "headings": headings},
+        )
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        body = response.json()
+        if body["match"] is None:
+            return None
+        return body["match"], float(body["score"])
+
+    async def list_pages(self, limit: int) -> list[dict[str, Any]]:
+        response = await self._call(
+            "GET", f"/internal/pages/{self._product_id}", params={"limit": limit}
+        )
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        pages: list[dict[str, Any]] = response.json()["pages"]
+        return pages

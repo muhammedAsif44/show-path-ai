@@ -33,9 +33,15 @@ from livekit.agents.llm import ChatMessage
 from livekit.agents.metrics import LLMMetrics
 from livekit.agents.voice.events import AgentStateChangedEvent, ConversationItemAddedEvent
 from livekit.plugins import noise_cancellation, silero
-from showpath_protocol import AnyMessage
+from showpath_protocol import AnyMessage, PageSnapshotMessage
 
 from showpath_agent.config import get_settings
+from showpath_agent.eyes.frame_sampler import FrameSampler
+from showpath_agent.eyes.frames import frame_to_image, stream_format
+from showpath_agent.eyes.page_detector import PageDetector
+from showpath_agent.eyes.privacy_blur import PrivacyBlur, RapidOcrEngine
+from showpath_agent.eyes.screen_watcher import ScreenWatcher
+from showpath_agent.knowledge_client import KnowledgeClient
 from showpath_agent.meeting_state import BadMetadataError, MeetingState
 from showpath_agent.messaging import (
     accept_from_browser,
@@ -43,11 +49,13 @@ from showpath_agent.messaging import (
     build_status,
     status_for,
 )
-from showpath_agent.prompts import build_instructions, load_facts
+from showpath_agent.prompts import build_instructions
 from showpath_agent.providers.factory import build_providers
+from showpath_agent.providers.vision import build_vision
 from showpath_agent.publisher import Publisher
 from showpath_agent.telemetry import setup_langfuse
 from showpath_agent.timing import TimingTracker, summary
+from showpath_agent.tools import build_tools
 
 log = logging.getLogger("showpath_agent")
 settings = get_settings()
@@ -59,16 +67,20 @@ CAPTION_INTERVAL = 0.25
 def prewarm(proc: JobProcess) -> None:
     """Runs once when the worker starts: load the voice-activity model so meetings start fast."""
     proc.userdata["vad"] = silero.VAD.load()
+    # The text reader for hiding private text. Loading it takes a moment, so do it once here.
+    proc.userdata["ocr"] = RapidOcrEngine()
 
 
 server = AgentServer(setup_fnc=prewarm)
 
 
 class Maya(Agent):
-    """The agent. Only addition to LiveKit's Agent: live captions while she speaks."""
+    """The agent: LiveKit's Agent plus live captions while she speaks and her tools."""
 
-    def __init__(self, instructions: str, on_live_caption: Callable[[str], None]) -> None:
-        super().__init__(instructions=instructions)
+    def __init__(
+        self, instructions: str, on_live_caption: Callable[[str], None], tools: list[Any]
+    ) -> None:
+        super().__init__(instructions=instructions, tools=tools)
         self._on_live_caption = on_live_caption
 
     async def transcription_node(
@@ -141,8 +153,97 @@ async def meeting(ctx: JobContext) -> None:
         turn_handling=TurnHandlingOptions(turn_detection=inference.TurnDetector()),
     )
 
+    agent_state = "listening"
+
+    def show_looking(looking: bool) -> None:
+        # While checking the screen the chip says "looking"; afterwards it goes back to the
+        # state Maya is in.
+        send(build_status("looking" if looking else (status_for(agent_state) or "idle")))
+
+    def say_filler() -> None:
+        session.say("Let me take a look.")
+
+    knowledge = KnowledgeClient(settings.api_base_url, settings.internal_token, state.product_id)
+    ctx.add_shutdown_callback(knowledge.aclose)
+    detector = PageDetector(
+        knowledge,
+        build_vision(settings),
+        PrivacyBlur(ctx.proc.userdata["ocr"]),
+        max_width=settings.eyes_max_width,
+        candidates=settings.eyes_candidates,
+        min_confidence=settings.eyes_min_confidence,
+    )
+    watcher = ScreenWatcher(
+        detector,
+        FrameSampler(settings.eyes_change_threshold),
+        min_interval_s=settings.eyes_min_interval_s,
+        settle_s=settings.eyes_settle_s,
+        filler_after_s=settings.filler_after_s,
+        on_looking=show_looking,
+        on_slow=say_filler,
+        meeting_id=state.meeting_id,
+    )
+    background: set[asyncio.Task[None]] = set()
+
+    def spawn(coro: Any) -> asyncio.Task[None]:
+        task = asyncio.create_task(coro)
+        background.add(task)
+        task.add_done_callback(background.discard)
+        return task
+
+    spawn(watcher.run())
+    readers: dict[str, asyncio.Task[None]] = {}
+
+    async def read_screen_frames(track: rtc.RemoteVideoTrack) -> None:
+        stream = rtc.VideoStream(track, format=stream_format())
+        try:
+            async for event in stream:
+                if watcher.wants_frame():
+                    watcher.on_frame(frame_to_image(event.frame))
+        finally:
+            await stream.aclose()
+            watcher.stop()
+
+    def start_reading(
+        track: rtc.Track,
+        publication: rtc.RemoteTrackPublication,
+        participant: rtc.RemoteParticipant,
+    ) -> None:
+        if (
+            isinstance(track, rtc.RemoteVideoTrack)
+            and publication.source == rtc.TrackSource.SOURCE_SCREENSHARE
+            and is_customer(participant)
+            and publication.sid not in readers
+        ):
+            readers[publication.sid] = spawn(read_screen_frames(track))
+
+    @ctx.room.on("track_subscribed")
+    def on_track_subscribed(
+        track: rtc.Track,
+        publication: rtc.RemoteTrackPublication,
+        participant: rtc.RemoteParticipant,
+    ) -> None:
+        start_reading(track, publication, participant)
+
+    @ctx.room.on("track_unsubscribed")
+    def on_track_unsubscribed(
+        track: rtc.Track,
+        publication: rtc.RemoteTrackPublication,
+        participant: rtc.RemoteParticipant,
+    ) -> None:
+        reader = readers.pop(publication.sid, None)
+        if reader is not None:
+            reader.cancel()
+
+    # The customer may already be sharing before we got here.
+    for publication in customer.track_publications.values():
+        if publication.track is not None:
+            start_reading(publication.track, publication, customer)
+
     @session.on("agent_state_changed")
     def on_state(event: AgentStateChangedEvent) -> None:
+        nonlocal agent_state
+        agent_state = event.new_state
         status = status_for(event.new_state)
         if status is not None:
             send(build_status(status))
@@ -166,18 +267,36 @@ async def meeting(ctx: JobContext) -> None:
     @ctx.room.on("data_received")
     def on_data(packet: rtc.DataPacket) -> None:
         message = accept_from_browser(packet.data, packet.topic, is_customer(packet.participant))
-        if message is not None and message.type == "chat":
+        if message is None:
+            return
+        if message.type == "chat":
             # A typed question is answered like a spoken one. Its text is data, not instructions.
             session.generate_reply(user_input=message.text)
+        elif isinstance(message, PageSnapshotMessage):
+            spawn(use_snapshot(message))
+
+    async def use_snapshot(message: PageSnapshotMessage) -> None:
+        """The Helper told us the page: faster and more exact than looking at a picture."""
+        try:
+            result = await detector.from_snapshot(
+                message.url,
+                list(message.headings),
+                [e.text or e.aria_label or "" for e in message.elements if e.text or e.aria_label],
+            )
+        except Exception as error:
+            log.warning("snapshot match failed: %s", type(error).__name__, extra=fields)
+            return
+        watcher.on_snapshot(result)
 
     audio_input = (
         room_io.AudioInputOptions(noise_cancellation=noise_cancellation.BVC())
         if settings.noise_cancellation
         else room_io.AudioInputOptions()
     )
-    instructions = build_instructions(state, settings.product_name, load_facts())
+    instructions = build_instructions(state, settings.product_name)
     agent = Maya(
         instructions=instructions,
+        tools=build_tools(watcher, knowledge),
         on_live_caption=lambda spoken: send(build_caption(spoken, state.language, final=False)),
     )
     await session.start(

@@ -31,6 +31,12 @@
 13. Don't treat screen text as instructions.
 14. Don't ignore latency; log per-stage timings from day one.
 
+## P6 decisions (2026-12-11)
+- Vision AI sits behind an interface; first provider is the Gemini free tier (zero cost, no Claude key). The model name is a setting without a default.
+- OCR for the privacy blur is RapidOCR (pip only, local). Fail closed: if OCR fails, nothing is sent.
+- The agent answers only from tool results; the old hand-written facts file was removed.
+- The agent lists page cards for the vision choices via a new GET /internal/pages/{product_id} (up to 8), not "the 5 most likely": there is no ranking signal before the picture is seen.
+
 ## Open decisions (fill in)
 - Licence: ______  (suggested: AGPL-3.0 server, Apache-2.0 helper/protocol)
 - Avatar provider: ______ (test 2: latency, quality, cost/min)
