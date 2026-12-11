@@ -4,11 +4,17 @@ version = "0.0.0"
 description = "Showpath AI agent: the presenter that joins the meeting"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "google-genai>=3.9.0",
+    "httpx>=0.29.0",
     "livekit-agents[anthropic,cartesia,deepgram,elevenlabs,silero,turn-detector]~=1.9",
     "livekit-plugins-noise-cancellation~=0.3",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "pillow>=13.0.0",
     "pydantic>=2.8",
     "pydantic-settings>=2.4",
     "python-dotenv>=1.2.4",
+    "rapidocr>=3.10.1",
     "showpath-protocol",
 ]
 

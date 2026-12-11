@@ -7,7 +7,7 @@ that company's knowledge through.
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from showpath_protocol import Workflow as WorkflowSchema
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,7 @@ from showpath_api.knowledge.pages import best_page
 from showpath_api.knowledge.search import search
 from showpath_api.models import PageCard, Product, Workflow, WorkflowStep
 from showpath_api.schemas.internal import (
+    PageListResponse,
     PageMatchRequest,
     PageMatchResponse,
     SearchRequest,
@@ -126,4 +127,33 @@ async def match_page(body: PageMatchRequest, session: Session) -> PageMatchRespo
             "elements": page.elements,
         },
         score=found.score,
+    )
+
+
+@router.get("/pages/{product_id}")
+async def list_pages(
+    product_id: uuid.UUID, session: Session, limit: int = Query(default=8, ge=1, le=30)
+) -> PageListResponse:
+    """Page cards of a product (at most `limit`), used by the agent as the answer choices when it
+    asks a vision model which page the customer is looking at."""
+    product = await _scope(session, product_id)
+    pages = (
+        await session.scalars(
+            select(PageCard)
+            .where(PageCard.product_id == product.id)
+            .order_by(PageCard.key)
+            .limit(limit)
+        )
+    ).all()
+    return PageListResponse(
+        pages=[
+            {
+                "key": p.key,
+                "title": p.title,
+                "headings": p.headings,
+                "description": p.description,
+                "elements": p.elements,
+            }
+            for p in pages
+        ]
     )

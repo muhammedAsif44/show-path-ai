@@ -100,3 +100,20 @@ async def test_page_match_by_url_and_by_headings(
         "/internal/pages/match", headers=AUTH, json={"product_id": str(product.id)}
     )
     assert bad.status_code == 422
+
+
+async def test_list_pages_returns_the_products_page_cards(
+    client: AsyncClient, session: AsyncSession, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    product = await make_product(session)
+    await add_pages_and_workflow(sessions, product)
+    url = f"/internal/pages/{product.id}"
+    assert (await client.get(url)).status_code == 401
+    body = (await client.get(url, headers=AUTH)).json()
+    keys = [p["key"] for p in body["pages"]]
+    assert "invoices-list" in keys and keys == sorted(keys)
+    assert set(body["pages"][0]) == {"key", "title", "headings", "description", "elements"}
+    one = (await client.get(url, headers=AUTH, params={"limit": 1})).json()
+    assert len(one["pages"]) == 1
+    missing = await client.get(f"/internal/pages/{uuid.uuid4()}", headers=AUTH)
+    assert missing.status_code == 404

@@ -43,3 +43,7 @@ class PageMatchRequest(BaseModel):
 class PageMatchResponse(BaseModel):
     match: dict[str, Any] | None
     score: float | None
+
+
+class PageListResponse(BaseModel):
+    pages: list[dict[str, Any]]
