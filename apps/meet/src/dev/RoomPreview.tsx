@@ -40,6 +40,7 @@ export default function RoomPreview() {
   const [quality, setQuality] = useState<Quality>('good');
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
+  const [shareOn, setShareOn] = useState(false);
   const [notice, setNotice] = useState(false);
   const [messages, setMessages] = useState(chat);
 
@@ -59,6 +60,7 @@ export default function RoomPreview() {
         quality={quality}
         micOn={micOn}
         camOn={camOn}
+        shareOn={shareOn}
         notice={
           notice
             ? 'We could not use your microphone. Allow it in your browser, then turn it on again.'
@@ -66,6 +68,7 @@ export default function RoomPreview() {
         }
         onToggleMic={() => setMicOn((v) => !v)}
         onToggleCam={() => setCamOn((v) => !v)}
+        onToggleShare={() => setShareOn((v) => !v)}
         onLeave={() => undefined}
         onSendChat={(text) => {
           setMessages((m) => [

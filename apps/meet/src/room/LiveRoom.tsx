@@ -19,9 +19,10 @@ import {
   VideoTrack,
 } from '@livekit/components-react';
 import { ConnectionState, Track } from 'livekit-client';
-import { useCallback, useReducer } from 'react';
+import { useCallback, useEffect, useReducer } from 'react';
 
 import { useProtocol } from '@/hooks/useProtocol';
+import { SHARE_NOTICE_TEXT, useShareNotice } from '@/hooks/useShareNotice';
 import { initialMeetingState, meetingReducer } from '@/room/meetingState';
 import { RoomLayout } from '@/room/RoomLayout';
 import type { LinkState } from '@/room/ReconnectBanner';
@@ -50,6 +51,19 @@ export function LiveRoom({ productName, customerName, notice, onLeave }: Props) 
 
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const cam = useTrackToggle({ source: Track.Source.Camera });
+  // Ask the browser to offer a tab (not the whole screen): the agent only needs the product tab.
+  const shareNotice = useShareNotice();
+  const share = useTrackToggle({
+    source: Track.Source.ScreenShare,
+    captureOptions: { video: { displaySurface: 'browser' }, selfBrowserSurface: 'exclude' },
+    onDeviceError: shareNotice.markDenied,
+  });
+  const { sync: syncShare } = shareNotice;
+  useEffect(() => syncShare(share.enabled), [share.enabled, syncShare]);
+  const onToggleShare = () => {
+    if (share.enabled) shareNotice.markUserStop();
+    void share.toggle();
+  };
 
   const link: LinkState =
     connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting
@@ -99,6 +113,10 @@ export function LiveRoom({ productName, customerName, notice, onLeave }: Props) 
       camOn={cam.enabled}
       micPending={mic.pending}
       camPending={cam.pending}
+      shareOn={share.enabled}
+      sharePending={share.pending}
+      shareNotice={shareNotice.notice ? SHARE_NOTICE_TEXT[shareNotice.notice] : null}
+      onToggleShare={onToggleShare}
       notice={notice}
       onToggleMic={() => void mic.toggle()}
       onToggleCam={() => void cam.toggle()}

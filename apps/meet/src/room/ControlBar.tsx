@@ -1,7 +1,6 @@
 import { Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -9,6 +8,9 @@ interface Props {
   camOn: boolean;
   micPending?: boolean;
   camPending?: boolean;
+  shareOn: boolean;
+  sharePending?: boolean;
+  onToggleShare: () => void;
   onToggleMic: () => void;
   onToggleCam: () => void;
   onLeave: () => void;
@@ -20,6 +22,9 @@ export function ControlBar({
   camOn,
   micPending,
   camPending,
+  shareOn,
+  sharePending,
+  onToggleShare,
   onToggleMic,
   onToggleCam,
   onLeave,
@@ -47,25 +52,20 @@ export function ControlBar({
         iconOff={VideoOff}
       />
 
-      {/*
-        SHARE SCREEN goes here. It is built in module P6 (needs the Helper extension and the
-        screen-share track). Until then this is a disabled, clearly marked placeholder.
-      */}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span tabIndex={0} data-testid="share-screen-slot" className="rounded-full">
-            <Button
-              variant="outline"
-              size="lg"
-              disabled
-              className="h-12 rounded-full px-6 text-base"
-            >
-              <MonitorUp /> Share screen
-            </Button>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>Screen sharing arrives in the next update</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="outline"
+        size="lg"
+        aria-pressed={shareOn}
+        disabled={sharePending}
+        onClick={onToggleShare}
+        data-testid="share-screen-slot"
+        className={cn(
+          'h-12 rounded-full px-6 text-base',
+          shareOn && 'border-primary bg-primary text-primary-foreground hover:bg-primary/90',
+        )}
+      >
+        <MonitorUp /> {shareOn ? 'Stop sharing' : 'Share screen'}
+      </Button>
 
       <Button
         size="lg"

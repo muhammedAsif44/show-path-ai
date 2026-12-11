@@ -45,7 +45,7 @@ test('the real room screen (with LiveKit hooks) renders while connecting, withou
   await expect(page.getByTestId('status-chip')).toHaveText('Maya is joining');
   await expect(page.getByRole('button', { name: /Microphone/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Camera/ })).toBeVisible();
-  await expect(page.getByTestId('share-screen-slot')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Share screen' })).toBeVisible();
   await expect(page.getByRole('tab', { name: /Chat/ })).toBeVisible();
   await expect(page.getByTestId('captions')).toContainText('Captions appear here');
 

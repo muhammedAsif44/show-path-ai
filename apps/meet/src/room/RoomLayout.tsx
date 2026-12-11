@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Captions } from '@/room/Captions';
 import { ConnectionBadge, type Quality } from '@/room/ConnectionBadge';
 import { ControlBar } from '@/room/ControlBar';
@@ -26,10 +27,15 @@ export interface RoomLayoutProps {
   camOn: boolean;
   micPending?: boolean;
   camPending?: boolean;
+  shareOn: boolean;
+  sharePending?: boolean;
+  /** Friendly message when sharing stopped or was refused, shown with a Share again button. */
+  shareNotice?: string | null;
   /** A problem the customer should know about, for example "microphone blocked". */
   notice?: string | null;
   onToggleMic: () => void;
   onToggleCam: () => void;
+  onToggleShare: () => void;
   onLeave: () => void;
   onSendChat: (text: string) => Promise<boolean>;
 }
@@ -75,12 +81,24 @@ export function RoomLayout(props: RoomLayoutProps) {
               <ConnectionBadge quality={props.quality} />
             </header>
 
-            {(handoffText || props.notice) && (
+            {(handoffText || props.notice || props.shareNotice) && (
               <div className="space-y-2">
                 {handoffText && (
                   <p role="status" className="rounded-xl bg-secondary px-4 py-2.5 font-medium">
                     {handoffText}
                   </p>
+                )}
+                {props.shareNotice && (
+                  <div
+                    role="status"
+                    data-testid="share-notice"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-secondary px-4 py-2.5 font-medium"
+                  >
+                    <span>{props.shareNotice}</span>
+                    <Button size="sm" onClick={props.onToggleShare} disabled={props.sharePending}>
+                      Share again
+                    </Button>
+                  </div>
                 )}
                 {props.notice && (
                   <p
@@ -105,6 +123,9 @@ export function RoomLayout(props: RoomLayoutProps) {
               camOn={props.camOn}
               micPending={props.micPending}
               camPending={props.camPending}
+              shareOn={props.shareOn}
+              sharePending={props.sharePending}
+              onToggleShare={props.onToggleShare}
               onToggleMic={props.onToggleMic}
               onToggleCam={props.onToggleCam}
               onLeave={props.onLeave}

@@ -20,9 +20,11 @@ function setup(over: Partial<RoomLayoutProps> = {}) {
     quality: 'good',
     micOn: true,
     camOn: false,
+    shareOn: false,
     notice: null,
     onToggleMic: vi.fn(),
     onToggleCam: vi.fn(),
+    onToggleShare: vi.fn(),
     onLeave: vi.fn(),
     onSendChat: vi.fn(async () => true),
     ...over,
@@ -102,10 +104,25 @@ describe('controls', () => {
     expect(props.onLeave).toHaveBeenCalledOnce();
   });
 
-  it('has a clearly marked, disabled place for Share screen', () => {
-    setup();
-    expect(screen.getByTestId('share-screen-slot')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Share screen' })).toBeDisabled();
+  it('starts screen sharing', async () => {
+    const props = setup();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Share screen' }));
+    expect(props.onToggleShare).toHaveBeenCalledOnce();
+  });
+
+  it('shows Stop sharing while sharing', () => {
+    setup({ shareOn: true });
+    expect(screen.getByRole('button', { name: 'Stop sharing' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('shows a friendly message and Share again when sharing stopped', async () => {
+    const props = setup({ shareNotice: 'Screen sharing stopped.' });
+    expect(screen.getByTestId('share-notice')).toHaveTextContent('Screen sharing stopped.');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Share again' }));
+    expect(props.onToggleShare).toHaveBeenCalledOnce();
   });
 });
 
