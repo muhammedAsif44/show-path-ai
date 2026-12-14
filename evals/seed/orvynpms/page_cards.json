@@ -1,0 +1,483 @@
+{
+  "note": "Facts taken from the Orvyn PMS source code (apps/web). Button and menu names are the exact on-screen words. Check them against the running app when you take screenshots.",
+  "items": [
+    {
+      "id": "dashboard",
+      "product_id": "orvynpms",
+      "url_pattern": "/dashboard",
+      "title": "Dashboard",
+      "headings": [
+        "Dashboard Hub"
+      ],
+      "description": "The home page after login. Shows live numbers for the property.",
+      "elements": [
+        {
+          "name": "Refresh Live Data",
+          "role": "button",
+          "purpose": "Reloads the live numbers on the dashboard."
+        }
+      ]
+    },
+    {
+      "id": "bookings-list",
+      "product_id": "orvynpms",
+      "url_pattern": "/bookings",
+      "title": "All Bookings",
+      "headings": [
+        "All Bookings",
+        "Reservations Feed",
+        "Booking Management"
+      ],
+      "description": "The list of all reservations with search, filters and actions for each booking.",
+      "elements": [
+        {
+          "name": "New Booking",
+          "role": "button",
+          "purpose": "Starts a new reservation."
+        },
+        {
+          "name": "Search by guest name, phone, email or booking ID...",
+          "role": "searchbox",
+          "purpose": "Finds a booking."
+        },
+        {
+          "name": "All Statuses",
+          "role": "combobox",
+          "purpose": "Filters by status: Confirmed, Checked In, Checked Out, Cancelled."
+        },
+        {
+          "name": "All Channels",
+          "role": "combobox",
+          "purpose": "Filters by channel: Walk-in, Website, OTA, Travel Agency, Phone."
+        },
+        {
+          "name": "Clear",
+          "role": "button",
+          "purpose": "Clears the search and filters."
+        },
+        {
+          "name": "Check In",
+          "role": "button",
+          "purpose": "Checks the guest in."
+        },
+        {
+          "name": "Check Out",
+          "role": "button",
+          "purpose": "Checks the guest out."
+        },
+        {
+          "name": "View Details",
+          "role": "button",
+          "purpose": "Opens the booking details."
+        },
+        {
+          "name": "Assign Room",
+          "role": "button",
+          "purpose": "Assigns a room unit to the booking."
+        },
+        {
+          "name": "Record Payment",
+          "role": "button",
+          "purpose": "Records a payment for the booking."
+        },
+        {
+          "name": "View Invoice",
+          "role": "button",
+          "purpose": "Opens the invoice of the booking."
+        },
+        {
+          "name": "Cancel Booking",
+          "role": "button",
+          "purpose": "Cancels the booking."
+        },
+        {
+          "name": "Export CSV",
+          "role": "button",
+          "purpose": "Downloads the bookings as a CSV file."
+        }
+      ]
+    },
+    {
+      "id": "booking-new",
+      "product_id": "orvynpms",
+      "url_pattern": "/bookings/new",
+      "title": "New Reservation",
+      "headings": [
+        "New Reservation",
+        "Guest Details",
+        "Room & Dates",
+        "Pricing & Facilities",
+        "Review & Confirm"
+      ],
+      "description": "A four-step form to create a reservation: Guest Details, Room & Dates, Pricing & Facilities, Review & Confirm.",
+      "elements": [
+        {
+          "name": "Guest Name",
+          "role": "textbox",
+          "purpose": "The main guest name."
+        },
+        {
+          "name": "Phone Number",
+          "role": "textbox",
+          "purpose": "The guest phone number."
+        },
+        {
+          "name": "Email Address",
+          "role": "textbox",
+          "purpose": "The guest email address."
+        },
+        {
+          "name": "Continue",
+          "role": "button",
+          "purpose": "Goes to the next step."
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "purpose": "Goes to the previous step."
+        },
+        {
+          "name": "Confirm Reservation",
+          "role": "button",
+          "purpose": "Saves the reservation on the last step."
+        }
+      ]
+    },
+    {
+      "id": "booking-detail",
+      "product_id": "orvynpms",
+      "url_pattern": "/bookings/:id",
+      "title": "Reservation Details",
+      "headings": [
+        "Reservation Details",
+        "Guest Profile",
+        "Quick Actions"
+      ],
+      "description": "Everything about one booking: guest, stay, payment and quick actions.",
+      "elements": [
+        {
+          "name": "Assign Room Unit",
+          "role": "button",
+          "purpose": "Assigns a room unit. A room unit must be assigned before check-in."
+        },
+        {
+          "name": "Record Payment",
+          "role": "button",
+          "purpose": "Records a payment."
+        },
+        {
+          "name": "View / Print Invoice",
+          "role": "button",
+          "purpose": "Opens the invoice to view or print."
+        },
+        {
+          "name": "Edit Booking Details",
+          "role": "button",
+          "purpose": "Edits the booking."
+        },
+        {
+          "name": "Back to Reservations",
+          "role": "link",
+          "purpose": "Returns to the bookings list."
+        }
+      ]
+    },
+    {
+      "id": "approvals",
+      "product_id": "orvynpms",
+      "url_pattern": "/bookings/approvals",
+      "title": "Approval Requests",
+      "headings": [
+        "Approval Requests"
+      ],
+      "description": "Deletion and manager authorization requests waiting for a manager or owner.",
+      "elements": [
+        {
+          "name": "Approve & Delete",
+          "role": "button",
+          "purpose": "Approves a deletion request."
+        },
+        {
+          "name": "Reject",
+          "role": "button",
+          "purpose": "Rejects a request."
+        }
+      ]
+    },
+    {
+      "id": "room-calendar",
+      "product_id": "orvynpms",
+      "url_pattern": "/bookings/room-calendar",
+      "title": "Room Calendar",
+      "headings": [
+        "Room Calendar & Tape Chart"
+      ],
+      "description": "A calendar and tape chart showing room availability by date.",
+      "elements": []
+    },
+    {
+      "id": "guests",
+      "product_id": "orvynpms",
+      "url_pattern": "/guests",
+      "title": "Guest Directory",
+      "headings": [
+        "Guest Directory",
+        "Guests & CRM"
+      ],
+      "description": "All guest profiles with visits, spend and last stay.",
+      "elements": [
+        {
+          "name": "Search guests by name, phone, email...",
+          "role": "searchbox",
+          "purpose": "Finds a guest."
+        },
+        {
+          "name": "View",
+          "role": "button",
+          "purpose": "Opens a guest profile."
+        }
+      ]
+    },
+    {
+      "id": "rooms",
+      "product_id": "orvynpms",
+      "url_pattern": "/rooms",
+      "title": "Rooms & Units",
+      "headings": [
+        "Rooms & Units",
+        "Rooms Directory",
+        "Room Categories & Pricing"
+      ],
+      "description": "Room units and room categories with prices, floors and availability.",
+      "elements": [
+        {
+          "name": "Add Room Unit",
+          "role": "button",
+          "purpose": "Adds a room unit."
+        },
+        {
+          "name": "Search by room door number, category, floor...",
+          "role": "searchbox",
+          "purpose": "Finds a room."
+        },
+        {
+          "name": "Export Inventory CSV",
+          "role": "button",
+          "purpose": "Downloads the room list as CSV."
+        },
+        {
+          "name": "Refresh Inventory",
+          "role": "button",
+          "purpose": "Reloads the room list."
+        }
+      ]
+    },
+    {
+      "id": "housekeeping",
+      "product_id": "orvynpms",
+      "url_pattern": "/housekeeping",
+      "title": "Housekeeping & Operations",
+      "headings": [
+        "Housekeeping & Operations"
+      ],
+      "description": "Room cleaning status: Needs Cleaning, Clean & Ready, Inspected, Out of Order.",
+      "elements": [
+        {
+          "name": "Mark as Clean",
+          "role": "button",
+          "purpose": "Marks a room clean."
+        },
+        {
+          "name": "Mark as Dirty",
+          "role": "button",
+          "purpose": "Marks a room as needing cleaning."
+        },
+        {
+          "name": "Report Out of Order",
+          "role": "button",
+          "purpose": "Reports a room out of order."
+        },
+        {
+          "name": "Batch Generate",
+          "role": "button",
+          "purpose": "Creates many room units at once."
+        },
+        {
+          "name": "Search room number, category, floor...",
+          "role": "searchbox",
+          "purpose": "Finds a room."
+        }
+      ]
+    },
+    {
+      "id": "invoices",
+      "product_id": "orvynpms",
+      "url_pattern": "/invoices",
+      "title": "Invoices",
+      "headings": [
+        "Invoices"
+      ],
+      "description": "Invoices, payment status and the invoice template.",
+      "elements": [
+        {
+          "name": "All Invoices",
+          "role": "tab",
+          "purpose": "Shows all invoices."
+        },
+        {
+          "name": "Fully Paid",
+          "role": "tab",
+          "purpose": "Shows paid invoices."
+        },
+        {
+          "name": "Balance Due",
+          "role": "tab",
+          "purpose": "Shows invoices with money still due."
+        },
+        {
+          "name": "Agency TAC",
+          "role": "tab",
+          "purpose": "Shows travel partner commissions."
+        },
+        {
+          "name": "Export",
+          "role": "button",
+          "purpose": "Exports the invoices."
+        },
+        {
+          "name": "Print Preview",
+          "role": "button",
+          "purpose": "Previews the invoice before printing."
+        }
+      ]
+    },
+    {
+      "id": "cash-book",
+      "product_id": "orvynpms",
+      "url_pattern": "/finance",
+      "title": "Cash book",
+      "headings": [
+        "Cash book"
+      ],
+      "description": "Money in, money out and what is left over for a period.",
+      "elements": [
+        {
+          "name": "Add expense",
+          "role": "button",
+          "purpose": "Records money paid out by the property."
+        },
+        {
+          "name": "Close the day",
+          "role": "button",
+          "purpose": "Closes the day."
+        },
+        {
+          "name": "Export",
+          "role": "button",
+          "purpose": "Exports the cash book."
+        }
+      ]
+    },
+    {
+      "id": "agencies",
+      "product_id": "orvynpms",
+      "url_pattern": "/agencies",
+      "title": "Agencies & TAC",
+      "headings": [
+        "Agencies & TAC"
+      ],
+      "description": "Travel agency and OTA partners with their commission (TAC).",
+      "elements": [
+        {
+          "name": "Add Agency Partner",
+          "role": "button",
+          "purpose": "Adds a travel agency or OTA partner."
+        },
+        {
+          "name": "Record Payout",
+          "role": "button",
+          "purpose": "Records a commission payout to an agency."
+        },
+        {
+          "name": "Edit Agency",
+          "role": "button",
+          "purpose": "Edits an agency."
+        },
+        {
+          "name": "Search agency, contact, or phone...",
+          "role": "searchbox",
+          "purpose": "Finds an agency."
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "product_id": "orvynpms",
+      "url_pattern": "/reports",
+      "title": "Reports & Analytics",
+      "headings": [
+        "Reports & Analytics"
+      ],
+      "description": "Reports for the property.",
+      "elements": [
+        {
+          "name": "Export Excel",
+          "role": "button",
+          "purpose": "Exports the reports to Excel."
+        },
+        {
+          "name": "Export PDF",
+          "role": "button",
+          "purpose": "Exports the reports to PDF."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "product_id": "orvynpms",
+      "url_pattern": "/settings",
+      "title": "Settings",
+      "headings": [
+        "Settings"
+      ],
+      "description": "Property, team and your own account settings.",
+      "elements": [
+        {
+          "name": "Accounts",
+          "role": "link",
+          "purpose": "Add staff and choose their role."
+        },
+        {
+          "name": "Roles and permissions",
+          "role": "link",
+          "purpose": "Decide who can do what."
+        },
+        {
+          "name": "Activity log",
+          "role": "link",
+          "purpose": "See what changed and who changed it."
+        },
+        {
+          "name": "Property setup",
+          "role": "link",
+          "purpose": "Set up the property."
+        },
+        {
+          "name": "Channels",
+          "role": "link",
+          "purpose": "Booking.com, Expedia and other booking sites."
+        },
+        {
+          "name": "My profile",
+          "role": "link",
+          "purpose": "Change your password or email."
+        },
+        {
+          "name": "Appearance and language",
+          "role": "link",
+          "purpose": "Light or dark, English or Malayalam."
+        }
+      ]
+    }
+  ]
+}

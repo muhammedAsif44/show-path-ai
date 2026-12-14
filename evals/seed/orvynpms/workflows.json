@@ -1,0 +1,372 @@
+{
+  "note": "Task steps for Orvyn PMS, from the source code. Names must match the screen exactly.",
+  "items": [
+    {
+      "id": "create-booking",
+      "name": "Create a booking",
+      "description": "Make a new reservation with the four-step form.",
+      "example_questions": [
+        "How do I create a booking?",
+        "How do I make a new reservation?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "dashboard",
+          "target": {
+            "text": "New booking",
+            "role": "link"
+          },
+          "narration": {
+            "en": "In the left menu open Front desk, then click New booking."
+          }
+        },
+        {
+          "id": "2",
+          "page_id": "booking-new",
+          "target": {
+            "text": "Guest Name",
+            "role": "textbox"
+          },
+          "narration": {
+            "en": "Type the guest name and phone number in Guest Details."
+          }
+        },
+        {
+          "id": "3",
+          "page_id": "booking-new",
+          "target": {
+            "text": "Continue",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Click Continue to go to Room and Dates."
+          }
+        },
+        {
+          "id": "4",
+          "page_id": "booking-new",
+          "target": {
+            "text": "Continue",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Choose the room category and the check-in and check-out dates, then click Continue."
+          }
+        },
+        {
+          "id": "5",
+          "page_id": "booking-new",
+          "target": {
+            "text": "Continue",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Check the rates and add any extra facilities, then click Continue."
+          }
+        },
+        {
+          "id": "6",
+          "page_id": "booking-new",
+          "target": {
+            "text": "Confirm Reservation",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Review everything, then click Confirm Reservation."
+          }
+        }
+      ]
+    },
+    {
+      "id": "check-in-guest",
+      "name": "Check in a guest",
+      "description": "Check a guest in from the bookings list.",
+      "example_questions": [
+        "How do I check in a guest?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Check In",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Find the booking and click Check In. A room unit must be assigned before check-in."
+          }
+        }
+      ]
+    },
+    {
+      "id": "check-out-guest",
+      "name": "Check out a guest",
+      "description": "Check a guest out from the bookings list.",
+      "example_questions": [
+        "How do I check out a guest?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Check Out",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Find the booking and click Check Out."
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancel-booking",
+      "name": "Cancel a booking",
+      "description": "Cancel a booking and choose what happens to the advance.",
+      "example_questions": [
+        "How do I cancel a booking?",
+        "Can I refund the advance?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Cancel Booking",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Find the booking and click Cancel Booking."
+          }
+        },
+        {
+          "id": "2",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Refund Advance",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Choose Refund Advance to give the advance back, or Forfeit Advance if the hotel keeps it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "delete-booking",
+      "name": "Delete a booking",
+      "description": "Reception staff request deletion and a manager or owner approves it.",
+      "example_questions": [
+        "How do I delete a booking?",
+        "Why can I not delete a booking?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Request Deletion",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Reception staff cannot delete directly. Choose the delete option, give a reason and click Request Deletion."
+          }
+        },
+        {
+          "id": "2",
+          "page_id": "approvals",
+          "target": {
+            "text": "Approve & Delete",
+            "role": "button"
+          },
+          "narration": {
+            "en": "A manager or owner opens Approvals and clicks Approve & Delete, or Reject to keep the booking."
+          }
+        }
+      ]
+    },
+    {
+      "id": "record-payment",
+      "name": "Record a payment",
+      "description": "Record money received for a booking.",
+      "example_questions": [
+        "How do I record a payment?",
+        "A guest paid, what now?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Record Payment",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Find the booking and click Record Payment."
+          }
+        }
+      ]
+    },
+    {
+      "id": "add-extra-charge",
+      "name": "Add an extra charge",
+      "description": "Add an extra charge to a booking.",
+      "example_questions": [
+        "How do I add an extra charge?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "View Details",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Open the booking with View Details."
+          }
+        },
+        {
+          "id": "2",
+          "page_id": "bookings-list",
+          "target": {
+            "text": "Add charge",
+            "role": "button"
+          },
+          "narration": {
+            "en": "In Extra charges click Add charge, then fill in For, What and Quantity."
+          }
+        }
+      ]
+    },
+    {
+      "id": "see-availability",
+      "name": "See room availability",
+      "description": "Look at which rooms are free on which dates.",
+      "example_questions": [
+        "How do I see room availability?",
+        "Which rooms are free?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "dashboard",
+          "target": {
+            "text": "Room calendar",
+            "role": "link"
+          },
+          "narration": {
+            "en": "In the left menu open Front desk, then click Room calendar."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mark-room-clean",
+      "name": "Mark a room clean",
+      "description": "Update a room after cleaning.",
+      "example_questions": [
+        "How do I mark a room clean?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "housekeeping",
+          "target": {
+            "text": "Mark as Clean",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Find the room and click Mark as Clean."
+          }
+        }
+      ]
+    },
+    {
+      "id": "add-agency",
+      "name": "Add a travel agency",
+      "description": "Add a travel agency or OTA partner.",
+      "example_questions": [
+        "How do I add a travel agency?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "agencies",
+          "target": {
+            "text": "Add Agency Partner",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Click Add Agency Partner and fill in the details."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pay-agency-commission",
+      "name": "Pay an agency commission",
+      "description": "Record a commission (TAC) payout to an agency.",
+      "example_questions": [
+        "How do I pay agency commission?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "agencies",
+          "target": {
+            "text": "Record Payout",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Find the agency and click Record Payout."
+          }
+        },
+        {
+          "id": "2",
+          "page_id": "agencies",
+          "target": {
+            "text": "Confirm Payout",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Choose the payment method, add a reference note and click Confirm Payout."
+          }
+        }
+      ]
+    },
+    {
+      "id": "add-expense",
+      "name": "Record an expense",
+      "description": "Record money paid out by the property in the cash book.",
+      "example_questions": [
+        "How do I record an expense?"
+      ],
+      "steps": [
+        {
+          "id": "1",
+          "page_id": "dashboard",
+          "target": {
+            "text": "Cash book",
+            "role": "link"
+          },
+          "narration": {
+            "en": "In the left menu open Money, then click Cash book."
+          }
+        },
+        {
+          "id": "2",
+          "page_id": "cash-book",
+          "target": {
+            "text": "Add expense",
+            "role": "button"
+          },
+          "narration": {
+            "en": "Click Add expense and fill in the details."
+          }
+        }
+      ]
+    }
+  ]
+}

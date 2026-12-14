@@ -149,7 +149,7 @@ async def test_old_style_request_with_product_slug_is_rejected(
     response = await client.post(
         "/meetings",
         json={
-            "product_slug": "tecbooks",
+            "product_slug": "orvynpms",
             "customer_name": "Ravi",
             "customer_email": "ravi@example.com",
             "language": "en",
@@ -221,7 +221,7 @@ async def test_get_meeting(client: AsyncClient, session: AsyncSession) -> None:
     body = response.json()
     assert body["id"] == created["meeting_id"]
     assert body["status"] == "created"
-    assert body["product_slug"] == "tecbooks"
+    assert body["product_slug"] == "orvynpms"
     assert body["role"] == "sales"
     assert body["room_name"] == f"meeting-{created['meeting_id']}"
     assert body["ended_at"] is None

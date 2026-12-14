@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     upload_max_mb: int = 20
 
     # Demo data created by `python -m showpath_api.seed`
-    seed_product_domain: str = "app.tecbooks.com"
+    seed_product_domain: str = "localhost:3000"
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -5,14 +5,14 @@ STATE = MeetingState(meeting_id="m", product_id="p", customer_name="Ravi", role=
 
 
 def test_instructions_are_filled_in() -> None:
-    text = build_instructions(STATE, "TecBooks")
+    text = build_instructions(STATE, "Orvyn PMS")
     assert "Maya" in text
     assert "Ravi" in text and "accountant" in text
     assert "{" not in text  # every placeholder replaced
 
 
 def test_rules_from_the_brief_are_in_the_prompt() -> None:
-    text = build_instructions(STATE, "TecBooks")
+    text = build_instructions(STATE, "Orvyn PMS")
     assert "1 or 2 short sentences" in text
     assert "I'm not sure about that - I can connect you with our team." in text
     assert "Never say that you will click" in text
@@ -21,7 +21,7 @@ def test_rules_from_the_brief_are_in_the_prompt() -> None:
 
 
 def test_answers_must_come_from_tool_results() -> None:
-    text = build_instructions(STATE, "TecBooks")
+    text = build_instructions(STATE, "Orvyn PMS")
     assert "Answer only using tool results" in text
     for tool in ("search_knowledge", "get_workflow", "get_current_page", "read_screen"):
         assert tool in text
@@ -29,5 +29,5 @@ def test_answers_must_come_from_tool_results() -> None:
 
 
 def test_defaults_when_name_and_role_unknown() -> None:
-    text = build_instructions(MeetingState(meeting_id="m", product_id="p"), "TecBooks")
+    text = build_instructions(MeetingState(meeting_id="m", product_id="p"), "Orvyn PMS")
     assert "the customer" in text and "not told yet" in text

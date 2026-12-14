@@ -1,6 +1,6 @@
-# TecBooks screenshots for page detection
+# Orvyn PMS screenshots for page detection
 
-Put about 30 screenshots of the TecBooks demo app here (PNG), and describe them in `labels.json`:
+Put about 30 screenshots of the Orvyn PMS demo app here (PNG), and describe them in `labels.json`:
 
 ```json
 {
@@ -9,7 +9,7 @@ Put about 30 screenshots of the TecBooks demo app here (PNG), and describe them 
 }
 ```
 
-The value is the page `id` from `evals/seed/tecbooks/page_cards.json` (and what you loaded with
+The value is the page `id` from `evals/seed/orvynpms/page_cards.json` (and what you loaded with
 `pnpm run seed:knowledge`). Take a few screenshots of each page: empty, full, a dialog open.
 
 Rules:

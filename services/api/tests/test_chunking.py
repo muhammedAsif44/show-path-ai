@@ -28,7 +28,7 @@ def test_numbered_steps_stay_together() -> None:
 
 
 def test_long_text_is_split_below_the_limit_at_sentence_ends() -> None:
-    sentence = "TecBooks keeps every invoice in one list so you can find it later. "
+    sentence = "Orvyn PMS keeps every invoice in one list so you can find it later. "
     drafts = chunk_sections([Section("Long", sentence * 300)])
     assert len(drafts) > 1
     assert all(len(d.text) <= LIMIT for d in drafts)

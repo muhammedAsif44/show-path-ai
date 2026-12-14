@@ -37,6 +37,11 @@
 - The agent answers only from tool results; the old hand-written facts file was removed.
 - The agent lists page cards for the vision choices via a new GET /internal/pages/{product_id} (up to 8), not "the 5 most likely": there is no ranking signal before the picture is seen.
 
+## Product and voice decisions (2026-12-14)
+- The first product is **Orvyn PMS** (hotel PMS), not TecBooks. Facts come from its source code, never invented.
+- Free test voice route: Groq (brain + ears) and ElevenLabs free (voice), selected in .env. Claude remains the default for customers.
+- Old TecBooks names remain only in test fixtures (meet tests, protocol examples) where the name is just sample data.
+
 ## Open decisions (fill in)
 - Licence: ______  (suggested: AGPL-3.0 server, Apache-2.0 helper/protocol)
 - Avatar provider: ______ (test 2: latency, quality, cost/min)

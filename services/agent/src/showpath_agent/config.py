@@ -21,19 +21,27 @@ class Settings(BaseSettings):
     # Must match SHOWPATH_API_LIVEKIT_AGENT_NAME in services/api, or the agent never gets meetings.
     agent_name: str = "showpath-agent"
     # Until product knowledge exists (P5), the product name comes from here.
-    product_name: str = "TecBooks"
+    product_name: str = "Orvyn PMS"
 
     # Ears (speech to text)
-    stt_provider: Literal["deepgram"] = "deepgram"
+    stt_provider: Literal["deepgram", "groq"] = "deepgram"
     stt_model: str = "nova-3"
     stt_language: str = "en-US"
 
     # Brain (LLM)
-    llm_provider: Literal["anthropic"] = "anthropic"
+    llm_provider: Literal["anthropic", "groq"] = "anthropic"
     llm_model: str = "claude-sonnet-5-5"
     # How hard the model thinks before answering. "low" = fastest replies, best for voice chat.
     llm_effort: Literal["low", "medium", "high"] = "low"
     llm_max_tokens: int = 2048
+
+    # Groq (free tier, no Claude needed): used when stt_provider or llm_provider is "groq".
+    # Key: GROQ_API_KEY. Ears default is the plugin's own default model. No default for the
+    # brain because model names change: pick one with tool calling from
+    # console.groq.com/docs/models.
+    groq_stt_model: str = "whisper-large-v3-turbo"
+    groq_stt_language: str = "en"
+    groq_llm_model: str = ""
 
     # Mouth (text to speech)
     tts_provider: Literal["cartesia", "elevenlabs"] = "cartesia"

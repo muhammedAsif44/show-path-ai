@@ -122,7 +122,7 @@ similar things get lists that are close together. That is what makes "bill someo
 **Status:** PARTLY BUILT (P5): the library and search exist (`POST /internal/knowledge/search`). Maya does not call it yet
 (next module: agent tool `search_knowledge`). Supports golden rule 5 (grounded answers).
 
-**Simple explanation.** The LLM does not know TecBooks. RAG gives it the right pages of the manual at the moment
+**Simple explanation.** The LLM does not know Orvyn PMS. RAG gives it the right pages of the manual at the moment
 of the question.
 
 **Steps.**
@@ -300,8 +300,17 @@ will click. Keys live only in `services/agent/.env`.
 ---
 
 ## 15. Free (zero-cost) providers for development
-**Status:** DECISION NEEDED. Nothing is connected yet. Claude stays the planned default for real customers
-(docs/DECISIONS.md); a free set would be a development/testing option, chosen in `.env` through the provider factory.
+**Status:** PARTLY BUILT (2026-12-14). The Groq brain and Groq ears are built behind the provider factory (unit-tested with
+fake keys; NOT tried with a real key or a live meeting). ElevenLabs voice was already supported. Claude stays the planned
+default for real customers (docs/DECISIONS.md); the free set is a development/testing option chosen in `.env`.
+
+**How to switch to the free set** (services/agent/.env): `SHOWPATH_AGENT_LLM_PROVIDER=groq`, `SHOWPATH_AGENT_STT_PROVIDER=groq`,
+`SHOWPATH_AGENT_TTS_PROVIDER=elevenlabs`, plus `GROQ_API_KEY`, `ELEVEN_API_KEY` and `SHOWPATH_AGENT_GROQ_LLM_MODEL`.
+The brain model has no default on purpose: pick one that supports **tool calling** (Maya needs her four tools) from
+console.groq.com/docs/models. The ears default to the LiveKit Groq plugin's own default (`whisper-large-v3-turbo`).
+Missing key or model gives a clear error message (`ProviderConfigError`), not a crash with a long trace.
+Not verified: whether your chosen free model follows the "answer only from tool results" rule as well as Claude does.
+Run the evals before trusting it.
 
 | Job | Paid default | Free option (checked Dec 2026, from mostly third-party sources, verify on the provider site) |
 |---|---|---|
@@ -346,7 +355,7 @@ delete or create company A's rows, and no company set means no rows.
 
 ## 17. Maya's eyes: screen sharing, blur, page detection and tools (P6)
 Status: BUILT and unit-tested with fakes. PARTLY BUILT overall: the real Gemini vision call and the real meeting flow are
-not yet tried (needs your GEMINI_API_KEY, a vision model name and your TecBooks screenshots). Page detection from the
+not yet tried (needs your GEMINI_API_KEY, a vision model name and your Orvyn PMS screenshots). Page detection from the
 Helper extension is built but waits for the Helper (P8).
 
 **Words.** A *video frame* is one still picture from the shared-screen video (about 30 a second). *OCR* reads text out of a
@@ -387,3 +396,15 @@ No picture content, OCR text or page text is logged.
 
 **Measure it.** Put ~30 demo screenshots and labels.json in evals/screens/ (see its README), then run
 `pnpm run eval:pages -- <product_id>`. It runs the same blur + vision code and prints accuracy and each miss. Target: 90% or more.
+
+## 18. First product is Orvyn PMS, not TecBooks (2026-12-14)
+Status: BUILT (knowledge data). The demo product is now **Orvyn PMS**, Asif's hotel property-management app
+(source in `Desktop/PROJECTS/Orvyn-PMS`). It is not findable on the public web, so every fact in
+`evals/seed/orvynpms/` was taken from its source code (`apps/web` pages, sidebar and button labels, and the booking module
+spec). 14 page cards, 12 tasks (create / cancel / delete-with-approval a booking, check in and out, payments, extra
+charges, availability, housekeeping, agencies, cash book). `.env` files of that project were not read.
+Why it matters for the AI: Maya answers only from this data, so wrong labels would make her point at things that do not exist.
+The internal spec was NOT uploaded as-is (it is an engineering document). A plain-language guide was written instead
+(`evals/seed/orvynpms/docs/guest-and-staff-guide.md`) to test document upload and search.
+Check before trusting it: compare the button names with the running app when you take your screenshots (some text is
+translated to Malayalam in the app).

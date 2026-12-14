@@ -13,9 +13,11 @@ from showpath_agent.providers import tts as tts_providers
 
 STT_BUILDERS: dict[str, Callable[[Settings], stt.STT[Any]]] = {
     "deepgram": stt_providers.build_deepgram,
+    "groq": stt_providers.build_groq,
 }
 LLM_BUILDERS: dict[str, Callable[[Settings], llm.LLM[Any]]] = {
     "anthropic": llm_providers.build_anthropic,
+    "groq": llm_providers.build_groq,
 }
 TTS_BUILDERS: dict[str, Callable[[Settings], tts.TTS[Any]]] = {
     "cartesia": tts_providers.build_cartesia,

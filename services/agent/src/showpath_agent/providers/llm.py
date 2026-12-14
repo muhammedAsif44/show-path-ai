@@ -5,12 +5,14 @@ Anthropic SDK. We add output_config={"effort": ...}: "low" makes Claude answer f
 matters most in a voice conversation. We do NOT send temperature: current models reject it.
 """
 
+import os
 from typing import Any
 
 from livekit.agents import NOT_GIVEN, NotGivenOr, llm
-from livekit.plugins import anthropic
+from livekit.plugins import anthropic, groq
 
 from showpath_agent.config import Settings
+from showpath_agent.providers.errors import ProviderConfigError
 
 
 def with_effort(extra_kwargs: NotGivenOr[dict[str, Any]], effort: str) -> dict[str, Any]:
@@ -37,3 +39,15 @@ def build_anthropic(settings: Settings) -> llm.LLM[Any]:
         max_tokens=settings.llm_max_tokens,
         effort=settings.llm_effort,
     )
+
+
+def build_groq(settings: Settings) -> llm.LLM[Any]:
+    """Groq's free tier through LiveKit's Groq plugin. The model must support tool calling."""
+    if not os.environ.get("GROQ_API_KEY"):
+        raise ProviderConfigError("GROQ_API_KEY is not set (services/agent/.env).")
+    if not settings.groq_llm_model:
+        raise ProviderConfigError(
+            "SHOWPATH_AGENT_GROQ_LLM_MODEL is empty. Pick a model that supports tool calling "
+            "from https://console.groq.com/docs/models and put it in services/agent/.env."
+        )
+    return groq.LLM(model=settings.groq_llm_model, max_completion_tokens=settings.llm_max_tokens)

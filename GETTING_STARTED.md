@@ -72,7 +72,7 @@ Open a new terminal after installing uv so it is on your PATH.
 ## 7. Try the meetings API (P2)
 Needs section 6 done (packages installed, `pnpm run infra:up` running).
 
-1. Create the tables, then add the demo company and TecBooks product:
+1. Create the tables, then add the demo company and Orvyn PMS product:
    ```
    pnpm run db:migrate
    pnpm run db:seed
@@ -81,7 +81,7 @@ Needs section 6 done (packages installed, `pnpm run infra:up` running).
 3. Start the API: `pnpm run dev:api`, then open http://localhost:8000/docs
 4. Make a personal join link for a customer (prints it once):
    ```
-   pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com --role accountant --language en
+   pnpm run invite:create --product orvynpms --name "Ravi Kumar" --email ravi@example.com --role accountant --language en
    ```
    Copy the code at the end of the link (the part after `/join/`).
 5. In the /docs page ("Try it out"):
@@ -114,7 +114,7 @@ To try POST /meetings for real:
    pnpm run infra:up
    pnpm run db:migrate
    pnpm run db:seed
-   pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com
+   pnpm run invite:create --product orvynpms --name "Ravi Kumar" --email ravi@example.com
    ```
    Copy the link it prints (`http://localhost:5173/join/...`). Then, in two terminals: `pnpm run dev:api` and `pnpm run dev:meet`.
    Open the link, tick the box and click **Join meeting**.
@@ -129,35 +129,43 @@ To try POST /meetings for real:
 2. Optional: write real facts in `services/agent/src/showpath_agent/prompts/product_facts.md` (replace the EDIT ME lines).
 3. Four terminals: `pnpm run infra:up` (once), `pnpm run dev:api`, `pnpm run dev:meet`, `pnpm run dev:agent`.
    The agent terminal should show `registered worker {"agent_name": "showpath-agent" ...}`.
-4. `pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com`, open the link, tick the box, Join.
-5. Maya greets you. Say "Hi, what is TecBooks?". Talk while she speaks: she stops. Watch the captions and the status chip.
+4. `pnpm run invite:create --product orvynpms --name "Ravi Kumar" --email ravi@example.com`, open the link, tick the box, Join.
+5. Maya greets you. Say "Hi, what is Orvyn PMS?". Talk while she speaks: she stops. Watch the captions and the status chip.
    Type in the chat: she answers by voice.
 6. The agent terminal prints one line per answer, for example
    `turn 2 | end of turn 0.40s | Claude first word 0.70s | first audio 0.30s | total 1.50s | tokens 812+24`.
 
 ## 10. Product knowledge and search (P5)
-1. Edit the TecBooks notes: `evals/seed/tecbooks/page_cards.json` (5 pages) and `workflows.json` (3 tasks). Replace all EXAMPLE text.
+1. Edit the Orvyn PMS notes: `evals/seed/orvynpms/page_cards.json` (5 pages) and `workflows.json` (3 tasks). Replace all EXAMPLE text.
 2. `pnpm run infra:up`, `pnpm run db:migrate`, `pnpm run db:seed`, then `pnpm run seed:knowledge`
    (first time downloads the free embedding model, about 67 MB).
 3. In `services/api/.env` set `SHOWPATH_API_ADMIN_KEY` and `SHOWPATH_API_INTERNAL_TOKEN` (long random values).
 4. Two terminals: `pnpm run dev:api` and `pnpm run dev:jobs`.
 5. Open http://localhost:8000/docs:
    - `POST /products/{product_id}/documents`: click "Try it out", fill the `x-admin-key` field, choose a PDF/DOCX/HTML/MD file.
-     (Product id: `docker exec showpath-postgres-1 psql -U showpath -t -c "select id from products where slug='tecbooks'"`.)
+     (Product id: `docker exec showpath-postgres-1 psql -U showpath -t -c "select id from products where slug='orvynpms'"`.)
    - `GET /products/{product_id}/documents/{document_id}`: status becomes `ready` after a few seconds.
    - `POST /internal/knowledge/search` with header `Authorization: Bearer <internal token>` and
      `{"product_id": "...", "question": "a question from your file"}`: the right text comes back with its source.
-   - `POST /internal/pages/match` with `{"product_id": "...", "url": "https://app.tecbooks.com/invoices"}`.
+   - `POST /internal/pages/match` with `{"product_id": "...", "url": "https://localhost:3000/invoices"}`.
 
 ## 11. Screen sharing and Maya's eyes (P6)
 1. Get a free Gemini key from aistudio.google.com. Put it in `services/agent/.env` as `GEMINI_API_KEY`. Choose an image-capable model from
    https://ai.google.dev/gemini-api/docs/pricing and set `SHOWPATH_AGENT_VISION_MODEL`. Never paste keys in chat.
 2. Make sure `SHOWPATH_AGENT_INTERNAL_TOKEN` in `services/agent/.env` equals `SHOWPATH_API_INTERNAL_TOKEN` in `services/api/.env`.
-3. Replace the EXAMPLE notes in `evals/seed/tecbooks/` with your real TecBooks pages, then `pnpm run seed:knowledge`.
+3. Replace the EXAMPLE notes in `evals/seed/orvynpms/` with your real Orvyn PMS pages, then `pnpm run seed:knowledge`.
 4. Terminals: `pnpm run infra:up`, `pnpm run dev:api`, `pnpm run dev:agent`, `pnpm run dev:meet`. Create an invite (`pnpm run invite:create ...`), join.
-5. Press **Share screen**, choose the TecBooks browser tab. Ask "Which page am I on?". In the agent terminal you should see
+5. Press **Share screen**, choose the Orvyn PMS browser tab. Ask "Which page am I on?". In the agent terminal you should see
    "vision call #1" once, and no more while the screen does not change. Close the share with the browser's own bar: the room shows a
    message and a **Share again** button.
 6. Accuracy: save ~30 screenshots + labels.json in `evals/screens/` (see its README), then `pnpm run eval:pages -- <product_id>`.
 7. Without a Gemini key everything still starts; Maya says she is not sure which page it is.
 Not tested by me: a real voice meeting, the real Gemini call, a real screen share in a browser (only unit tests, a fake-OCR blur test and a real-OCR smoke test).
+
+## 12. Free voice route and Orvyn PMS data
+1. Orvyn PMS notes are in `evals/seed/orvynpms/`. Load them: `pnpm run infra:up`, `pnpm run db:migrate`, `pnpm run db:seed`, `pnpm run seed:knowledge`.
+2. Free voice: create free accounts at console.groq.com and elevenlabs.io. In `services/agent/.env` set `GROQ_API_KEY`, `ELEVEN_API_KEY`,
+   `SHOWPATH_AGENT_LLM_PROVIDER=groq`, `SHOWPATH_AGENT_STT_PROVIDER=groq`, `SHOWPATH_AGENT_TTS_PROVIDER=elevenlabs`,
+   and `SHOWPATH_AGENT_GROQ_LLM_MODEL` (a model with tool calling, from console.groq.com/docs/models). Never paste keys in chat.
+3. Run `pnpm run dev:api`, `pnpm run dev:agent`, `pnpm run dev:meet`; create an invite and join.
+Not tested by me: a live meeting with real keys.

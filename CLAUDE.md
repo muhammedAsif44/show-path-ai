@@ -3,7 +3,7 @@
 ## What we are building
 Showpath is an open-source **AI onboarding meeting** product for SaaS companies.
 A customer joins a Showpath meeting room (LiveKit), shares their screen of a web product
-(first product: TecBooks), and an AI presenter (voice + optional talking avatar) answers
+(first product: Orvyn PMS), and an AI presenter (voice + optional talking avatar) answers
 questions from the product's knowledge and guides them step by step by showing an
 **arrow on the real page** via the Showpath Helper Chrome extension.
 
@@ -45,7 +45,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
   `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent` (Maya worker; needs services/agent/.env keys)
 - Browser tests (Playwright, real Chromium, API faked): `pnpm run test:e2e` (first time: `pnpm --filter @showpath/meet exec playwright install chromium`)
 - See the meeting screen without LiveKit or an AI: run `pnpm run dev:meet`, open http://localhost:5173/dev/room (development only)
-- Knowledge: `pnpm run dev:jobs` (background worker for uploaded documents; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/tecbooks/*.json`).
+- Knowledge: `pnpm run dev:jobs` (background worker for uploaded documents; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/orvynpms/*.json`).
   Real embedding-model test (downloads ~67 MB once): `cd services/api && RUN_MODEL_TESTS=1 uv run pytest tests/test_embeddings.py`
 - Page detection accuracy (needs GEMINI_API_KEY, API running, screenshots in `evals/screens/`): `pnpm run eval:pages -- <product_id>`
 - Format TS/JSON: `pnpm run format`
@@ -56,8 +56,8 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
   Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001.
 - Inside one Python service: `uv run pytest`, `uv run ruff check .`, `uv run mypy .`
 - Inside one app: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`
-- Invite a customer (prints a one-time join link): `pnpm run invite:create --product tecbooks --name "Ravi Kumar" --email ravi@example.com --role accountant --language en`
-- Database: `pnpm run db:migrate` (= `cd services/api && uv run alembic upgrade head`), `pnpm run db:seed` (demo company + TecBooks).
+- Invite a customer (prints a one-time join link): `pnpm run invite:create --product orvynpms --name "Ravi Kumar" --email ravi@example.com --role accountant --language en`
+- Database: `pnpm run db:migrate` (= `cd services/api && uv run alembic upgrade head`), `pnpm run db:seed` (demo company + Orvyn PMS).
   New migration after changing a model: `cd services/api && uv run alembic revision --autogenerate -m "what changed"`, then review the file.
 - `services/api` tests need Postgres running (`pnpm run infra:up`). They use a separate `showpath_test` database.
 - CI: `.github/workflows/ci.yml` runs the TS checks, Python checks per project (with a Postgres service), the protocol drift check and a compose-file check on every push.

@@ -1,4 +1,4 @@
-"""Creates demo data: one company and the TecBooks product.
+"""Creates demo data: one company and the Orvyn PMS product.
 
 Run with:  uv run python -m showpath_api.seed     (or: pnpm run db:seed)
 Safe to run many times: it only creates what is missing.
@@ -14,7 +14,7 @@ from showpath_api.db.session import get_engine, get_sessionmaker
 from showpath_api.models import Company, Product
 
 DEMO_COMPANY_NAME = "Demo Company"
-PRODUCT_SLUG = "tecbooks"
+PRODUCT_SLUG = "orvynpms"
 
 
 async def seed(session: AsyncSession, domain: str) -> Product:
@@ -27,7 +27,7 @@ async def seed(session: AsyncSession, domain: str) -> Product:
     product = await session.scalar(select(Product).where(Product.slug == PRODUCT_SLUG))
     if product is None:
         product = Product(
-            company_id=company.id, name="TecBooks", slug=PRODUCT_SLUG, domains=[domain]
+            company_id=company.id, name="Orvyn PMS", slug=PRODUCT_SLUG, domains=[domain]
         )
         session.add(product)
     elif domain not in product.domains:

@@ -1,8 +1,8 @@
 """Load page cards and workflows from JSON files into the database, and make them searchable.
 
   pnpm run seed:knowledge
-  (= uv run python -m showpath_api.knowledge.seed --product tecbooks
-      --folder ../../evals/seed/tecbooks)
+  (= uv run python -m showpath_api.knowledge.seed --product orvynpms
+      --folder ../../evals/seed/orvynpms)
 
 Files are checked with the shared protocol schemas (PageCard, Workflow). Loading again updates
 the rows (matched by "id"), it never duplicates. Search rows for pages and tasks are rebuilt.
@@ -207,7 +207,7 @@ async def load_seed(
 
 async def main() -> int:
     parser = argparse.ArgumentParser(prog="showpath_api.knowledge.seed")
-    parser.add_argument("--product", required=True, help='product slug, e.g. "tecbooks"')
+    parser.add_argument("--product", required=True, help='product slug, e.g. "orvynpms"')
     parser.add_argument(
         "--folder", required=True, help="folder with page_cards.json and workflows.json"
     )
@@ -228,7 +228,7 @@ async def main() -> int:
     if result.examples_left:
         print(
             f"WARNING: {result.examples_left} items still contain EXAMPLE text."
-            " Replace them with real TecBooks notes."
+            " Replace them with real Orvyn PMS notes."
         )
     return 0
 

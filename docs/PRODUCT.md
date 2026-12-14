@@ -10,7 +10,7 @@ onboarding meeting instead of a person. The customer shares their screen; the AI
 by voice in the customer's language, and shows an arrow on the exact button to click, step by step.
 
 ## Users
-- **Customer** (e.g. Ravi, new TecBooks user): joins, shares screen, asks, follows arrows, practises.
+- **Customer** (e.g. Ravi, new Orvyn PMS user): joins, shares screen, asks, follows arrows, practises.
 - **Company admin**: adds product, teaches the AI, sets the presenter, reads insights.
 - **Support person**: joins a meeting when the AI needs help; adds answers to knowledge.
 - **Business owner**: sees confusion points and time saved.

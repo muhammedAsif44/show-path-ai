@@ -12,7 +12,7 @@ from showpath_api.knowledge.seed import SeedError, load_seed, read_seed
 from showpath_api.models import Chunk, PageCard, Workflow, WorkflowStep
 from tests.helpers import make_product
 
-SEED = Path(__file__).resolve().parents[3] / "evals" / "seed" / "tecbooks"
+SEED = Path(__file__).resolve().parents[3] / "evals" / "seed" / "orvynpms"
 
 
 async def counts(sessions: async_sessionmaker[AsyncSession], company_id: object) -> dict[str, int]:
@@ -29,9 +29,9 @@ async def counts(sessions: async_sessionmaker[AsyncSession], company_id: object)
         return out
 
 
-def test_the_shipped_example_files_are_valid() -> None:
-    pages, flows = read_seed(SEED, "tecbooks")
-    assert len(pages) == 5 and len(flows) == 3
+def test_the_shipped_seed_files_are_valid() -> None:
+    pages, flows = read_seed(SEED, "orvynpms")
+    assert len(pages) == 14 and len(flows) == 12
 
 
 async def test_loads_pages_tasks_and_search_rows_and_reload_does_not_duplicate(
@@ -39,13 +39,13 @@ async def test_loads_pages_tasks_and_search_rows_and_reload_does_not_duplicate(
 ) -> None:
     product = await make_product(session)
     fake = FakeEmbeddingProvider()
-    result = await load_seed(sessions, fake, "tecbooks", SEED)
-    assert (result.pages, result.workflows, result.steps) == (5, 3, 8)
-    assert result.examples_left == 8  # every example item is still marked
+    result = await load_seed(sessions, fake, "orvynpms", SEED)
+    assert (result.pages, result.workflows, result.steps) == (14, 12, 22)
+    assert result.examples_left == 0  # real notes, no EXAMPLE markers left
     first = await counts(sessions, product.company_id)
-    assert first == {"pages": 5, "flows": 3, "steps": 8, "chunks": 8}
+    assert first == {"pages": 14, "flows": 12, "steps": 22, "chunks": 26}
 
-    await load_seed(sessions, fake, "tecbooks", SEED)
+    await load_seed(sessions, fake, "orvynpms", SEED)
     assert await counts(sessions, product.company_id) == first
 
 
@@ -53,7 +53,7 @@ async def test_tasks_are_searchable(
     sessions: async_sessionmaker[AsyncSession], session: AsyncSession
 ) -> None:
     product = await make_product(session)
-    await load_seed(sessions, FakeEmbeddingProvider(), "tecbooks", SEED)
+    await load_seed(sessions, FakeEmbeddingProvider(), "orvynpms", SEED)
     async with sessions() as s:
         await set_company(s, product.company_id)
         [hit, *_] = await search(
@@ -70,7 +70,7 @@ def write(folder: Path, pages: list[dict[str, object]], flows: list[dict[str, ob
 
 PAGE = {
     "id": "p1",
-    "product_id": "tecbooks",
+    "product_id": "orvynpms",
     "url_pattern": "/",
     "title": "Home",
     "headings": [],
@@ -100,10 +100,10 @@ def test_mistakes_in_the_files_give_clear_messages(
     tmp_path: Path, pages: list[dict[str, object]], flows: list[dict[str, object]], message: str
 ) -> None:
     with pytest.raises(SeedError, match=message):
-        read_seed(write(tmp_path, pages, flows), "tecbooks")
+        read_seed(write(tmp_path, pages, flows), "orvynpms")
 
 
 def test_broken_json_is_reported(tmp_path: Path) -> None:
     (tmp_path / "page_cards.json").write_text("{ not json", encoding="utf-8")
     with pytest.raises(SeedError, match="not valid JSON"):
-        read_seed(tmp_path, "tecbooks")
+        read_seed(tmp_path, "orvynpms")

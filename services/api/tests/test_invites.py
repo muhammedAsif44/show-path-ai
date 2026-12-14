@@ -14,7 +14,7 @@ from tests.conftest import ADMIN_KEY
 from tests.helpers import make_invite, make_product
 
 NEW_INVITE = {
-    "product_slug": "tecbooks",
+    "product_slug": "orvynpms",
     "customer_name": "Ravi Kumar",
     "customer_email": "ravi@example.com",
 }
@@ -115,8 +115,8 @@ async def test_lookup_returns_prefill_data_without_the_email(
     response = await client.post("/invites/lookup", json={"code": preset.code})
     assert response.status_code == 200
     body = response.json()
-    assert body["product_name"] == "TecBooks"
-    assert body["product_slug"] == "tecbooks"
+    assert body["product_name"] == "Orvyn PMS"
+    assert body["product_slug"] == "orvynpms"
     assert body["customer_name"] == "Ravi Kumar"
     assert (body["role"], body["language"], body["needs_role"]) == ("accountant", "ml", False)
     assert "email" not in response.text.lower()

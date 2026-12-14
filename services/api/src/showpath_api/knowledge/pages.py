@@ -19,7 +19,7 @@ class PageMatch:
 
 
 def path_of(url: str) -> str:
-    """'https://app.tecbooks.com/invoices/12?x=1' -> '/invoices/12'."""
+    """'https://localhost:3000/invoices/12?x=1' -> '/invoices/12'."""
     path = urlparse(url).path if "://" in url else url.split("?")[0].split("#")[0]
     return "/" + path.strip("/")
 

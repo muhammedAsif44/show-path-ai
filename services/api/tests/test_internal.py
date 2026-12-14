@@ -89,7 +89,7 @@ async def test_page_match_by_url_and_by_headings(
         assert r.status_code == 200
         return r.json()  # type: ignore[no-any-return]
 
-    assert (await match(url="https://app.tecbooks.com/invoices?page=2"))["match"][
+    assert (await match(url="https://localhost:3000/invoices?page=2"))["match"][
         "key"
     ] == "invoices-list"  # type: ignore[index]
     assert (await match(url="/invoices/123"))["match"]["key"] == "invoice-edit"  # type: ignore[index]

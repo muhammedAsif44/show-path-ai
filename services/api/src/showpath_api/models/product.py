@@ -16,6 +16,6 @@ class Product(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     # Unique across all companies, because POST /meetings finds a product by slug alone.
     slug: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
-    # Website domains of the product, e.g. ["app.tecbooks.com"]
+    # Website domains of the product, e.g. ["localhost:3000"]
     domains: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}")
     logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)

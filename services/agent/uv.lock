@@ -827,6 +827,15 @@ deepgram = [
 elevenlabs = [
     { name = "livekit-plugins-elevenlabs" },
 ]
+groq = [
+    { name = "livekit-plugins-groq" },
+]
+images = [
+    { name = "pillow" },
+]
+openai = [
+    { name = "livekit-plugins-openai" },
+]
 silero = [
     { name = "livekit-plugins-silero" },
 ]
@@ -928,6 +937,21 @@ wheels = [
 ]
 
 [[package]]
+name = "livekit-plugins-groq"
+version = "1.9.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "httpx2" },
+    { name = "livekit" },
+    { name = "livekit-agents", extra = ["codecs", "openai"] },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3b/3f/f901a02022a93eab43b71f196f2db9497a73aa9df7bf060ce2116114b585/livekit_plugins_groq-1.9.1.tar.gz", hash = "sha256:a4a219138394bc64ade083f39a937dda334a98d42d0a1855990eb2deaa85b531", size = 6179, upload-time = "2026-12-02T23:16:18.788Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7f/8d/b3882e0f1edff8bda318603f08ded3e3a6e85486dad169d58dcd9fd851a3/livekit_plugins_groq-1.9.1-py3-none-any.whl", hash = "sha256:c745e76b9e5c406ffe739739a85a1eef4c516712c4c545e6e72c228e439690cc", size = 7331, upload-time = "2026-12-02T23:16:17.522Z" },
+]
+
+[[package]]
 name = "livekit-plugins-noise-cancellation"
 version = "0.3.3"
 source = { registry = "https://pypi.org/simple" }
@@ -940,6 +964,20 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/11/94/9d9dd25bec9f0f300125fd7fa9a96a585271d7b2fe5bab5592fdf8a1418a/livekit_plugins_noise_cancellation-0.3.3-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:a0bb59c7d5061e487a9c4d90f25d8ca3e0cc228d9b598fe0f1af1b25c1f5a38b", size = 70828028, upload-time = "2026-11-06T14:38:41.689Z" },
     { url = "https://files.pythonhosted.org/packages/50/3f/f8a0c20a88afedb4072f28bf2c4d7b9ea452e56facba840bfef64535e194/livekit_plugins_noise_cancellation-0.3.3-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:57d175a38ff726638e66a9aa50a2a9712773667a3da556fbdd46bc20ff85fbdc", size = 73609094, upload-time = "2026-11-06T14:38:47.566Z" },
     { url = "https://files.pythonhosted.org/packages/e9/7c/4104604b1f47720019199a4db434f02c81fe4bb675231aef7aa92e459dee/livekit_plugins_noise_cancellation-0.3.3-py3-none-win_amd64.whl", hash = "sha256:6ddd6f7fb255db0b02309e50e6a193d0ae57dd5624e1045b3e00e9dddec71d33", size = 66307824, upload-time = "2026-11-06T14:38:53.316Z" },
+]
+
+[[package]]
+name = "livekit-plugins-openai"
+version = "1.9.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx2" },
+    { name = "livekit-agents", extra = ["codecs", "images"] },
+    { name = "openai" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/82/ac/32e01820918864cab2417515d27b3ad1b2d760cfecf2870eb0a3abe73958/livekit_plugins_openai-1.9.1.tar.gz", hash = "sha256:3f5338c9a374e703271f6141c4084488675662985c7c22b83c2138e0e0257c93", size = 41594, upload-time = "2026-12-02T23:16:44.625Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/96/f0/990fb492f81418f4ced2323735155f69bd523fb5e42aa3b5224dc8947db4/livekit_plugins_openai-1.9.1-py3-none-any.whl", hash = "sha256:5e97028b5924cf93fb36c4dca1a9374072a8129739b159d97b8bad153dac4bca", size = 49160, upload-time = "2026-12-02T23:16:43.549Z" },
 ]
 
 [[package]]
@@ -1779,7 +1817,7 @@ source = { editable = "." }
 dependencies = [
     { name = "google-genai" },
     { name = "httpx" },
-    { name = "livekit-agents", extra = ["anthropic", "cartesia", "deepgram", "elevenlabs", "silero", "turn-detector"] },
+    { name = "livekit-agents", extra = ["anthropic", "cartesia", "deepgram", "elevenlabs", "groq", "silero", "turn-detector"] },
     { name = "livekit-plugins-noise-cancellation" },
     { name = "numpy" },
     { name = "onnxruntime" },
@@ -1803,7 +1841,7 @@ dev = [
 requires-dist = [
     { name = "google-genai", specifier = ">=3.9.0" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "livekit-agents", extras = ["anthropic", "cartesia", "deepgram", "elevenlabs", "silero", "turn-detector"], specifier = "~=1.9" },
+    { name = "livekit-agents", extras = ["anthropic", "cartesia", "deepgram", "elevenlabs", "groq", "silero", "turn-detector"], specifier = "~=1.9" },
     { name = "livekit-plugins-noise-cancellation", specifier = "~=0.3" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "onnxruntime", specifier = ">=1.32.0" },

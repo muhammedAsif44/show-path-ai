@@ -1,7 +1,7 @@
 """Command-line tool for staff: create a personal join link.
 
 Example:
-  uv run python -m showpath_api.invite create --product tecbooks \
+  uv run python -m showpath_api.invite create --product orvynpms \
       --name "Ravi Kumar" --email ravi@example.com --role accountant --language en --days 7
 
 Prints the join link ONCE. Only a hash of the code is stored, so it cannot be shown again.
@@ -22,7 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="showpath_api.invite")
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("create", help="create an invite and print its join link")
-    create.add_argument("--product", required=True, help='product slug, e.g. "tecbooks"')
+    create.add_argument("--product", required=True, help='product slug, e.g. "orvynpms"')
     create.add_argument("--name", required=True, help="customer name")
     create.add_argument("--email", required=True, help="customer email")
     create.add_argument("--role", choices=["accountant", "sales", "admin", "other"])
