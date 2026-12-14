@@ -167,6 +167,25 @@ async def load_seed(
                 Chunk.product_id == product_id, Chunk.kind.in_(["page_card", "workflow"])
             )
         )
+        # Items removed from the files are removed from the library too (steps, then tasks,
+        # then pages), so Maya never answers from a task or page you deleted.
+        keep_flows = {f.id for f in flows}
+        keep_pages = {p.id for p in pages}
+        stale_flows = [
+            w.id
+            for w in (
+                await session.scalars(select(Workflow).where(Workflow.product_id == product_id))
+            ).all()
+            if w.key not in keep_flows
+        ]
+        if stale_flows:
+            await session.execute(
+                delete(WorkflowStep).where(WorkflowStep.workflow_id.in_(stale_flows))
+            )
+            await session.execute(delete(Workflow).where(Workflow.id.in_(stale_flows)))
+        for key, row in page_rows.items():
+            if key not in keep_pages:
+                await session.execute(delete(PageCard).where(PageCard.id == row.id))
         flow_rows = {
             w.key: w
             for w in (

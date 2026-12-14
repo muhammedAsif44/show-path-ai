@@ -1,21 +1,29 @@
 # Orvyn PMS screenshots for page detection
 
-Put about 30 screenshots of the Orvyn PMS demo app here (PNG), and describe them in `labels.json`:
+31 screenshots of the Orvyn PMS web app (1440x900 PNG) and `labels.json`, the answer key.
+
+## Format
+- Files: `<page-id>-<number>.png` in this folder, for example `bookings-list-1.png`.
+- `labels.json` maps each file to the page `id` from `evals/seed/orvynpms/page_cards.json`:
 
 ```json
 {
-  "invoices.png": "invoices-list",
-  "new-invoice.png": "invoice-new"
+  "bookings-list-1.png": "bookings-list",
+  "rooms-1.png": "rooms"
 }
 ```
 
-The value is the page `id` from `evals/seed/orvynpms/page_cards.json` (and what you loaded with
-`pnpm run seed:knowledge`). Take a few screenshots of each page: empty, full, a dialog open.
+## Where they came from
+Taken on 2026-12-14 from a local demo copy of Orvyn PMS (its own seed data: fictional international guests,
+12 rooms, 10 bookings, a demo hotel). Not your real hotel data. The demo copy used a separate local
+database; your cloud database was not used. Two or three shots per page: normal view, scrolled, a filter,
+a menu open, the first steps of the new booking form.
 
-Rules:
-- Demo data only. Never real customer data. (The agent blurs numbers and emails before any AI
-  sees a picture, but do not rely on that for files you commit.)
-- Pictures are only read by `pnpm run eval:pages`. The meeting itself never saves screenshots.
+## Add more
+Save a PNG here and add a line to `labels.json` with the page id. Good extras: empty states, dialogs, dark
+mode, Malayalam. Demo data only, never real guests. The meeting itself never saves screenshots.
 
-Run: start the API (`pnpm run dev:api`), load the page cards, then
-`pnpm run eval:pages -- <product_id>` (the product id is printed by `pnpm run db:seed`).
+## Score it
+Start the API (`pnpm run dev:api`), put `GEMINI_API_KEY` and `SHOWPATH_AGENT_VISION_MODEL` in
+`services/agent/.env`, then run `pnpm run eval:pages -- <product_id>`. The product id is printed by
+`pnpm run db:seed`. Target: 90% or more. Not run yet (needs your Gemini key).

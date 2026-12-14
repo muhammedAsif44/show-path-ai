@@ -40,10 +40,10 @@ async def test_loads_pages_tasks_and_search_rows_and_reload_does_not_duplicate(
     product = await make_product(session)
     fake = FakeEmbeddingProvider()
     result = await load_seed(sessions, fake, "orvynpms", SEED)
-    assert (result.pages, result.workflows, result.steps) == (14, 12, 22)
+    assert (result.pages, result.workflows, result.steps) == (14, 12, 20)
     assert result.examples_left == 0  # real notes, no EXAMPLE markers left
     first = await counts(sessions, product.company_id)
-    assert first == {"pages": 14, "flows": 12, "steps": 22, "chunks": 26}
+    assert first == {"pages": 14, "flows": 12, "steps": 20, "chunks": 26}
 
     await load_seed(sessions, fake, "orvynpms", SEED)
     assert await counts(sessions, product.company_id) == first
@@ -68,7 +68,7 @@ def write(folder: Path, pages: list[dict[str, object]], flows: list[dict[str, ob
     return folder
 
 
-PAGE = {
+PAGE: dict[str, object] = {
     "id": "p1",
     "product_id": "orvynpms",
     "url_pattern": "/",
@@ -83,7 +83,13 @@ STEP = {
     "target": {"text": "Go", "role": "button"},
     "narration": {"en": "Go."},
 }
-FLOW = {"id": "f1", "name": "Flow", "description": "", "example_questions": [], "steps": [STEP]}
+FLOW: dict[str, object] = {
+    "id": "f1",
+    "name": "Flow",
+    "description": "",
+    "example_questions": [],
+    "steps": [STEP],
+}
 
 
 @pytest.mark.parametrize(
@@ -107,3 +113,20 @@ def test_broken_json_is_reported(tmp_path: Path) -> None:
     (tmp_path / "page_cards.json").write_text("{ not json", encoding="utf-8")
     with pytest.raises(SeedError, match="not valid JSON"):
         read_seed(tmp_path, "orvynpms")
+
+
+async def test_items_removed_from_the_files_are_removed_from_the_library(
+    sessions: async_sessionmaker[AsyncSession], session: AsyncSession, tmp_path: Path
+) -> None:
+    product = await make_product(session)
+    page2: dict[str, object] = {**PAGE, "id": "p2", "title": "Second"}
+    flow2: dict[str, object] = {**FLOW, "id": "f2", "steps": [{**STEP, "page_id": "p2"}]}
+    folder = write(tmp_path, [PAGE, page2], [FLOW, flow2])
+    await load_seed(sessions, FakeEmbeddingProvider(), "orvynpms", folder)
+    first = await counts(sessions, product.company_id)
+    assert (first["pages"], first["flows"]) == (2, 2)
+
+    write(tmp_path, [PAGE], [FLOW])
+    await load_seed(sessions, FakeEmbeddingProvider(), "orvynpms", folder)
+    after = await counts(sessions, product.company_id)
+    assert after == {"pages": 1, "flows": 1, "steps": 1, "chunks": 2}

@@ -1,5 +1,5 @@
 {
-  "note": "Task steps for Orvyn PMS, from the source code. Names must match the screen exactly.",
+  "note": "Task steps for Orvyn PMS. Names checked on the running demo app; the deletion request step comes from the app code.",
   "items": [
     {
       "id": "create-booking",
@@ -12,13 +12,13 @@
       "steps": [
         {
           "id": "1",
-          "page_id": "dashboard",
+          "page_id": "bookings-list",
           "target": {
-            "text": "New booking",
-            "role": "link"
+            "text": "New Booking",
+            "role": "button"
           },
           "narration": {
-            "en": "In the left menu open Front desk, then click New booking."
+            "en": "Click New Booking. You can also open Front desk in the left menu and choose New Booking."
           }
         },
         {
@@ -29,7 +29,7 @@
             "role": "textbox"
           },
           "narration": {
-            "en": "Type the guest name and phone number in Guest Details."
+            "en": "Type the guest name and phone number. Both are required."
           }
         },
         {
@@ -47,11 +47,11 @@
           "id": "4",
           "page_id": "booking-new",
           "target": {
-            "text": "Continue",
-            "role": "button"
+            "text": "Select Room Type",
+            "role": "combobox"
           },
           "narration": {
-            "en": "Choose the room category and the check-in and check-out dates, then click Continue."
+            "en": "Choose the room type and the check-in and check-out dates, then click Continue."
           }
         },
         {
@@ -94,7 +94,7 @@
             "role": "button"
           },
           "narration": {
-            "en": "Find the booking and click Check In. A room unit must be assigned before check-in."
+            "en": "Find the Confirmed booking and click Check In. A room unit must be assigned before check-in."
           }
         }
       ]
@@ -115,7 +115,7 @@
             "role": "button"
           },
           "narration": {
-            "en": "Find the booking and click Check Out."
+            "en": "Find the Checked In booking and click Check Out."
           }
         }
       ]
@@ -134,21 +134,10 @@
           "page_id": "bookings-list",
           "target": {
             "text": "Cancel Booking",
-            "role": "button"
+            "role": "menuitem"
           },
           "narration": {
-            "en": "Find the booking and click Cancel Booking."
-          }
-        },
-        {
-          "id": "2",
-          "page_id": "bookings-list",
-          "target": {
-            "text": "Refund Advance",
-            "role": "button"
-          },
-          "narration": {
-            "en": "Choose Refund Advance to give the advance back, or Forfeit Advance if the hotel keeps it."
+            "en": "On the booking row click the three dots, then Cancel Booking. You then choose what happens to the advance payment: refund it or let the hotel keep it."
           }
         }
       ]
@@ -170,7 +159,7 @@
             "role": "button"
           },
           "narration": {
-            "en": "Reception staff cannot delete directly. Choose the delete option, give a reason and click Request Deletion."
+            "en": "Reception staff cannot delete directly. They send a deletion request with a reason."
           }
         },
         {
@@ -181,7 +170,7 @@
             "role": "button"
           },
           "narration": {
-            "en": "A manager or owner opens Approvals and clicks Approve & Delete, or Reject to keep the booking."
+            "en": "A manager or owner opens Approval Queue and clicks Approve & Delete, or Reject to keep the booking."
           }
         }
       ]
@@ -199,43 +188,32 @@
           "id": "1",
           "page_id": "bookings-list",
           "target": {
-            "text": "Record Payment",
+            "text": "Pay",
             "role": "button"
           },
           "narration": {
-            "en": "Find the booking and click Record Payment."
+            "en": "Find the booking and click Pay, or use the three dots and Record Payment."
           }
         }
       ]
     },
     {
-      "id": "add-extra-charge",
-      "name": "Add an extra charge",
-      "description": "Add an extra charge to a booking.",
+      "id": "assign-room",
+      "name": "Assign a room to a booking",
+      "description": "Give a booking a room unit.",
       "example_questions": [
-        "How do I add an extra charge?"
+        "How do I assign a room?"
       ],
       "steps": [
         {
           "id": "1",
           "page_id": "bookings-list",
           "target": {
-            "text": "View Details",
-            "role": "button"
+            "text": "Assign Room",
+            "role": "menuitem"
           },
           "narration": {
-            "en": "Open the booking with View Details."
-          }
-        },
-        {
-          "id": "2",
-          "page_id": "bookings-list",
-          "target": {
-            "text": "Add charge",
-            "role": "button"
-          },
-          "narration": {
-            "en": "In Extra charges click Add charge, then fill in For, What and Quantity."
+            "en": "On the booking row click the three dots, then Assign Room."
           }
         }
       ]
@@ -253,11 +231,11 @@
           "id": "1",
           "page_id": "dashboard",
           "target": {
-            "text": "Room calendar",
+            "text": "Room Calendar",
             "role": "link"
           },
           "narration": {
-            "en": "In the left menu open Front desk, then click Room calendar."
+            "en": "In the left menu open Front desk, then click Room Calendar."
           }
         }
       ]
@@ -278,7 +256,7 @@
             "role": "button"
           },
           "narration": {
-            "en": "Find the room and click Mark as Clean."
+            "en": "Find the room in the Cleaning List and click Mark as Clean."
           }
         }
       ]
@@ -316,22 +294,22 @@
           "id": "1",
           "page_id": "agencies",
           "target": {
-            "text": "Record Payout",
+            "text": "View",
             "role": "button"
           },
           "narration": {
-            "en": "Find the agency and click Record Payout."
+            "en": "Find the agency and click View."
           }
         },
         {
           "id": "2",
           "page_id": "agencies",
           "target": {
-            "text": "Confirm Payout",
+            "text": "Settle Outstanding TAC",
             "role": "button"
           },
           "narration": {
-            "en": "Choose the payment method, add a reference note and click Confirm Payout."
+            "en": "Click Settle Outstanding TAC and record the payout."
           }
         }
       ]
@@ -363,7 +341,7 @@
             "role": "button"
           },
           "narration": {
-            "en": "Click Add expense and fill in the details."
+            "en": "Click Add expense, fill in Amount, Date, Type and Paid by, then click Save expense."
           }
         }
       ]

@@ -2,7 +2,7 @@
 
 These files teach Maya about Orvyn PMS (the hotel property-management app in
 `Desktop/PROJECTS/Orvyn-PMS`). Page ids, URL paths, button and menu names were taken from that app's
-source code (`apps/web`), not invented. Maya answers only from what is here, so keep it true.
+source code (`apps/web`) and then checked against the running demo app on 2026-12-14 (screens, menus, dialogs), not invented. Maya answers only from what is here, so keep it true.
 
 - `page_cards.json`: one item per page. `id` is a short stable name, `url_pattern` is the address path
   (`/bookings/:id` for pages with an id), `elements` lists buttons with their exact on-screen names.

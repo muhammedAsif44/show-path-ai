@@ -406,5 +406,8 @@ charges, availability, housekeeping, agencies, cash book). `.env` files of that 
 Why it matters for the AI: Maya answers only from this data, so wrong labels would make her point at things that do not exist.
 The internal spec was NOT uploaded as-is (it is an engineering document). A plain-language guide was written instead
 (`evals/seed/orvynpms/docs/guest-and-staff-guide.md`) to test document upload and search.
-Check before trusting it: compare the button names with the running app when you take your screenshots (some text is
-translated to Malayalam in the app).
+**Checked against the running app (2026-12-14).** A first draft from the code was wrong in places (the bookings page is titled
+"Reservations", the menu item is "Approval Queue", the rooms button is "Add Room"). So the cards were rewritten from the real
+screens: a local demo copy of Orvyn PMS was run on its own database and 31 screenshots were taken (`evals/screens/`, with
+`labels.json`). Still from the code only (not seen on screen): the cancel dialog wording and the delete-request button.
+The seed loader now also removes tasks and pages you delete from the files.

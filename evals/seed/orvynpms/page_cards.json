@@ -1,5 +1,5 @@
 {
-  "note": "Facts taken from the Orvyn PMS source code (apps/web). Button and menu names are the exact on-screen words. Check them against the running app when you take screenshots.",
+  "note": "Page and button names checked against the running Orvyn PMS demo app on 2026-12-14 (screens and menus). Items marked \"from the source code\" in the guide were not seen on screen.",
   "items": [
     {
       "id": "dashboard",
@@ -7,14 +7,27 @@
       "url_pattern": "/dashboard",
       "title": "Dashboard",
       "headings": [
-        "Dashboard Hub"
+        "Dashboard",
+        "Upcoming Arrivals",
+        "Room Status",
+        "Recent Activity"
       ],
-      "description": "The home page after login. Shows live numbers for the property.",
+      "description": "The home page after login. Shows upcoming arrivals, room status, a reservation summary and recent activity.",
       "elements": [
         {
-          "name": "Refresh Live Data",
+          "name": "View All",
+          "role": "link",
+          "purpose": "Opens the full list of upcoming arrivals."
+        },
+        {
+          "name": "Last 7 days",
           "role": "button",
-          "purpose": "Reloads the live numbers on the dashboard."
+          "purpose": "Shows recent activity for the last 7 days."
+        },
+        {
+          "name": "Last 30 days",
+          "role": "button",
+          "purpose": "Shows recent activity for the last 30 days."
         }
       ]
     },
@@ -22,13 +35,12 @@
       "id": "bookings-list",
       "product_id": "orvynpms",
       "url_pattern": "/bookings",
-      "title": "All Bookings",
+      "title": "Reservations",
       "headings": [
-        "All Bookings",
-        "Reservations Feed",
-        "Booking Management"
+        "Reservations",
+        "Manage all reservations and bookings"
       ],
-      "description": "The list of all reservations with search, filters and actions for each booking.",
+      "description": "The list of all reservations with counts (All Bookings, Checked-in, Confirmed, Checked-out, Cancelled, Total Revenue), search, filters and actions on each row.",
       "elements": [
         {
           "name": "New Booking",
@@ -53,47 +65,57 @@
         {
           "name": "Clear",
           "role": "button",
-          "purpose": "Clears the search and filters."
+          "purpose": "Clears the filters."
         },
         {
           "name": "Check In",
           "role": "button",
-          "purpose": "Checks the guest in."
+          "purpose": "Checks the guest in (shown on Confirmed bookings)."
         },
         {
           "name": "Check Out",
           "role": "button",
-          "purpose": "Checks the guest out."
+          "purpose": "Checks the guest out (shown on Checked In bookings)."
         },
         {
-          "name": "View Details",
+          "name": "View",
           "role": "button",
-          "purpose": "Opens the booking details."
+          "purpose": "Opens the booking."
         },
         {
-          "name": "Assign Room",
-          "role": "button",
-          "purpose": "Assigns a room unit to the booking."
-        },
-        {
-          "name": "Record Payment",
-          "role": "button",
-          "purpose": "Records a payment for the booking."
-        },
-        {
-          "name": "View Invoice",
+          "name": "Invoice",
           "role": "button",
           "purpose": "Opens the invoice of the booking."
         },
         {
-          "name": "Cancel Booking",
+          "name": "Pay",
           "role": "button",
-          "purpose": "Cancels the booking."
+          "purpose": "Records a payment when a balance is due."
         },
         {
-          "name": "Export CSV",
-          "role": "button",
-          "purpose": "Downloads the bookings as a CSV file."
+          "name": "View Details",
+          "role": "menuitem",
+          "purpose": "In the row menu (the three dots): opens the booking details."
+        },
+        {
+          "name": "Assign Room",
+          "role": "menuitem",
+          "purpose": "In the row menu: assigns a room unit to the booking."
+        },
+        {
+          "name": "Record Payment",
+          "role": "menuitem",
+          "purpose": "In the row menu: records a payment."
+        },
+        {
+          "name": "View Invoice",
+          "role": "menuitem",
+          "purpose": "In the row menu: opens the invoice."
+        },
+        {
+          "name": "Cancel Booking",
+          "role": "menuitem",
+          "purpose": "In the row menu: cancels the booking."
         }
       ]
     },
@@ -101,25 +123,24 @@
       "id": "booking-new",
       "product_id": "orvynpms",
       "url_pattern": "/bookings/new",
-      "title": "New Reservation",
+      "title": "New Booking",
       "headings": [
-        "New Reservation",
         "Guest Details",
         "Room & Dates",
         "Pricing & Facilities",
         "Review & Confirm"
       ],
-      "description": "A four-step form to create a reservation: Guest Details, Room & Dates, Pricing & Facilities, Review & Confirm.",
+      "description": "A four-step form: 1 Guest Details, 2 Room & Dates, 3 Pricing & Facilities, 4 Review & Confirm. A Reservation Summary is shown on the side.",
       "elements": [
         {
           "name": "Guest Name",
           "role": "textbox",
-          "purpose": "The main guest name."
+          "purpose": "The main guest name (required)."
         },
         {
           "name": "Phone Number",
           "role": "textbox",
-          "purpose": "The guest phone number."
+          "purpose": "The guest phone number (required)."
         },
         {
           "name": "Email Address",
@@ -127,14 +148,44 @@
           "purpose": "The guest email address."
         },
         {
+          "name": "Nationality",
+          "role": "combobox",
+          "purpose": "The guest nationality."
+        },
+        {
+          "name": "ID Type",
+          "role": "combobox",
+          "purpose": "Passport, National ID, Driver's License, Aadhaar Card or Voter ID."
+        },
+        {
+          "name": "Select Room Type",
+          "role": "combobox",
+          "purpose": "Step 2: the room category (required)."
+        },
+        {
+          "name": "Check-In Date",
+          "role": "textbox",
+          "purpose": "Step 2: the arrival date (required)."
+        },
+        {
+          "name": "Check-Out Date",
+          "role": "textbox",
+          "purpose": "Step 2: the departure date (required)."
+        },
+        {
           "name": "Continue",
           "role": "button",
           "purpose": "Goes to the next step."
         },
         {
-          "name": "Back",
+          "name": "Clear",
           "role": "button",
-          "purpose": "Goes to the previous step."
+          "purpose": "Clears the form."
+        },
+        {
+          "name": "Back to Bookings",
+          "role": "link",
+          "purpose": "Returns to the bookings list."
         },
         {
           "name": "Confirm Reservation",
@@ -147,23 +198,26 @@
       "id": "booking-detail",
       "product_id": "orvynpms",
       "url_pattern": "/bookings/:id",
-      "title": "Reservation Details",
+      "title": "Booking Details",
       "headings": [
-        "Reservation Details",
-        "Guest Profile",
+        "Booking Details",
+        "Guest Information",
+        "Stay Details",
+        "Payment Summary",
+        "Audit Trail",
         "Quick Actions"
       ],
-      "description": "Everything about one booking: guest, stay, payment and quick actions.",
+      "description": "Everything about one booking: guest, stay, payment, audit trail and quick actions.",
       "elements": [
         {
-          "name": "Assign Room Unit",
-          "role": "button",
-          "purpose": "Assigns a room unit. A room unit must be assigned before check-in."
+          "name": "Back to Bookings",
+          "role": "link",
+          "purpose": "Returns to the bookings list."
         },
         {
-          "name": "Record Payment",
+          "name": "Invoice",
           "role": "button",
-          "purpose": "Records a payment."
+          "purpose": "Opens the invoice."
         },
         {
           "name": "View / Print Invoice",
@@ -171,14 +225,14 @@
           "purpose": "Opens the invoice to view or print."
         },
         {
-          "name": "Edit Booking Details",
+          "name": "Check In",
           "role": "button",
-          "purpose": "Edits the booking."
+          "purpose": "Checks the guest in (on a Confirmed booking)."
         },
         {
-          "name": "Back to Reservations",
-          "role": "link",
-          "purpose": "Returns to the bookings list."
+          "name": "Edit Booking Details",
+          "role": "button",
+          "purpose": "Edits the booking (on a Confirmed booking)."
         }
       ]
     },
@@ -186,11 +240,12 @@
       "id": "approvals",
       "product_id": "orvynpms",
       "url_pattern": "/bookings/approvals",
-      "title": "Approval Requests",
+      "title": "Approval Queue",
       "headings": [
+        "Approval Queue",
         "Approval Requests"
       ],
-      "description": "Deletion and manager authorization requests waiting for a manager or owner.",
+      "description": "Deletion requests waiting for a manager or owner. When there are none it says No Pending Deletion Requests.",
       "elements": [
         {
           "name": "Approve & Delete",
@@ -200,7 +255,7 @@
         {
           "name": "Reject",
           "role": "button",
-          "purpose": "Rejects a request."
+          "purpose": "Rejects a deletion request."
         }
       ]
     },
@@ -210,31 +265,82 @@
       "url_pattern": "/bookings/room-calendar",
       "title": "Room Calendar",
       "headings": [
-        "Room Calendar & Tape Chart"
+        "Room Calendar"
       ],
-      "description": "A calendar and tape chart showing room availability by date.",
-      "elements": []
+      "description": "A calendar grid of rooms by date showing free, confirmed and checked-in stays.",
+      "elements": [
+        {
+          "name": "Today",
+          "role": "button",
+          "purpose": "Jumps to today."
+        },
+        {
+          "name": "7 days",
+          "role": "button",
+          "purpose": "Shows 7 days."
+        },
+        {
+          "name": "14 days",
+          "role": "button",
+          "purpose": "Shows 14 days."
+        },
+        {
+          "name": "30 days",
+          "role": "button",
+          "purpose": "Shows 30 days."
+        },
+        {
+          "name": "Previous dates",
+          "role": "button",
+          "purpose": "Moves the calendar back."
+        },
+        {
+          "name": "Next dates",
+          "role": "button",
+          "purpose": "Moves the calendar forward."
+        },
+        {
+          "name": "New booking",
+          "role": "button",
+          "purpose": "Starts a new booking."
+        },
+        {
+          "name": "Refresh calendar",
+          "role": "button",
+          "purpose": "Reloads the calendar."
+        },
+        {
+          "name": "Export CSV",
+          "role": "button",
+          "purpose": "Downloads the calendar as CSV."
+        },
+        {
+          "name": "Collapse all",
+          "role": "button",
+          "purpose": "Collapses all room groups."
+        }
+      ]
     },
     {
       "id": "guests",
       "product_id": "orvynpms",
       "url_pattern": "/guests",
-      "title": "Guest Directory",
+      "title": "Guests",
       "headings": [
-        "Guest Directory",
-        "Guests & CRM"
+        "Guests",
+        "Featured VIP Guest Loyalty Profiles"
       ],
-      "description": "All guest profiles with visits, spend and last stay.",
+      "description": "All guest profiles with contact, total visits, total spend and last stay.",
       "elements": [
         {
-          "name": "Search guests by name, phone, email...",
+          "name": "Search guests...",
           "role": "searchbox",
           "purpose": "Finds a guest."
         },
         {
-          "name": "View",
+          "name": "View VIP History",
           "role": "button",
-          "purpose": "Opens a guest profile."
+          "purpose": "Shows the history of VIP guests."
         }
       ]
     },
@@ -245,30 +351,53 @@
       "title": "Rooms & Units",
       "headings": [
         "Rooms & Units",
+        "Room status",
         "Rooms Directory",
-        "Room Categories & Pricing"
+        "Room Categories & Pricing",
+        "Maintenance & OOO",
+        "Lost and found"
       ],
-      "description": "Room units and room categories with prices, floors and availability.",
+      "description": "Rooms with their status. Tabs: Room status, Rooms Directory, Room Categories & Pricing, Maintenance & OOO, Lost and found.",
       "elements": [
         {
-          "name": "Add Room Unit",
+          "name": "Add Room",
           "role": "button",
-          "purpose": "Adds a room unit."
+          "purpose": "Adds a room."
         },
         {
-          "name": "Search by room door number, category, floor...",
-          "role": "searchbox",
-          "purpose": "Finds a room."
+          "name": "Room status",
+          "role": "tab",
+          "purpose": "Shows each room as a card with its status."
         },
         {
-          "name": "Export Inventory CSV",
-          "role": "button",
-          "purpose": "Downloads the room list as CSV."
+          "name": "Rooms Directory",
+          "role": "tab",
+          "purpose": "Shows the list of rooms."
         },
         {
-          "name": "Refresh Inventory",
+          "name": "Room Categories & Pricing",
+          "role": "tab",
+          "purpose": "Shows room categories and prices."
+        },
+        {
+          "name": "Maintenance & OOO",
+          "role": "tab",
+          "purpose": "Shows rooms under maintenance or out of order."
+        },
+        {
+          "name": "Lost and found",
+          "role": "tab",
+          "purpose": "Shows lost and found items."
+        },
+        {
+          "name": "Ready to sell",
           "role": "button",
-          "purpose": "Reloads the room list."
+          "purpose": "Filters rooms that are ready to sell."
+        },
+        {
+          "name": "Needs cleaning",
+          "role": "button",
+          "purpose": "Filters rooms that need cleaning."
         }
       ]
     },
@@ -278,10 +407,27 @@
       "url_pattern": "/housekeeping",
       "title": "Housekeeping & Operations",
       "headings": [
-        "Housekeeping & Operations"
+        "Housekeeping & Operations",
+        "Cleaning List",
+        "Lost and found"
       ],
-      "description": "Room cleaning status: Needs Cleaning, Clean & Ready, Inspected, Out of Order.",
+      "description": "Cleaning list of rooms with status (Needs Cleaning, Clean & Ready, Inspected, Out of Order), who they are assigned to and actions.",
       "elements": [
+        {
+          "name": "Cleaning List",
+          "role": "tab",
+          "purpose": "Shows the cleaning list."
+        },
+        {
+          "name": "Lost and found",
+          "role": "tab",
+          "purpose": "Shows lost and found items."
+        },
+        {
+          "name": "Batch Generate",
+          "role": "button",
+          "purpose": "Creates many room units at once."
+        },
         {
           "name": "Mark as Clean",
           "role": "button",
@@ -293,19 +439,19 @@
           "purpose": "Marks a room as needing cleaning."
         },
         {
-          "name": "Report Out of Order",
-          "role": "button",
-          "purpose": "Reports a room out of order."
-        },
-        {
-          "name": "Batch Generate",
-          "role": "button",
-          "purpose": "Creates many room units at once."
-        },
-        {
           "name": "Search room number, category, floor...",
           "role": "searchbox",
           "purpose": "Finds a room."
+        },
+        {
+          "name": "All Statuses",
+          "role": "combobox",
+          "purpose": "Filters by cleaning status."
+        },
+        {
+          "name": "All Categories",
+          "role": "combobox",
+          "purpose": "Filters by room category."
         }
       ]
     },
@@ -315,28 +461,40 @@
       "url_pattern": "/invoices",
       "title": "Invoices",
       "headings": [
-        "Invoices"
+        "Invoices",
+        "Payment Ledger",
+        "Templates"
       ],
-      "description": "Invoices, payment status and the invoice template.",
+      "description": "Invoices with payment status. Tabs: Invoices, Payment Ledger, Templates.",
       "elements": [
         {
-          "name": "All Invoices",
+          "name": "Payment Ledger",
           "role": "tab",
+          "purpose": "Shows payments."
+        },
+        {
+          "name": "Templates",
+          "role": "tab",
+          "purpose": "Shows invoice templates."
+        },
+        {
+          "name": "All Invoices",
+          "role": "button",
           "purpose": "Shows all invoices."
         },
         {
           "name": "Fully Paid",
-          "role": "tab",
+          "role": "button",
           "purpose": "Shows paid invoices."
         },
         {
           "name": "Balance Due",
-          "role": "tab",
-          "purpose": "Shows invoices with money still due."
+          "role": "button",
+          "purpose": "Shows invoices with money due."
         },
         {
           "name": "Agency TAC",
-          "role": "tab",
+          "role": "button",
           "purpose": "Shows travel partner commissions."
         },
         {
@@ -345,9 +503,14 @@
           "purpose": "Exports the invoices."
         },
         {
-          "name": "Print Preview",
+          "name": "Pay",
           "role": "button",
-          "purpose": "Previews the invoice before printing."
+          "purpose": "Records a payment for an invoice."
+        },
+        {
+          "name": "Search invoice #, guest, or agency...",
+          "role": "searchbox",
+          "purpose": "Finds an invoice."
         }
       ]
     },
@@ -357,9 +520,13 @@
       "url_pattern": "/finance",
       "title": "Cash book",
       "headings": [
-        "Cash book"
+        "Cash book",
+        "How guests paid",
+        "Where money went",
+        "Extra charges billed",
+        "Every entry"
       ],
-      "description": "Money in, money out and what is left over for a period.",
+      "description": "Money in, money out and what is left over for a chosen period.",
       "elements": [
         {
           "name": "Add expense",
@@ -375,6 +542,31 @@
           "name": "Export",
           "role": "button",
           "purpose": "Exports the cash book."
+        },
+        {
+          "name": "Today",
+          "role": "button",
+          "purpose": "Shows today."
+        },
+        {
+          "name": "This week",
+          "role": "button",
+          "purpose": "Shows this week."
+        },
+        {
+          "name": "This month",
+          "role": "button",
+          "purpose": "Shows this month."
+        },
+        {
+          "name": "Last month",
+          "role": "button",
+          "purpose": "Shows last month."
+        },
+        {
+          "name": "Pick dates",
+          "role": "button",
+          "purpose": "Chooses a custom date range."
         }
       ]
     },
@@ -386,7 +578,7 @@
       "headings": [
         "Agencies & TAC"
       ],
-      "description": "Travel agency and OTA partners with their commission (TAC).",
+      "description": "Travel agency and OTA partners with TAC rate, TAC generated, paid and pending.",
       "elements": [
         {
           "name": "Add Agency Partner",
@@ -394,14 +586,34 @@
           "purpose": "Adds a travel agency or OTA partner."
         },
         {
-          "name": "Record Payout",
-          "role": "button",
-          "purpose": "Records a commission payout to an agency."
+          "name": "All Agencies",
+          "role": "tab",
+          "purpose": "Shows all agencies."
         },
         {
-          "name": "Edit Agency",
+          "name": "Pending Payouts",
+          "role": "tab",
+          "purpose": "Shows commissions waiting to be paid."
+        },
+        {
+          "name": "Settled History",
+          "role": "tab",
+          "purpose": "Shows paid commissions."
+        },
+        {
+          "name": "View",
           "role": "button",
-          "purpose": "Edits an agency."
+          "purpose": "Opens an agency with its settlements. Inside, Settle Outstanding TAC records a payout."
+        },
+        {
+          "name": "Filters",
+          "role": "button",
+          "purpose": "Opens filters."
+        },
+        {
+          "name": "Export",
+          "role": "button",
+          "purpose": "Exports the agencies."
         },
         {
           "name": "Search agency, contact, or phone...",
@@ -416,10 +628,43 @@
       "url_pattern": "/reports",
       "title": "Reports & Analytics",
       "headings": [
-        "Reports & Analytics"
+        "Reports & Analytics",
+        "Category performance breakdown",
+        "Channel share distribution",
+        "Revenue & occupancy trend"
       ],
-      "description": "Reports for the property.",
+      "description": "Reports for the property with a period selector.",
       "elements": [
+        {
+          "name": "Today",
+          "role": "button",
+          "purpose": "Shows today."
+        },
+        {
+          "name": "Week",
+          "role": "button",
+          "purpose": "Shows this week."
+        },
+        {
+          "name": "Month",
+          "role": "button",
+          "purpose": "Shows this month."
+        },
+        {
+          "name": "Quarter",
+          "role": "button",
+          "purpose": "Shows this quarter."
+        },
+        {
+          "name": "Year",
+          "role": "button",
+          "purpose": "Shows this year."
+        },
+        {
+          "name": "Custom",
+          "role": "button",
+          "purpose": "Chooses a custom range."
+        },
         {
           "name": "Export Excel",
           "role": "button",
@@ -438,43 +683,47 @@
       "url_pattern": "/settings",
       "title": "Settings",
       "headings": [
-        "Settings"
+        "Settings",
+        "People and access",
+        "Property setup",
+        "My account",
+        "Appearance and language"
       ],
-      "description": "Property, team and your own account settings.",
+      "description": "Property, team and account settings. Tabs: Overview, Property, Accounts, Roles and permissions, Activity log, Channels, Appearance, My profile.",
       "elements": [
         {
           "name": "Accounts",
-          "role": "link",
+          "role": "tab",
           "purpose": "Add staff and choose their role."
         },
         {
           "name": "Roles and permissions",
-          "role": "link",
+          "role": "tab",
           "purpose": "Decide who can do what."
         },
         {
           "name": "Activity log",
-          "role": "link",
+          "role": "tab",
           "purpose": "See what changed and who changed it."
         },
         {
-          "name": "Property setup",
-          "role": "link",
-          "purpose": "Set up the property."
+          "name": "Property",
+          "role": "tab",
+          "purpose": "Property setup."
         },
         {
           "name": "Channels",
-          "role": "link",
+          "role": "tab",
           "purpose": "Booking.com, Expedia and other booking sites."
         },
         {
           "name": "My profile",
-          "role": "link",
+          "role": "tab",
           "purpose": "Change your password or email."
         },
         {
-          "name": "Appearance and language",
-          "role": "link",
+          "name": "Appearance",
+          "role": "tab",
           "purpose": "Light or dark, English or Malayalam."
         }
       ]
