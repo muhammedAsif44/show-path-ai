@@ -15,6 +15,9 @@ def build_cartesia(settings: Settings) -> tts.TTS[Any]:
 
 
 def build_elevenlabs(settings: Settings) -> tts.TTS[Any]:
+    options: dict[str, Any] = {}
     if settings.tts_voice:
-        return elevenlabs.TTS(voice_id=settings.tts_voice)
-    return elevenlabs.TTS()
+        options["voice_id"] = settings.tts_voice
+    if settings.tts_model:
+        options["model"] = settings.tts_model
+    return elevenlabs.TTS(**options)

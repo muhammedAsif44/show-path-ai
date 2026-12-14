@@ -79,3 +79,13 @@ def test_accepts_a_chat_from_the_customer() -> None:
 )
 def test_ignores_everything_else(data: bytes, topic: str | None, from_customer: bool) -> None:
     assert accept_from_browser(data, topic, from_customer) is None
+
+
+def test_markdown_is_removed_from_captions() -> None:
+    from showpath_agent.messaging import strip_markdown
+
+    assert strip_markdown("Click **Cancel Booking** now.") == "Click Cancel Booking now."
+    assert strip_markdown("Open `Money`, then *Cash book*.") == "Open Money, then Cash book."
+    assert strip_markdown("## Steps\n- First\n- Second") == "Steps\nFirst\nSecond"
+    assert strip_markdown("See [the guide](https://x.y/z).") == "See the guide."
+    assert strip_markdown("Plain sentence.") == "Plain sentence."

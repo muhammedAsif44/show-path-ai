@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     tts_provider: Literal["cartesia", "elevenlabs"] = "cartesia"
     # Empty = the provider's default voice.
     tts_voice: str = ""
+    # ElevenLabs model id. Empty = the plugin default. Malayalam needs a v3 or v4 model.
+    tts_model: str = ""
 
     # Eyes (screen understanding). Keys: GEMINI_API_KEY (read by the Google SDK) and
     # SHOWPATH_AGENT_INTERNAL_TOKEN (the same token as SHOWPATH_API_INTERNAL_TOKEN in services/api).

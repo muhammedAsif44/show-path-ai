@@ -48,6 +48,7 @@ from showpath_agent.messaging import (
     build_caption,
     build_status,
     status_for,
+    strip_markdown,
 )
 from showpath_agent.prompts import build_instructions
 from showpath_agent.providers.factory import build_providers
@@ -94,7 +95,7 @@ class Maya(Agent):
             spoken += str(chunk)
             now = time.monotonic()
             if spoken.strip() and now - last_sent >= CAPTION_INTERVAL:
-                self._on_live_caption(spoken.strip())
+                self._on_live_caption(strip_markdown(spoken))
                 last_sent = now
             yield chunk
 
@@ -260,7 +261,7 @@ async def meeting(ctx: JobContext) -> None:
         elif item.role == "assistant":
             state.add_turn("maya", text)
             if text.strip():
-                send(build_caption(text.strip(), state.language, final=True))
+                send(build_caption(strip_markdown(text), state.language, final=True))
             record = tracker.on_assistant_metrics(dict(item.metrics or {}))
             log.info(summary(tracker.turns, record), extra=fields)
 

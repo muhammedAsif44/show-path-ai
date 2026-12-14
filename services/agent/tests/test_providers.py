@@ -91,3 +91,14 @@ def test_groq_builders_create_the_plugin_objects(monkeypatch: pytest.MonkeyPatch
     settings = Settings(groq_llm_model="example-model")
     assert isinstance(llm.build_groq(settings), groq.LLM)
     assert isinstance(stt.build_groq(settings), groq.STT)
+
+
+def test_elevenlabs_model_and_voice_come_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    from livekit.plugins import elevenlabs
+
+    from showpath_agent.providers import tts
+
+    monkeypatch.setenv("ELEVEN_API_KEY", "test-key-not-real")
+    built = tts.build_elevenlabs(Settings(tts_voice="voice123", tts_model="eleven_v4_turbo"))
+    assert isinstance(built, elevenlabs.TTS)
+    assert built.model == "eleven_v4_turbo"

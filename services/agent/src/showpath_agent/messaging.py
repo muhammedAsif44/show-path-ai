@@ -5,6 +5,7 @@ Pure functions only (no LiveKit inside), so they are easy to test.
   - check messages that arrive from the browser
 """
 
+import re
 import time
 import uuid
 from typing import Literal
@@ -36,6 +37,19 @@ _STATE_TO_STATUS: dict[str, BrowserStatus] = {
     "thinking": "thinking",
     "speaking": "speaking",
 }
+
+
+_MD_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+_MD_MARKS = re.compile(r"(\*{1,3}|_{2,3}|`+)")
+_MD_LINE_START = re.compile(r"^\s*(?:#{1,6}\s+|[-*+]\s+|\d+\.\s+)", re.MULTILINE)
+
+
+def strip_markdown(text: str) -> str:
+    """Plain text for captions. The AI sometimes writes **bold** even though the prompt says not to.
+    (LiveKit already removes markdown before the voice; this is for the words shown on screen.)"""
+    text = _MD_LINK.sub(r"\1", text)
+    text = _MD_LINE_START.sub("", text)
+    return _MD_MARKS.sub("", text).strip()
 
 
 def _envelope() -> dict[str, object]:

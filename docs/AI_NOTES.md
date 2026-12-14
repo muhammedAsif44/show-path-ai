@@ -315,9 +315,12 @@ on three: `openai/gpt-oss-120b` and `openai/gpt-oss-20b` called the tool correct
 were run end to end: "How do I cancel a booking?" and "Why can reception staff not delete a booking?" and "How do I record an expense?"
 were answered correctly from search results (1 to 4.5 s each); "price of the premium plan" correctly gave "I'm not sure about that - I can
 connect you with our team"; "Which page am I on?" with no screen shared asked the customer to press Share screen.
-Known issues: the model writes **bold** markdown even though the prompt says no markdown (a voice would read the asterisks: strip them
-before speech, still to do); the first answer took 4.5 s (voice wants about 2 s); not yet tried with real voice (speech to text and
-text to speech) or in a live meeting. Groq's data page does not say whether free-tier data is used for training; use demo data only.
+Known issues: the model writes **bold** markdown even though the prompt says no markdown. LiveKit already removes markdown before speech
+(its default text transforms), and our captions now strip it too (`strip_markdown`, tested); the first answer took 4.5 s (voice wants about 2 s); **Voice parts tested on their own (2026-12-14).** Mouth: ElevenLabs `eleven_v4_turbo`, voice Matilda (`XrExE9yKIg1WjnnlVkGX`), through Maya's own
+builder: first audio after 0.45 s, a 7-second sentence in 0.99 s. Ears: Groq `whisper-large-v3-turbo` heard that audio back word for word in
+0.44 s. ElevenLabs models checked on the live API: Hindi is supported by every model listed; Malayalam only by `eleven_v3`, `eleven_v4` and
+`eleven_v4_turbo` (that is why v4 turbo was chosen). Free plan: about 10,000 credits a month; check ElevenLabs terms before using it
+commercially. Still NOT tried: all of it together in a live meeting (LiveKit room, interruptions, turn detection), or a real microphone. Groq's data page does not say whether free-tier data is used for training; use demo data only.
 
 | Job | Paid default | Free option (checked Dec 2026, from mostly third-party sources, verify on the provider site) |
 |---|---|---|
