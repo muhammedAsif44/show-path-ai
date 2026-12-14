@@ -309,8 +309,15 @@ default for real customers (docs/DECISIONS.md); the free set is a development/te
 The brain model has no default on purpose: pick one that supports **tool calling** (Maya needs her four tools) from
 console.groq.com/docs/models. The ears default to the LiveKit Groq plugin's own default (`whisper-large-v3-turbo`).
 Missing key or model gives a clear error message (`ProviderConfigError`), not a crash with a long trace.
-Not verified: whether your chosen free model follows the "answer only from tool results" rule as well as Claude does.
-Run the evals before trusting it.
+**Real test (2026-12-14, free Groq key).** The key lists 11 models (`GET https://api.groq.com/openai/v1/models`). Tool calling was tried
+on three: `openai/gpt-oss-120b` and `openai/gpt-oss-20b` called the tool correctly (about 1.4 s and 0.7 s); `qwen/qwen3.8-27b` failed
+(it invented a tool name). Chosen: **`openai/gpt-oss-120b`**. Then Maya's real prompt + the four real tools + the real Orvyn PMS knowledge
+were run end to end: "How do I cancel a booking?" and "Why can reception staff not delete a booking?" and "How do I record an expense?"
+were answered correctly from search results (1 to 4.5 s each); "price of the premium plan" correctly gave "I'm not sure about that - I can
+connect you with our team"; "Which page am I on?" with no screen shared asked the customer to press Share screen.
+Known issues: the model writes **bold** markdown even though the prompt says no markdown (a voice would read the asterisks: strip them
+before speech, still to do); the first answer took 4.5 s (voice wants about 2 s); not yet tried with real voice (speech to text and
+text to speech) or in a live meeting. Groq's data page does not say whether free-tier data is used for training; use demo data only.
 
 | Job | Paid default | Free option (checked Dec 2026, from mostly third-party sources, verify on the provider site) |
 |---|---|---|
