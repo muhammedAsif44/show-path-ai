@@ -66,8 +66,9 @@ class Settings(BaseSettings):
     eyes_max_width: int = 1024
     # Below this confidence the page counts as "unknown".
     eyes_min_confidence: float = 0.5
-    # How many page cards are offered to the vision model as answer choices.
-    eyes_candidates: int = 8
+    # How many page cards are offered to the vision model as answer choices (the API allows 30).
+    # If a product has more pages than this, the extra pages can never be recognised.
+    eyes_candidates: int = 30
     # If checking the screen takes longer than this, Maya first says a short filler.
     filler_after_s: float = 1.0
 

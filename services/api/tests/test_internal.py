@@ -117,3 +117,18 @@ async def test_list_pages_returns_the_products_page_cards(
     assert len(one["pages"]) == 1
     missing = await client.get(f"/internal/pages/{uuid.uuid4()}", headers=AUTH)
     assert missing.status_code == 404
+
+
+async def test_workflow_lookup_forgives_wording(
+    client: AsyncClient, session: AsyncSession, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    product = await make_product(session)
+    await add_pages_and_workflow(sessions, product)
+    base = f"/internal/workflows/{product.id}/"
+    ok = await client.get(base + "create invoice", headers=AUTH)
+    assert ok.status_code == 200
+    key = ok.json()["id"]
+    for spelling in (key, key.upper(), key.replace("-", " "), key.replace("-", "_")):
+        r = await client.get(base + spelling, headers=AUTH)
+        assert r.status_code == 200 and r.json()["id"] == key
+    assert (await client.get(base + "teleport the guest", headers=AUTH)).status_code == 404

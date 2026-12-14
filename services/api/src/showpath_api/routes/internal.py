@@ -9,12 +9,12 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from showpath_protocol import Workflow as WorkflowSchema
-from sqlalchemy import func, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from showpath_api.db.session import get_session, set_company
 from showpath_api.knowledge.embeddings import EmbeddingProvider, get_embedding_provider
-from showpath_api.knowledge.pages import best_page
+from showpath_api.knowledge.pages import best_page, find_workflow
 from showpath_api.knowledge.search import search
 from showpath_api.models import PageCard, Product, Workflow, WorkflowStep
 from showpath_api.schemas.internal import (
@@ -69,12 +69,10 @@ async def knowledge_search(
 async def get_workflow(product_id: uuid.UUID, name: str, session: Session) -> dict[str, Any]:
     """One task with its ordered steps, in the protocol's Workflow format. Found by key or name."""
     product = await _scope(session, product_id)
-    workflow = await session.scalar(
-        select(Workflow).where(
-            Workflow.product_id == product.id,
-            or_(Workflow.key == name, func.lower(Workflow.name) == name.strip().lower()),
-        )
+    workflows = list(
+        (await session.scalars(select(Workflow).where(Workflow.product_id == product.id))).all()
     )
+    workflow = find_workflow(workflows, name)
     if workflow is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Workflow not found")
     rows = (

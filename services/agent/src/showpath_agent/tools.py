@@ -40,7 +40,10 @@ def format_results(results: list[dict[str, Any]]) -> str:
 
 def format_workflow(workflow: dict[str, Any] | None) -> str:
     if workflow is None:
-        return "No task with that name exists. Say you are not sure and offer to connect the team."
+        return (
+            "No task with that exact name exists. Before saying you are not sure, call "
+            "search_knowledge with the customer's question."
+        )
     lines = [f"Task: {workflow['name']}. {workflow.get('description', '')}".strip()]
     for number, step in enumerate(workflow["steps"], start=1):
         optional = " (optional)" if step.get("optional") else ""

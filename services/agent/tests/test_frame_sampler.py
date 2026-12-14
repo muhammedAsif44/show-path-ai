@@ -56,3 +56,11 @@ def test_picture_type_is_not_changed() -> None:
     image: Image.Image = solid(10)
     FrameSampler(6.0).push(image)
     assert image.size == (320, 200)
+
+
+def test_a_new_picture_size_counts_as_a_change() -> None:
+    sampler = FrameSampler(6.0)
+    sampler.push(solid(120, (160, 100)))
+    assert sampler.push(solid(120, (160, 100))) is False
+    assert sampler.push(solid(120, (320, 200))) is True  # same look, sharper size
+    assert sampler.push(solid(120, (320, 200))) is False

@@ -429,3 +429,26 @@ The internal spec was NOT uploaded as-is (it is an engineering document). A plai
 screens: a local demo copy of Orvyn PMS was run on its own database and 31 screenshots were taken (`evals/screens/`, with
 `labels.json`). Still from the code only (not seen on screen): the cancel dialog wording and the delete-request button.
 The seed loader now also removes tasks and pages you delete from the files.
+
+## 19. First live meeting test (2026-12-14)
+Status: BUILT and tested live (free route). How it was tested, without a person: a Playwright browser joined a real LiveKit Cloud
+meeting through the normal invite link. Its microphone was a WAV file (two questions spoken by an ElevenLabs voice, with silences),
+and its "shared screen" was a canvas showing Orvyn PMS screenshots (so no real desktop was captured). The real agent
+(Groq Whisper ears, Groq `openai/gpt-oss-120b` brain, ElevenLabs `eleven_v4_turbo` mouth, Gemini `gemini-3.5-flash-lite` eyes)
+joined, greeted the customer, and answered.
+
+**Bugs the live test found (unit tests had missed them), all fixed:**
+1. Only 8 page cards (alphabetical) were offered to the vision model, so the Rooms page could not be recognised; Maya said
+   "Dashboard". Now up to 30 (`SHOWPATH_AGENT_EYES_CANDIDATES`); a product with more than 30 pages needs smarter narrowing later.
+2. The brain asked for the task "cancel booking"; the API only matched the exact name "Cancel a booking", returned 404, and Maya said
+   she was not sure. Lookup now ignores case and punctuation and matches by words (`find_workflow`, tested), and a miss tells the
+   brain to try `search_knowledge` before giving up.
+3. Gemini sometimes fails for a moment (seen as VisionError). The failed check was never retried, so Maya stayed "not sure which page".
+   Now retried up to 3 times, about 3 s apart; the error text is logged (it holds no key).
+Also: when the screen-share video changes size (it often starts small and sharpens), that counts as a change and is checked again.
+
+**Final live run:** "Which page am I on?" gave "You're on the Rooms & Units page"; after the shared screen switched, "You're on the
+Reservations page"; "How do I cancel a booking?" gave the correct steps from the notes. Two vision calls in total (only on change).
+Voice turn timing: end of speech to Maya's first audio about 1.9 to 2.8 s; first audio 0.2 s after the first word.
+Not tested yet: interrupting Maya mid-sentence, a real human microphone and accent, noisy rooms, Malayalam or Hindi, long meetings,
+the Claude/Deepgram route, or more than one customer at a time.

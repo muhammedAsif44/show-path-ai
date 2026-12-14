@@ -23,6 +23,9 @@ log = logging.getLogger("showpath_agent.eyes")
 
 # A page.snapshot from the Helper that arrives this soon after a change replaces the vision check.
 SNAPSHOT_FRESH_S = 3.0
+# A failed check (network, Google busy) is tried again this many times, a few seconds apart.
+MAX_RETRIES = 3
+RETRY_AFTER_S = 3.0
 
 
 class ScreenWatcher:
@@ -54,6 +57,7 @@ class ScreenWatcher:
         self._snapshot_at = -1e9
         self._dirty = False
         self._announce = False
+        self._retries = 0
         self._sharing = False
         self.current: PageResult = UNKNOWN
         self.vision_calls = 0
@@ -71,6 +75,7 @@ class ScreenWatcher:
         self._last_frame_at = self._clock()
         if self._sampler.push(image):
             self._dirty = True
+            self._retries = 0
             self._last_change_at = self._clock()
 
     def on_snapshot(self, result: PageResult) -> None:
@@ -129,8 +134,24 @@ class ScreenWatcher:
             previous = self.current.page_id
             self.current = await self._detector.from_image(image, previous)
         except Exception as error:  # a failed check must never crash the meeting
-            log.warning("screen check failed: %s", type(error).__name__, extra=self._fields)
+            log.warning(
+                "screen check failed: %s",
+                str(error)[:200] or type(error).__name__,
+                extra=self._fields,
+            )
             self.current = UNKNOWN
+            if self._retries < MAX_RETRIES:  # try the same picture again shortly
+                self._retries += 1
+                self._dirty = True
+                self._last_change_at = self._clock() + RETRY_AFTER_S - self._settle
+        else:
+            log.info(
+                "vision result: page=%s confidence=%.2f source=%s",
+                self.current.page_id,
+                self.current.confidence,
+                self.current.source,
+                extra=self._fields,
+            )
         finally:
             filler.cancel()
             with contextlib.suppress(asyncio.CancelledError):

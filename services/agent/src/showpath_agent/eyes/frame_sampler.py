@@ -22,6 +22,7 @@ class FrameSampler:
     def __init__(self, threshold: float) -> None:
         self._threshold = threshold
         self._reference: np.ndarray | None = None
+        self._size: tuple[int, int] | None = None
         self._latest: Image.Image | None = None
 
     @property
@@ -33,7 +34,11 @@ class FrameSampler:
         """Remember this picture as the newest. True if the screen changed since the last change."""
         self._latest = image
         thumb = thumbnail(image)
-        if self._reference is None:
+        # A new picture size means the sender switched quality (screen-share video often starts
+        # small and sharpens a moment later): treat it as a change so the sharp picture is checked.
+        resized = self._size is not None and image.size != self._size
+        self._size = image.size
+        if self._reference is None or resized:
             self._reference = thumb
             return True
         difference = float(np.abs(thumb - self._reference).mean())
@@ -45,4 +50,5 @@ class FrameSampler:
     def clear(self) -> None:
         """Forget everything (when sharing stops)."""
         self._reference = None
+        self._size = None
         self._latest = None

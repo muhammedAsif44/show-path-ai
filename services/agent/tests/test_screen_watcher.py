@@ -29,7 +29,7 @@ def make(vision: FakeVision | None = None, clock: Clock | None = None):  # type:
     clock = clock or Clock()
     events: list[str] = []
     watcher = ScreenWatcher(
-        PageDetector(fake_api(), vision, PrivacyBlur(FakeOcr()), 100, 8, 0.5),
+        PageDetector(fake_api(), vision, PrivacyBlur(FakeOcr()), 100, 30, 0.5),
         FrameSampler(6.0),
         min_interval_s=1.0,
         settle_s=0.0,
@@ -113,3 +113,40 @@ async def test_a_failing_vision_call_does_not_crash() -> None:
 
 def test_pictures_are_images_not_files() -> None:
     assert isinstance(solid(1), Image.Image)
+
+
+async def test_a_failed_check_is_tried_again_and_then_succeeds() -> None:
+    class Flaky(FakeVision):
+        tries = 0
+
+        async def detect_page(self, png: bytes, choices: list[PageChoice]) -> str:
+            self.tries += 1
+            if self.tries == 1:
+                raise RuntimeError("google busy")
+            return await super().detect_page(png, choices)
+
+    watcher, vision, clock, _ = make(Flaky("invoices-list"))
+    assert isinstance(vision, Flaky)
+    watcher.on_frame(solid(200))
+    await watcher.refresh()
+    assert watcher.current.page_id is None  # first try failed
+    clock.now += 10  # a few seconds pass
+    await watcher.refresh()
+    assert vision.tries == 2 and watcher.current.page_id == "invoices-list"
+
+
+async def test_retries_stop_after_the_limit() -> None:
+    class Dead(FakeVision):
+        tries = 0
+
+        async def detect_page(self, png: bytes, choices: list[PageChoice]) -> str:
+            self.tries += 1
+            raise RuntimeError("down")
+
+    watcher, vision, clock, _ = make(Dead())
+    assert isinstance(vision, Dead)
+    watcher.on_frame(solid(200))
+    for _ in range(10):
+        clock.now += 10
+        await watcher.refresh()
+    assert vision.tries == 4  # the first try plus 3 retries, then it stops

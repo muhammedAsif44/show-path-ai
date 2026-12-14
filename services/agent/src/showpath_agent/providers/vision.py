@@ -88,7 +88,8 @@ class GeminiVision:
                 timeout=VISION_TIMEOUT_S,
             )
         except Exception as error:
-            raise VisionError(type(error).__name__) from None
+            # The Google error text (for example 503 busy or 429 limit) helps; it holds no key.
+            raise VisionError(f"{type(error).__name__}: {str(error)[:160]}") from None
         return response.text or ""
 
 

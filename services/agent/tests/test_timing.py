@@ -41,7 +41,7 @@ def test_summary_line_and_missing_numbers() -> None:
         ),
     )
     assert line == (
-        "turn 3 | end of turn 0.42s | Claude first word 0.71s | first audio -"
+        "turn 3 | end of turn 0.42s | LLM first word 0.71s | first audio -"
         " | total 1.50s | tokens 812+24"
     )
 

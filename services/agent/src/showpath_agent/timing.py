@@ -54,7 +54,7 @@ class TimingTracker:
 
 def summary(turn: int, record: TurnTiming) -> str:
     """One short console line, for example
-    "turn 3 | end of turn 0.42s | Claude first word 0.71s | first audio 0.28s | total 1.52s
+    "turn 3 | end of turn 0.42s | LLM first word 0.71s | first audio 0.28s | total 1.52s
     | tokens 812+24" (on one line).
     """
 
@@ -63,7 +63,7 @@ def summary(turn: int, record: TurnTiming) -> str:
 
     return (
         f"turn {turn} | end of turn {sec(record.end_of_turn)}"
-        f" | Claude first word {sec(record.llm_first)}"
+        f" | LLM first word {sec(record.llm_first)}"
         f" | first audio {sec(record.tts_first)} | total {sec(record.total)}"
         f" | tokens {record.prompt_tokens}+{record.completion_tokens}"
     )

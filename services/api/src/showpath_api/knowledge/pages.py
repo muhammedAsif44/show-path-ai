@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from showpath_api.models import PageCard
+from showpath_api.models import PageCard, Workflow
 
 MIN_SCORE = 0.3
 
@@ -65,3 +65,26 @@ def best_page(
         if best is None or score > best.score:
             best = PageMatch(page, round(score, 3))
     return best if best is not None and best.score >= MIN_SCORE else None
+
+
+def _words(text: str) -> list[str]:
+    """'Cancel-a_booking' -> ['cancel', 'a', 'booking'] (lowercase words, no punctuation)."""
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def find_workflow(workflows: list[Workflow], query: str) -> Workflow | None:
+    """The task the AI means, even if it says "cancel booking" for "Cancel a booking".
+
+    Order: exact key or name (ignoring case and punctuation), then every query word found in the
+    name or key (the shortest such name wins), else None.
+    """
+    wanted = _words(query)
+    if not wanted:
+        return None
+    for w in workflows:
+        if wanted in (_words(w.key), _words(w.name)):
+            return w
+    stop = {"a", "an", "the", "to", "how", "do", "i", "my"}
+    needed = [x for x in wanted if x not in stop] or wanted
+    hits = [w for w in workflows if all(x in _words(w.name) + _words(w.key) for x in needed)]
+    return min(hits, key=lambda w: len(w.name)) if hits else None

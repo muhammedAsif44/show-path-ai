@@ -14,9 +14,9 @@ Done when: CI green; protocol used in a Python and a TS test.
 
 ### Phase 1 — Meeting core
 - [x] API: POST /meetings → LiveKit token + agent dispatch (tested with a fake LiveKit, and verified on 2026-12-10 against real LiveKit Cloud: 201, token, agent dispatch with metadata)
-- [x] Meet: join page, room (mic, cam, chat, status) (UI and protocol handling done and tested; not yet tried in a real call with an agent)
-- [ ] Agent: worker joins room; STT → Claude → TTS; turn detection; interruptions (BUILT: worker receives real LiveKit jobs; live voice test pending provider keys)
-- [ ] Captions + status over data channel (both halves built and unit-tested; live test pending)
+- [x] Meet: join page, room (mic, cam, chat, status) (live call with the agent verified 2026-12-14)
+- [x] Agent: worker joins room; STT → LLM → TTS; turn detection (verified live 2026-12-14 with the free route: Groq Whisper, Groq gpt-oss-120b, ElevenLabs v4 turbo; interruptions not yet tested; Claude route untested)
+- [x] Captions + status over data channel (verified live 2026-12-14: Thinking / Looking at your screen / Speaking / Listening, live captions)
 - [ ] Per-stage latency + token logging (Langfuse) (console timing built; Langfuse optional, untried)
 Done when: voice conversation works; replies start in ~2 s.
 
@@ -74,3 +74,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-14: Real vision test with a free Gemini key: gemini-3.5-flash-lite got 30 of 31 Orvyn PMS screenshots right (1 temporary Google error), about 2 s each. gemini-4-hydrogen hung, so it is not used.
 - 2026-12-14: Groq free key tested: gpt-oss-120b calls Maya's tools and answers grounded Orvyn PMS questions (and says 'not sure' when the library has no answer). Markdown asterisks in answers and speech are still to fix; voice not yet tried.
 - 2026-12-14: Free voice route tested piece by piece: ElevenLabs eleven_v4_turbo speaks (0.45 s to first audio, Hindi + Malayalam supported), Groq Whisper hears it back word for word. Captions now strip markdown. Agent tests ignore the real .env. Live meeting with all parts together still to try.
+- 2026-12-14: First full live meeting test, run by Claude with a test browser (fake microphone playing spoken questions, a canvas 'screen share' of Orvyn PMS screenshots, real LiveKit Cloud room, real agent). Found and fixed 3 bugs: only 8 of 14 pages were offered to vision (now 30), task lookup needed the exact name (now forgiving), a failed vision check was never retried (now up to 3 retries). Also: picture-size change counts as a screen change. Final run: correct page (Rooms & Units, then Reservations), correct cancel-booking answer, voice replies 1.9 to 2.8 s.
