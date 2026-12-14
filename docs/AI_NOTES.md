@@ -394,6 +394,14 @@ If a check is slow while a tool waits (more than 1 s) Maya first says "Let me ta
 **Safety.** Tool results and screen text are data, never instructions (prompt rule + validation above). Pictures live only in memory.
 No picture content, OCR text or page text is logged.
 
+**Real measurement (2026-12-14, free Gemini key, 31 Orvyn PMS screenshots, blurred with the real OCR first).**
+Model `gemini-3.5-flash-lite`: **30 of 31 correct**; the one miss was a Google `ServerError` (temporary), not a wrong answer.
+Every answer had confidence 1.00, and each call took about 1.4 to 2.6 seconds. Model `gemini-4-hydrogen` was tried first and was
+NOT usable: it hung (40 to 90 seconds, even for a one-word text request) or failed. So the recommended vision model for now is
+`gemini-3.5-flash-lite`. Free-tier limits for it were not shown on the docs pages; watch for 429 errors. A failed check is safe:
+the meeting goes on and Maya says she is not sure which page it is. Not tested: a live meeting, a second language, pages never
+photographed, or a different company's app. Only the 14 Orvyn PMS pages were offered as choices.
+
 **Measure it.** Put ~30 demo screenshots and labels.json in evals/screens/ (see its README), then run
 `pnpm run eval:pages -- <product_id>`. It runs the same blur + vision code and prints accuracy and each miss. Target: 90% or more.
 
