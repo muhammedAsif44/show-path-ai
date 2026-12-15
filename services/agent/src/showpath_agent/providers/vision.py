@@ -13,6 +13,11 @@ from typing import Any, Protocol
 from showpath_agent.config import Settings
 
 VISION_TIMEOUT_S = 20.0
+# Google answers 503 "high demand" or 429 now and then on the free tier. Those pass quickly, so
+# the same call is tried again a couple of times before giving up.
+BUSY_CODES = {429, 500, 503, 504}
+BUSY_RETRIES = 2
+BUSY_DELAY_S = 1.5
 
 
 @dataclass(frozen=True)
@@ -76,21 +81,23 @@ class GeminiVision:
             types.Part.from_bytes(data=png, mime_type="image/png"),
             build_prompt(choices),
         ]
-        try:
-            response = await asyncio.wait_for(
-                self._client.aio.models.generate_content(
-                    model=self._model,
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json", temperature=0
+        config = types.GenerateContentConfig(response_mime_type="application/json", temperature=0)
+        for attempt in range(BUSY_RETRIES + 1):
+            try:
+                response = await asyncio.wait_for(
+                    self._client.aio.models.generate_content(
+                        model=self._model, contents=contents, config=config
                     ),
-                ),
-                timeout=VISION_TIMEOUT_S,
-            )
-        except Exception as error:
-            # The Google error text (for example 503 busy or 429 limit) helps; it holds no key.
-            raise VisionError(f"{type(error).__name__}: {str(error)[:160]}") from None
-        return response.text or ""
+                    timeout=VISION_TIMEOUT_S,
+                )
+            except Exception as error:
+                if getattr(error, "code", None) in BUSY_CODES and attempt < BUSY_RETRIES:
+                    await asyncio.sleep(BUSY_DELAY_S)
+                    continue
+                # The Google error text (for example 503 busy or 429 limit) helps; no key in it.
+                raise VisionError(f"{type(error).__name__}: {str(error)[:160]}") from None
+            return response.text or ""
+        raise VisionError("unreachable")  # pragma: no cover
 
 
 class FakeVision:

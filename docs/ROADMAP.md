@@ -24,10 +24,10 @@ Done when: voice conversation works; replies start in ~2 s.
 - [x] DB schema + migrations + RLS (companies, products, page_cards, workflows, documents, chunks). RLS active on the knowledge tables; companies/products get it with login (see DECISIONS). Migration must run `CREATE EXTENSION IF NOT EXISTS vector` (see docs/AI_NOTES.md)
 - [x] Document ingestion + hybrid search
 - [x] Seed Orvyn PMS page cards & workflows (14 pages, 12 tasks, taken from the app source; check names against the running app)
-- [x] Screen share + frame-on-change + privacy blur (built + unit-tested; real browser share and real meeting not yet tried)
-- [x] Vision page detection with candidate page cards (Gemini free tier behind an interface; real call untested)
+- [x] Screen share + frame-on-change + privacy blur (verified in a live meeting 2026-12-14/15 with a test browser; a real human screen share not yet tried)
+- [x] Vision page detection with candidate page cards (Gemini free tier behind an interface; 97% on the 31 screenshots)
 - [x] Agent tools: get_current_page, read_screen, search_knowledge, get_workflow
-- [ ] Eval runner: page accuracy & groundedness (page accuracy runner built: pnpm run eval:pages; needs your screenshots; groundedness not built)
+- [ ] Eval runner: page accuracy & groundedness (page accuracy DONE: `pnpm run eval:pages` gave 29 of 30 = 97% on 2026-12-15, 1 picture got a Google quota error; groundedness / no-invented-names check not built)
 Done when: page detection ≥ 90% on eval; no invented menu names.
 
 ### Phase 3 — Helper & arrows
@@ -75,3 +75,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-14: Groq free key tested: gpt-oss-120b calls Maya's tools and answers grounded Orvyn PMS questions (and says 'not sure' when the library has no answer). Markdown asterisks in answers and speech are still to fix; voice not yet tried.
 - 2026-12-14: Free voice route tested piece by piece: ElevenLabs eleven_v4_turbo speaks (0.45 s to first audio, Hindi + Malayalam supported), Groq Whisper hears it back word for word. Captions now strip markdown. Agent tests ignore the real .env. Live meeting with all parts together still to try.
 - 2026-12-14: First full live meeting test, run by Claude with a test browser (fake microphone playing spoken questions, a canvas 'screen share' of Orvyn PMS screenshots, real LiveKit Cloud room, real agent). Found and fixed 3 bugs: only 8 of 14 pages were offered to vision (now 30), task lookup needed the exact name (now forgiving), a failed vision check was never retried (now up to 3 retries). Also: picture-size change counts as a screen change. Final run: correct page (Rooms & Units, then Reservations), correct cancel-booking answer, voice replies 1.9 to 2.8 s.
+- 2026-12-15: Finished P5/P6 gaps. Official eval run (found + fixed a pnpm `--` bug; runner now survives Google busy errors): 29/30 = 97%. Real document upload tested (guide became ready, search found the cancel section). Live test found 3 more issues, fixed: Maya reused an old screen answer (prompt now says check again every time), a screen change in the last second was missed (tool now waits for one fresh frame), the filler only worked if the check started after the question (now works either way). company_id added to agent logs. Offline test for labels.json. API 103, agent 113, meet 100 tests.

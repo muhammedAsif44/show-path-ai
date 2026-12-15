@@ -40,3 +40,29 @@ async def test_accuracy_is_counted(tmp_path: Path) -> None:
     report = await score(folder, detector)
     assert (report.total, report.correct) == (2, 1)
     assert report.misses == [("b.png", "dashboard", "invoices-list")]
+
+
+def test_command_line_arguments(tmp_path: Path) -> None:
+    from showpath_agent.eval_pages import DEFAULT_DIR, parse_args
+
+    pid = "77c61eae-967a-4786-b856-0054e27d0630"
+    assert parse_args(["--", pid]) == (DEFAULT_DIR, pid)  # pnpm passes "--" through
+    assert parse_args([pid, str(tmp_path)]) == (tmp_path, pid)
+    with pytest.raises(LabelsError, match="Usage"):
+        parse_args(["--"])
+    with pytest.raises(LabelsError, match="not a product id"):
+        parse_args(["orvynpms"])
+
+
+async def test_a_picture_without_an_answer_is_not_a_wrong_answer(tmp_path: Path) -> None:
+    from showpath_agent.providers.vision import PageChoice, VisionError
+
+    class Busy(FakeVision):
+        async def detect_page(self, png: bytes, choices: list[PageChoice]) -> str:
+            raise VisionError("503 busy")
+
+    folder = folder_with(tmp_path, {"a.png": "invoices-list"}, ["a.png"])
+    detector = PageDetector(fake_api(), Busy(), PrivacyBlur(FakeOcr()), 100, 30, 0.5)
+    report = await score(folder, detector)
+    assert (report.total, report.correct, len(report.errors)) == (1, 0, 1)
+    assert report.misses == [] and report.accuracy == 0.0

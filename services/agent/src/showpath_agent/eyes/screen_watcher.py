@@ -4,7 +4,8 @@ Rules it enforces:
   - at most one frame per `min_interval_s` is even looked at;
   - a picture is only sent for checking when the screen CHANGED and has stayed still for `settle_s`;
   - one check at a time; the answer is remembered until the screen changes again;
-  - if a check takes longer than `filler_after_s`, `on_slow` fires so Maya can say "Let me look";
+  - if a tool has been waiting for an answer longer than `filler_after_s` (whether the check started
+    just now or a moment ago), `on_slow` fires so Maya can say "Let me take a look";
   - pictures are never written anywhere.
 """
 
@@ -26,6 +27,9 @@ SNAPSHOT_FRESH_S = 3.0
 # A failed check (network, Google busy) is tried again this many times, a few seconds apart.
 MAX_RETRIES = 3
 RETRY_AFTER_S = 3.0
+# When Maya's tool asks "which page?", wait up to this long for one brand-new video frame, so a
+# screen change from the last second is not missed (frames are normally looked at once a second).
+FRESH_FRAME_WAIT_S = 0.6
 
 
 class ScreenWatcher:
@@ -39,7 +43,7 @@ class ScreenWatcher:
         filler_after_s: float,
         on_looking: Callable[[bool], None],
         on_slow: Callable[[], None],
-        meeting_id: str,
+        log_fields: dict[str, str],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._detector = detector
@@ -49,15 +53,16 @@ class ScreenWatcher:
         self._filler_after = filler_after_s
         self._on_looking = on_looking
         self._on_slow = on_slow
-        self._fields = {"meeting_id": meeting_id}
+        self._fields = log_fields
         self._clock = clock
         self._lock = asyncio.Lock()
         self._last_frame_at = -1e9
         self._last_change_at = 0.0
         self._snapshot_at = -1e9
         self._dirty = False
-        self._announce = False
         self._retries = 0
+        self._fresh_wanted = False
+        self._fresh_arrived = asyncio.Event()
         self._sharing = False
         self.current: PageResult = UNKNOWN
         self.vision_calls = 0
@@ -68,11 +73,15 @@ class ScreenWatcher:
 
     def wants_frame(self) -> bool:
         """Cheap check made BEFORE converting a video frame, so skipped frames cost nothing."""
+        if self._fresh_wanted:  # a tool is waiting for a brand-new frame
+            return True
         return self._clock() - self._last_frame_at >= self._min_interval
 
     def on_frame(self, image: Image.Image) -> None:
         self._sharing = True
         self._last_frame_at = self._clock()
+        self._fresh_wanted = False
+        self._fresh_arrived.set()
         if self._sampler.push(image):
             self._dirty = True
             self._retries = 0
@@ -102,12 +111,30 @@ class ScreenWatcher:
         """Make sure the answer matches the current screen. Used by the loop and by tools.
 
         announce=True (a tool is waiting for the answer): say a filler if it takes too long."""
-        if announce:
-            self._announce = True
+        # The timer starts when the tool starts waiting, so it also works when a background
+        # check was already running. If the answer is ready fast, the timer is cancelled.
+        if announce and self._sharing:
+            await self._wait_for_fresh_frame()
+        filler = asyncio.create_task(self._filler_timer()) if announce else None
         try:
             return await self._refresh_locked()
         finally:
-            self._announce = False
+            if filler is not None:
+                filler.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await filler
+
+    async def _wait_for_fresh_frame(self) -> None:
+        """Ask the video reader for the next frame (skipping the once-a-second limit) and wait for
+        it. A still screen may send none; then we go on after the timeout with what we have."""
+        self._fresh_arrived.clear()
+        self._fresh_wanted = True
+        try:
+            await asyncio.wait_for(self._fresh_arrived.wait(), FRESH_FRAME_WAIT_S)
+        except TimeoutError:
+            pass
+        finally:
+            self._fresh_wanted = False
 
     async def _refresh_locked(self) -> PageResult:
         async with self._lock:
@@ -129,7 +156,6 @@ class ScreenWatcher:
         # One log line per vision call, with no content: this is how you see "only on change".
         log.info("vision call #%d (screen changed)", self.vision_calls, extra=self._fields)
         self._on_looking(True)
-        filler = asyncio.create_task(self._filler_timer())
         try:
             previous = self.current.page_id
             self.current = await self._detector.from_image(image, previous)
@@ -153,12 +179,8 @@ class ScreenWatcher:
                 extra=self._fields,
             )
         finally:
-            filler.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await filler
             self._on_looking(False)
 
     async def _filler_timer(self) -> None:
         await asyncio.sleep(self._filler_after)
-        if self._announce:
-            self._on_slow()
+        self._on_slow()

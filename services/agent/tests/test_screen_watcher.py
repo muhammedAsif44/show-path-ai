@@ -1,5 +1,6 @@
 import asyncio
 
+import pytest
 from PIL import Image
 
 from showpath_agent.eyes.frame_sampler import FrameSampler
@@ -20,7 +21,7 @@ class Clock:
 
 class SlowVision(FakeVision):
     async def detect_page(self, png: bytes, choices: list[PageChoice]) -> str:
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.15)
         return await super().detect_page(png, choices)
 
 
@@ -36,7 +37,7 @@ def make(vision: FakeVision | None = None, clock: Clock | None = None):  # type:
         filler_after_s=0.01,
         on_looking=lambda looking: events.append(f"looking={looking}"),
         on_slow=lambda: events.append("filler"),
-        meeting_id="m1",
+        log_fields={"meeting_id": "m1"},
         clock=clock,
     )
     return watcher, vision, clock, events
@@ -150,3 +151,59 @@ async def test_retries_stop_after_the_limit() -> None:
         clock.now += 10
         await watcher.refresh()
     assert vision.tries == 4  # the first try plus 3 retries, then it stops
+
+
+async def test_filler_also_fires_when_the_check_was_already_running(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from showpath_agent.eyes import screen_watcher
+
+    monkeypatch.setattr(screen_watcher, "FRESH_FRAME_WAIT_S", 0.001)
+    watcher, _, _, events = make(SlowVision("dashboard"))
+    watcher.on_frame(solid(200))
+    background = asyncio.create_task(watcher.refresh())  # a check starts by itself
+    await asyncio.sleep(0.02)  # it is running; no tool has asked yet
+    assert "filler" not in events
+    await watcher.refresh(announce=True)  # now a tool waits for the same check
+    await background
+    assert "filler" in events
+
+
+async def test_no_filler_when_the_answer_is_already_known() -> None:
+    watcher, _, _, events = make()
+    watcher.on_frame(solid(200))
+    await watcher.refresh()
+    await watcher.refresh(announce=True)  # nothing changed: instant answer
+    assert "filler" not in events
+
+
+async def test_a_tool_waits_for_a_brand_new_frame_so_a_just_made_change_is_seen() -> None:
+    watcher, vision, clock, _ = make()
+    watcher.on_frame(solid(200))
+    await watcher.refresh()
+    assert vision.calls == 1
+    assert not watcher.wants_frame()  # too soon for a normal frame
+
+    async def screen_changes_now() -> None:
+        await asyncio.sleep(0.05)
+        assert watcher.wants_frame()  # the tool is waiting: the next frame is welcome at once
+        watcher.on_frame(solid(30))
+
+    task = asyncio.create_task(screen_changes_now())
+    await watcher.refresh(announce=True)
+    await task
+    assert vision.calls == 2  # the change was checked before the tool answered
+
+
+async def test_a_still_screen_does_not_hold_the_tool_up_for_long(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from showpath_agent.eyes import screen_watcher
+
+    monkeypatch.setattr(screen_watcher, "FRESH_FRAME_WAIT_S", 0.05)
+    watcher, vision, _, _ = make()
+    watcher.on_frame(solid(200))
+    await watcher.refresh()
+    await watcher.refresh(announce=True)  # no new frame arrives; it still answers
+    assert vision.calls == 1
+    assert not watcher.wants_frame()

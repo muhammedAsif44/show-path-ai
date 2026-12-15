@@ -46,3 +46,16 @@ def test_keeps_only_recent_turns_and_skips_empty_lines() -> None:
         state.add_turn("maya" if i % 2 else "customer", f"line {i}")
     assert len(state.recent_turns) == MAX_RECENT_TURNS
     assert state.recent_turns[-1].text == f"line {MAX_RECENT_TURNS + 4}"
+
+
+def test_company_id_is_optional_and_goes_into_the_log_fields() -> None:
+    import json
+
+    company = "4760cbc2-6ac3-49d9-8381-d727db2d8f93"
+    new = {"meeting_id": MEETING, "product_id": PRODUCT, "company_id": company}
+    state = MeetingState.from_metadata(json.dumps(new))
+    assert state.company_id == company
+    assert state.log_fields() == {"meeting_id": MEETING, "company_id": company}
+    old = MeetingState.from_metadata(json.dumps({"meeting_id": MEETING, "product_id": PRODUCT}))
+    assert old.company_id is None
+    assert old.log_fields() == {"meeting_id": MEETING}

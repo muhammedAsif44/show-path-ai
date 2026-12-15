@@ -114,7 +114,7 @@ async def meeting(ctx: JobContext) -> None:
     except BadMetadataError as error:
         log.error("not joining: %s", error)
         return
-    fields = {"meeting_id": state.meeting_id}
+    fields = state.log_fields()
 
     tracer = setup_langfuse(session_id=ctx.room.name)
     if tracer is not None:
@@ -182,7 +182,7 @@ async def meeting(ctx: JobContext) -> None:
         filler_after_s=settings.filler_after_s,
         on_looking=show_looking,
         on_slow=say_filler,
-        meeting_id=state.meeting_id,
+        log_fields=fields,
     )
     background: set[asyncio.Task[None]] = set()
 

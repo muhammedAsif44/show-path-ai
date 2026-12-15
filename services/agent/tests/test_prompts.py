@@ -31,3 +31,9 @@ def test_answers_must_come_from_tool_results() -> None:
 def test_defaults_when_name_and_role_unknown() -> None:
     text = build_instructions(MeetingState(meeting_id="m", product_id="p"), "Orvyn PMS")
     assert "the customer" in text and "not told yet" in text
+
+
+def test_the_screen_is_checked_again_every_time() -> None:
+    text = build_instructions(STATE, "Orvyn PMS")
+    assert "call get_current_page (or read_screen) again" in text
+    assert "Never repeat an earlier answer" in text

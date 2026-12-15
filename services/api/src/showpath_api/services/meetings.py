@@ -90,6 +90,7 @@ async def create_meeting(
             metadata={
                 "meeting_id": str(meeting_id),
                 "product_id": str(invite.product_id),
+                "company_id": str(invite.company_id),
                 "language": language,
                 "role": role,
             },

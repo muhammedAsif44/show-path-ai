@@ -452,3 +452,23 @@ Reservations page"; "How do I cancel a booking?" gave the correct steps from the
 Voice turn timing: end of speech to Maya's first audio about 1.9 to 2.8 s; first audio 0.2 s after the first word.
 Not tested yet: interrupting Maya mid-sentence, a real human microphone and accent, noisy rooms, Malayalam or Hindi, long meetings,
 the Claude/Deepgram route, or more than one customer at a time.
+
+### 19b. More live findings and fixes (2026-12-15)
+4. **Old screen answer reused.** After the customer's screen changed, Maya answered "still on Rooms" from memory without calling
+   `get_current_page` (small token count gave it away). The prompt now says to call it again every time, and the tool descriptions say
+   the screen may have changed.
+5. **Change in the last second missed.** Frames are looked at once a second, so a tool asked at the moment of a change could get the old
+   cached page. When a tool asks, the watcher now takes one brand-new frame first (waits at most 0.6 s; a still screen sends none and
+   the tool just goes on).
+6. **Filler timing.** "Let me take a look." only worked if the check started after the question. The timer now starts when the tool starts
+   waiting. Seen live: the filler was spoken, then the correct page.
+7. **Google busy.** Gemini sometimes answers 503 "high demand" or 429 "quota exceeded" (free tier). Each call retries twice on those, the
+   watcher retries 3 more times, and the eval runner counts a picture with no answer separately from a wrong answer.
+8. **Official eval** (`pnpm run eval:pages -- <product id>`): 29 of 30 correct (97%), one picture unanswered (429). Found and fixed a bug:
+   pnpm passed a lone `--` into the program and it became the product id. The same pictures re-tested alone were all right.
+9. **Real document test.** The staff guide uploaded through the API, became `ready` (8 chunks), and the search "what happens to agency
+   commission when I cancel a booking" returned the "Cancelling a booking" section first.
+10. **company_id** now travels in the dispatch metadata and appears in every agent log line next to meeting_id.
+Still true: on the free tier Gemini sometimes takes 8 to 12 seconds for one picture. If the customer asks the next question before that
+answer comes, the newer question replaces the older one (seen once live). A paid or faster vision model, or a smaller picture, would
+shorten this. Interrupting Maya, real microphones, and other languages are still untested.

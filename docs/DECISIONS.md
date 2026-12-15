@@ -42,6 +42,14 @@
 - Free test voice route: Groq (brain + ears) and ElevenLabs free (voice), selected in .env. Claude remains the default for customers.
 - Old TecBooks names remain only in test fixtures (meet tests, protocol examples) where the name is just sample data.
 
+## Knowledge storage decisions (2026-12-15)
+- Page cards and tasks are searchable because each one also gets a row in `chunks` (kind page_card or workflow) with its own embedding.
+  The P5 brief put an `embedding` column on page_cards and workflows; we chose one search table so one query covers documents, pages and
+  tasks. Cost: seed loading rebuilds those chunk rows. The loader also deletes pages and tasks that were removed from the seed files.
+- The vision step is offered up to 30 page cards (not "the 5 most likely"): nothing ranks pages before the picture is seen, and 8 cards
+  caused a real wrong answer in the live test. A product with more than 30 pages needs smarter narrowing first.
+- The agent logs both `meeting_id` and `company_id` (company_id comes in the dispatch metadata; optional for older dispatches).
+
 ## Open decisions (fill in)
 - Licence: ______  (suggested: AGPL-3.0 server, Apache-2.0 helper/protocol)
 - Avatar provider: ______ (test 2: latency, quality, cost/min)

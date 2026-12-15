@@ -25,6 +25,8 @@ class JobMetadata(BaseModel):
 
     meeting_id: uuid.UUID
     product_id: uuid.UUID
+    # Older dispatches did not carry it, so it is optional. Used only for log lines.
+    company_id: uuid.UUID | None = None
     language: Language = "en"
     role: str | None = None
 
@@ -45,6 +47,7 @@ class MeetingState:
     product_id: str
     language: Language = "en"
     role: str | None = None
+    company_id: str | None = None
     customer_name: str | None = None
     plan: list[str] = field(default_factory=list)
     active_workflow: str | None = None
@@ -67,7 +70,15 @@ class MeetingState:
             product_id=str(meta.product_id),
             language=meta.language,
             role=meta.role,
+            company_id=str(meta.company_id) if meta.company_id else None,
         )
+
+    def log_fields(self) -> dict[str, str]:
+        """The ids every log line of this meeting carries (never names, texts or keys)."""
+        fields = {"meeting_id": self.meeting_id}
+        if self.company_id:
+            fields["company_id"] = self.company_id
+        return fields
 
     def add_turn(self, speaker: Speaker, text: str) -> None:
         """Remember one line of the conversation. Empty lines are skipped."""

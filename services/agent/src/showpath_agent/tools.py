@@ -54,13 +54,19 @@ def format_workflow(workflow: dict[str, Any] | None) -> str:
 def build_tools(watcher: ScreenWatcher, knowledge: KnowledgeClient) -> list[Any]:
     @function_tool
     async def get_current_page() -> str:
-        """Find out which page of the product the customer is looking at right now."""
+        """Find out which page of the product the customer is looking at right now.
+
+        Call it every time the customer asks about their screen: it may have changed.
+        """
         await watcher.refresh(announce=True)
         return describe_page(watcher)
 
     @function_tool
     async def read_screen() -> str:
-        """List the buttons, menus and headings that are visible on the customer's screen."""
+        """List the buttons, menus and headings visible on the customer's screen right now.
+
+        Call it again each time: the screen may have changed since last time.
+        """
         await watcher.refresh(announce=True)
         if not watcher.sharing:
             return NOT_SHARING

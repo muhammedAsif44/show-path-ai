@@ -53,6 +53,7 @@ async def test_join_creates_meeting_token_and_dispatch(
             "metadata": {
                 "meeting_id": str(meeting.id),
                 "product_id": str(product.id),
+                "company_id": str(product.company_id),
                 "language": "en",
                 "role": "accountant",
             },
