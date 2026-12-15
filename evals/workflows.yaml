@@ -1,0 +1,33 @@
+# Expected buttons for task steps. The eval reads each task from the live knowledge library and checks that step N
+# points at this exact on-screen text and role. It catches a note that drifted away from the screen.
+# (Names were checked against the running Orvyn PMS demo on 2026-12-14.)
+- workflow: create-booking
+  steps:
+    - {step: 1, text: "New Booking", role: button}
+    - {step: 2, text: "Guest Name", role: textbox}
+    - {step: 3, text: "Continue", role: button}
+    - {step: 6, text: "Confirm Reservation", role: button}
+- workflow: check-in-guest
+  steps:
+    - {step: 1, text: "Check In", role: button}
+- workflow: check-out-guest
+  steps:
+    - {step: 1, text: "Check Out", role: button}
+- workflow: cancel-booking
+  steps:
+    - {step: 1, text: "Cancel Booking", role: menuitem}
+- workflow: record-payment
+  steps:
+    - {step: 1, text: "Pay", role: button}
+- workflow: assign-room
+  steps:
+    - {step: 1, text: "Assign Room", role: menuitem}
+- workflow: mark-room-clean
+  steps:
+    - {step: 1, text: "Mark as Clean", role: button}
+- workflow: add-agency
+  steps:
+    - {step: 1, text: "Add Agency Partner", role: button}
+- workflow: add-expense
+  steps:
+    - {step: 2, text: "Add expense", role: button}

@@ -1,0 +1,76 @@
+name: Maya exam (evals)
+
+# Runs by hand only (Actions tab > "Maya exam (evals)" > Run workflow). It calls real AI services
+# (Groq and Gemini by default, free tiers; they may cost money if you switch to paid models), so it
+# never runs on push. It starts the API with a fresh database, loads the Orvyn PMS notes, then runs
+# `uv run evals run`. The job fails if any score is below evals/thresholds.yaml.
+#
+# One-time setup in GitHub: Settings > Secrets and variables > Actions
+#   Secrets:   GROQ_API_KEY, GEMINI_API_KEY   (and ANTHROPIC_API_KEY only if you judge with Claude)
+#   Variables: GROQ_LLM_MODEL (a Groq model with tool calling), VISION_MODEL (a Gemini image model)
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Parts to run: pages,questions,workflows (comma list)"
+        default: "pages,questions,workflows"
+
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: showpath
+          POSTGRES_PASSWORD: showpath
+          POSTGRES_DB: showpath
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U showpath"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The same token for the API and the agent. It is made up here and only lives inside this job.
+      SHOWPATH_API_DATABASE_URL: postgresql+asyncpg://showpath:showpath@localhost:5432/showpath
+      SHOWPATH_API_INTERNAL_TOKEN: ci-exam-token-not-a-real-secret
+      SHOWPATH_API_ADMIN_KEY: ci-exam-admin-not-a-real-secret
+      SHOWPATH_AGENT_INTERNAL_TOKEN: ci-exam-token-not-a-real-secret
+      SHOWPATH_AGENT_API_BASE_URL: http://localhost:8000
+      SHOWPATH_AGENT_LLM_PROVIDER: groq
+      SHOWPATH_AGENT_GROQ_LLM_MODEL: ${{ vars.GROQ_LLM_MODEL }}
+      SHOWPATH_AGENT_VISION_MODEL: ${{ vars.VISION_MODEL }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: |
+          uv sync --locked --directory services/api
+          uv sync --locked --directory services/agent
+      - name: Prepare the knowledge library
+        working-directory: services/api
+        run: |
+          uv run alembic upgrade head
+          uv run python -m showpath_api.seed
+          uv run python -m showpath_api.knowledge.seed --product orvynpms --folder ../../evals/seed/orvynpms
+      - name: Start the API
+        working-directory: services/api
+        run: |
+          nohup uv run uvicorn showpath_api.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/health && break; sleep 2; done
+      - name: Run the exam
+        working-directory: services/agent
+        run: uv run evals run --product orvynpms --only "${{ inputs.only }}"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: exam-report
+          path: evals/reports/*.md
+          if-no-files-found: ignore

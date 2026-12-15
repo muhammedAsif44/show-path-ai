@@ -14,6 +14,7 @@ dependencies = [
     "pydantic>=2.8",
     "pydantic-settings>=2.4",
     "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
     "rapidocr>=3.10.1",
     "showpath-protocol",
 ]
@@ -24,7 +25,11 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pytest-asyncio>=1.5.0",
+    "types-pyyaml>=6.0.12.20261206",
 ]
+
+[project.scripts]
+evals = "showpath_agent.evals.cli:main"
 
 [build-system]
 requires = ["hatchling"]

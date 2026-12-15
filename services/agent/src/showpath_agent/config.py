@@ -72,6 +72,12 @@ class Settings(BaseSettings):
     # If checking the screen takes longer than this, Maya first says a short filler.
     filler_after_s: float = 1.0
 
+    # The exam (evals): the strict judge that checks answers against the knowledge.
+    # Free Groq by default. Keep the judge the same between runs (a new judge, new scores).
+    eval_judge_provider: Literal["groq", "anthropic"] = "groq"
+    # Empty = the same model as the brain (groq_llm_model, or llm_model for anthropic).
+    eval_judge_model: str = ""
+
     # Remove background noise and other voices from the customer's microphone.
     noise_cancellation: bool = True
 

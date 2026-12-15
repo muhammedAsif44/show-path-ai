@@ -51,3 +51,12 @@ def build_groq(settings: Settings) -> llm.LLM[Any]:
             "from https://console.groq.com/docs/models and put it in services/agent/.env."
         )
     return groq.LLM(model=settings.groq_llm_model, max_completion_tokens=settings.llm_max_tokens)
+
+
+def build_judge_llm(settings: Settings) -> llm.LLM[Any]:
+    """The model that grades answers in the exam (evals). Same builders as the brain."""
+    if settings.eval_judge_provider == "groq":
+        model = settings.eval_judge_model or settings.groq_llm_model
+        return build_groq(settings.model_copy(update={"groq_llm_model": model}))
+    model = settings.eval_judge_model or settings.llm_model
+    return build_anthropic(settings.model_copy(update={"llm_model": model}))

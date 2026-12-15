@@ -472,3 +472,16 @@ the Claude/Deepgram route, or more than one customer at a time.
 Still true: on the free tier Gemini sometimes takes 8 to 12 seconds for one picture. If the customer asks the next question before that
 answer comes, the newer question replaces the older one (seen once live). A paid or faster vision model, or a smaller picture, would
 shorten this. Interrupting Maya, real microphones, and other languages are still untested.
+## 20. The exam: `pnpm run eval` (P7) — PARTLY BUILT
+
+What it is: one command that gives Maya a school exam and prints a score per skill. If a score falls under the minimum in `evals/thresholds.yaml`, the command exits with code 1 (CI uses this in `.github/workflows/evals.yml`).
+
+Parts of the exam:
+- **pages**: the screenshots in `evals/screens/`; did the eyes name the right page? (page_accuracy)
+- **questions** (`evals/questions.yaml`): a question is put to the same brain and tools Maya uses. Scored on: right task opened (workflow_chosen), all expected facts in the answer (key_facts), every claim backed by what the tools returned, checked by a second LLM call as judge (groundedness), and "not sure" said exactly when it should be (not_sure_correct).
+- **workflows** (`evals/workflows.yaml`): the exact button text and role of every task step. No AI involved (workflow_buttons, must be 100%).
+
+Code: `services/agent/src/showpath_agent/evals/` (asker = asks the brain, judge = grades groundedness, scorers = plain maths, runner, report). A report is written to `evals/reports/<date>.md`. Needs the API running; it reads the product through `GET /internal/products/{slug}`.
+
+Tested: 142 offline unit tests, including a "make the brain worse on purpose" test that must make the exam fail.
+NOT tested: a full real run. The Groq free plan allows 100 requests a day, and that limit was used up on 2026-12-15, so no real scores exist yet. The thresholds in `evals/thresholds.yaml` are guesses until the first real run. Next: run `pnpm run eval` on a fresh day, then set each threshold just under the real score. Each real run costs many Groq requests (question + judge calls), so run only parts with `--only questions` when tuning.

@@ -25,3 +25,6 @@ Thumbs.db
 # Playwright
 e2e/.results/
 playwright-report/
+
+# Exam reports (written by `pnpm run eval`; they contain model answers)
+evals/reports/*.md

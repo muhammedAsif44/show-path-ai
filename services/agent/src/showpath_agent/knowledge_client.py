@@ -85,3 +85,23 @@ class KnowledgeClient:
             raise KnowledgeError(f"HTTP {response.status_code}")
         pages: list[dict[str, Any]] = response.json()["pages"]
         return pages
+
+
+async def find_product_id(base_url: str, token: str, slug: str) -> str:
+    """The product id for a slug like "orvynpms" (asks the API, which knows the database)."""
+    try:
+        async with httpx.AsyncClient(
+            base_url=base_url, headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT_S
+        ) as http:
+            response = await http.get(f"/internal/products/{slug}")
+    except httpx.HTTPError as error:
+        raise KnowledgeError(
+            f"cannot reach the API at {base_url} ({type(error).__name__})"
+        ) from None
+    if response.status_code == 404:
+        raise KnowledgeError(f"no product with the slug {slug!r}")
+    if response.status_code != 200:
+        raise KnowledgeError(
+            f"the API answered HTTP {response.status_code} (check the internal token)"
+        )
+    return str(response.json()["id"])

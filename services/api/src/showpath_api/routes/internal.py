@@ -43,6 +43,15 @@ async def _scope(session: AsyncSession, product_id: uuid.UUID) -> Product:
     return product
 
 
+@router.get("/products/{slug}")
+async def product_by_slug(slug: str, session: Session) -> dict[str, str]:
+    """A product found by its slug (the evals command takes a slug, the library needs the id)."""
+    product = await session.scalar(select(Product).where(Product.slug == slug.strip().lower()))
+    if product is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
+    return {"id": str(product.id), "name": product.name, "slug": product.slug}
+
+
 @router.post("/knowledge/search")
 async def knowledge_search(
     body: SearchRequest, session: Session, embedder: Embedder

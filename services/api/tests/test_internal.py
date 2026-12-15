@@ -132,3 +132,12 @@ async def test_workflow_lookup_forgives_wording(
         r = await client.get(base + spelling, headers=AUTH)
         assert r.status_code == 200 and r.json()["id"] == key
     assert (await client.get(base + "teleport the guest", headers=AUTH)).status_code == 404
+
+
+async def test_product_can_be_found_by_slug(client: AsyncClient, session: AsyncSession) -> None:
+    product = await make_product(session)
+    url = f"/internal/products/{product.slug}"
+    assert (await client.get(url)).status_code == 401
+    body = (await client.get(url, headers=AUTH)).json()
+    assert body == {"id": str(product.id), "name": product.name, "slug": product.slug}
+    assert (await client.get("/internal/products/nope", headers=AUTH)).status_code == 404

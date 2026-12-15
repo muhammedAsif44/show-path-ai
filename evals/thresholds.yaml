@@ -1,0 +1,8 @@
+# Minimum scores (0 to 1). `pnpm run eval` fails (exit code 1) if any score is lower.
+# Start strict but fair; after the first real run raise them to just under what you reach.
+page_accuracy: 0.90        # screenshots: right page id
+workflow_chosen: 0.85      # questions: right task opened
+key_facts: 0.85            # questions: all expected facts in the answer
+groundedness: 0.85         # answers: every claim supported by what the tools returned (judge)
+not_sure_correct: 0.90     # says "not sure" exactly when it should
+workflow_buttons: 1.00     # task steps: exact button text and role (no AI involved)
