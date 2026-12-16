@@ -614,3 +614,10 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Tested (2026-12-16).** One real run with free Groq on 5 questions: "not sure" 5/5, grounded 3/3, opens the task 1/3, so not passed and Go live was refused. The AI answered in words or asked for a screen share instead of opening the task.
 
 **Limits.** Uses free AI quota and takes a few minutes. Editing knowledge later does not take the product offline: test again yourself.
+
+## 28. Real Helper + real Orvyn PMS + computer voice test (2026-12-16)
+
+**Worked.** Speech was understood correctly; the Helper connected; pages were recognised; Teach mode recorded pages, words and clicks.
+**Fixed.** A two-part spoken question was cut in half: the agent now waits 1 s of silence (`SHOWPATH_AGENT_END_OF_TURN_DELAY_S`). The draft builder now says when the daily free limit is used up.
+**Open.** No arrow was seen: asked from the dashboard, the guide says which menu to open but draws nothing there. Free Groq (8000 tokens a minute, 100 requests a day) is too small for real use.
+**Note.** A hidden test browser drops clicks on Orvyn PMS; use a visible one.

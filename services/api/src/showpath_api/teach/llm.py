@@ -41,6 +41,8 @@ class GroqDrafter:
                 )
         except httpx.HTTPError:
             raise DraftError("Could not reach the AI service. Press Build again.") from None
+        if response.status_code == 429 and "per day" in response.text:
+            raise DraftError("The free AI daily limit is used up. Press Build again tomorrow.")
         if response.status_code in (413, 429):
             raise DraftError(
                 "The free AI limit was hit (or the session is too long). "

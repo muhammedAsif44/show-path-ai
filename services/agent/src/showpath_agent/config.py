@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     # How many page cards are offered to the vision model as answer choices (the API allows 30).
     # If a product has more pages than this, the extra pages can never be recognised.
     eyes_candidates: int = 30
+    # How long the customer must be silent before Maya answers. Too short cuts a question in two
+    # ("How do I ...? Show me.") and the second half cancels the first.
+    end_of_turn_delay_s: float = 1.0
     # If checking the screen takes longer than this, Maya first says a short filler.
     filler_after_s: float = 1.0
 

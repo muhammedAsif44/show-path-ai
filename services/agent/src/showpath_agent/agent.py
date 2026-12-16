@@ -205,7 +205,10 @@ async def meeting(ctx: JobContext) -> None:
         llm=providers.llm,
         tts=providers.tts,
         vad=ctx.proc.userdata["vad"],
-        turn_handling=TurnHandlingOptions(turn_detection=inference.TurnDetector()),
+        turn_handling=TurnHandlingOptions(
+            turn_detection=inference.TurnDetector(),
+            endpointing={"min_delay": settings.end_of_turn_delay_s},
+        ),
     )
 
     agent_state = "listening"
