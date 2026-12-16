@@ -81,3 +81,6 @@
 - Avatar providers to compare: Simli and Anam. A broken or slow avatar never stops the meeting.
 - Malayalam and Hindi use Sarvam when its key is set.
 - Usage is counted per meeting; no per-company limit yet.
+
+## Free providers (2026-12-16)
+- Brain: Gemini free tier with Groq as backup. Avatar: Anam (faster than Simli). Malayalam and Hindi: Sarvam.

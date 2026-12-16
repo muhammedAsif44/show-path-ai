@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     stt_language: str = "en-US"
 
     # Brain (LLM)
-    llm_provider: Literal["anthropic", "groq"] = "anthropic"
+    llm_provider: Literal["anthropic", "groq", "gemini"] = "anthropic"
     llm_model: str = "claude-sonnet-5-5"
     # How hard the model thinks before answering. "low" = fastest replies, best for voice chat.
     llm_effort: Literal["low", "medium", "high"] = "low"
@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     groq_stt_model: str = "whisper-large-v3-turbo"
     groq_stt_language: str = "en"
     groq_llm_model: str = ""
+    # Gemini (free tier): used when llm_provider is "gemini". Groq takes over if it fails.
+    gemini_llm_model: str = "gemini-3.5-flash-lite"
 
     # Mouth (text to speech)
     tts_provider: Literal["cartesia", "elevenlabs"] = "cartesia"
@@ -100,7 +102,7 @@ class Settings(BaseSettings):
 
     # The exam (evals): the strict judge that checks answers against the knowledge.
     # Free Groq by default. Keep the judge the same between runs (a new judge, new scores).
-    eval_judge_provider: Literal["groq", "anthropic"] = "groq"
+    eval_judge_provider: Literal["groq", "anthropic", "gemini"] = "groq"
     # Empty = the same model as the brain (groq_llm_model, or llm_model for anthropic).
     eval_judge_model: str = ""
 

@@ -1,4 +1,4 @@
-"""The AI that writes the draft texts. Behind one interface: Groq (free) or Claude."""
+"""The AI that writes the draft texts. Behind one interface: Gemini or Groq (free), or Claude."""
 
 import json
 from typing import Protocol
@@ -17,9 +17,15 @@ class Drafter(Protocol):
     async def write(self, system: str, recording: str) -> Written: ...
 
 
-class GroqDrafter:
-    def __init__(self, api_key: str, model: str) -> None:
-        self._api_key, self._model = api_key, model
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+
+
+class ChatDrafter:
+    """Any provider with an OpenAI-style chat address (Groq, Gemini)."""
+
+    def __init__(self, api_key: str, model: str, url: str = GROQ_URL) -> None:
+        self._api_key, self._model, self._url = api_key, model, url
 
     async def write(self, system: str, recording: str) -> Written:
         schema = json.dumps(Written.model_json_schema())
@@ -35,7 +41,7 @@ class GroqDrafter:
         try:
             async with httpx.AsyncClient(timeout=120) as client:
                 response = await client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
+                    self._url,
                     headers={"Authorization": f"Bearer {self._api_key}"},
                     json=body,
                 )
@@ -86,7 +92,12 @@ def get_drafter() -> Drafter:
         if not key:
             raise DraftError("SHOWPATH_API_ANTHROPIC_API_KEY is not set in services/api/.env.")
         return AnthropicDrafter(key, s.teach_llm_model or "claude-opus-5-5")
+    if s.teach_llm_provider == "gemini":
+        key = s.gemini_api_key.get_secret_value()
+        if not key:
+            raise DraftError("SHOWPATH_API_GEMINI_API_KEY is not set in services/api/.env.")
+        return ChatDrafter(key, s.teach_llm_model or "gemini-3.5-flash-lite", GEMINI_URL)
     key = s.groq_api_key.get_secret_value()
     if not key:
         raise DraftError("SHOWPATH_API_GROQ_API_KEY is not set in services/api/.env.")
-    return GroqDrafter(key, s.teach_llm_model or "openai/gpt-oss-120b")
+    return ChatDrafter(key, s.teach_llm_model or "openai/gpt-oss-120b")

@@ -645,3 +645,11 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Fix.** Each page card has a `menu_path` (for example Front desk, then New Booking). When the customer is on the wrong page, the engine points at the deepest of those names that is visible, and moves the arrow as the menu opens. No AI is involved. The Helper also reads a form label that the app did not connect to its box.
 
 **Tested on the real Orvyn PMS with the real Helper.** Front desk arrow, then New Booking arrow, then the Guest Name box is found. NOT tested: later booking steps, other tasks, a spoken meeting (AI limit), video mode (no menu arrows there).
+
+## 31. Free brain (Gemini) and real avatar + Sarvam test (2026-12-16) - BUILT
+
+**Why.** Groq's free key allowed only 100 requests a day. `SHOWPATH_AGENT_LLM_PROVIDER=gemini` now uses Google's free `gemini-3.5-flash-lite` for answers and the exam judge; if it fails, Groq answers (`FallbackAdapter`). Teach drafts can also use Gemini.
+
+**Real results.** Gemini answered with tools in English, Hindi and Malayalam (2 to 7 s). Sarvam heard a Hindi and a Malayalam sentence correctly. Anam and Simli faces both joined real meetings with video: Anam after about 5 s, Simli after about 17 s. Anam is chosen.
+
+**Unknown.** The free limits of Gemini, Anam, Simli and Sarvam were not checked. Speech was computer-made, not a person.

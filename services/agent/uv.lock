@@ -430,6 +430,29 @@ wheels = [
 ]
 
 [[package]]
+name = "google-api-core"
+version = "2.46.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-auth" },
+    { name = "googleapis-common-protos" },
+    { name = "opentelemetry-api" },
+    { name = "proto-plus" },
+    { name = "protobuf" },
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/32/28/cf3f3082e69cb8aaa230a67fd0c346e9147ae362584497ac971b6799f646/google_api_core-2.46.2.tar.gz", hash = "sha256:5904871e1779d85dbf44768ec8f3927c736816bc4a18ad824e2aa18e9e91623f", size = 319589, upload-time = "2026-12-15T19:27:28.25Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e4/ba/f6f9d5efbf4ee7dc82568fdb13c5090a8b914c18766692e8226830302231/google_api_core-2.46.2-py3-none-any.whl", hash = "sha256:5bd3274bbd7fdb4c4d0cf423da10afa0b9aa100d012cc4921757e1b74ee2eb9a", size = 235192, upload-time = "2026-12-15T19:27:10.555Z" },
+]
+
+[package.optional-dependencies]
+grpc = [
+    { name = "grpcio" },
+    { name = "grpcio-status" },
+]
+
+[[package]]
 name = "google-auth"
 version = "2.63.5"
 source = { registry = "https://pypi.org/simple" }
@@ -445,6 +468,38 @@ wheels = [
 [package.optional-dependencies]
 requests = [
     { name = "requests" },
+]
+
+[[package]]
+name = "google-cloud-speech"
+version = "2.41.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-api-core", extra = ["grpc"] },
+    { name = "google-auth" },
+    { name = "grpcio" },
+    { name = "proto-plus" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b2/f6/1af146975bb5d9a2a411b47b61bc6321c3947f388dd7921c9b455fe89da1/google_cloud_speech-2.41.0.tar.gz", hash = "sha256:f1abf0c3260fbf3a4c3df9ede8a8013bb42bdd583cbbfeeba752c7a4f781d261", size = 400610, upload-time = "2026-10-01T18:18:15.542Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ad/66/ca9258847c8215a17fd58c82a7e7b04f04ed7cd2689a8d704786ae9fdb0b/google_cloud_speech-2.41.0-py3-none-any.whl", hash = "sha256:a4939b5afdc9038ce8f49ffe523532057fe647280e323a2031c76043a867301a", size = 343423, upload-time = "2026-10-01T18:12:28.404Z" },
+]
+
+[[package]]
+name = "google-cloud-texttospeech"
+version = "2.38.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-api-core", extra = ["grpc"] },
+    { name = "google-auth" },
+    { name = "grpcio" },
+    { name = "proto-plus" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a1/1b/1d0044f402f13dc7765f3a9f74eace951893bf2d440c28b41f6adc2dbf71/google_cloud_texttospeech-2.38.0.tar.gz", hash = "sha256:c9a50f609ae0ccd0465a91029333848011ba713fadf189bdd110ec07c3d22cc1", size = 191253, upload-time = "2026-10-01T18:18:32.568Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1f/92/a59d62405b3e4f8cbbb9dc6f7e3c81beda9585bb49dfbc02ae773de839ae/google_cloud_texttospeech-2.38.0-py3-none-any.whl", hash = "sha256:a9a4e5cf3b848c2c93e24e769b8acb11442c64a2fffff14a98be80379919bc5e", size = 198330, upload-time = "2026-10-01T18:12:45.443Z" },
 ]
 
 [[package]]
@@ -499,6 +554,20 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/60/c4/a2a4d2fb8de42d95536aa2b440760dfcdb2d9df69e89daefb381921a0837/grpcio-1.86.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:ff1af6568b843f50109adffaefdc3349f6cc8a105aa9eac27d2dfc7901569919", size = 8318257, upload-time = "2026-11-30T12:19:28.5Z" },
     { url = "https://files.pythonhosted.org/packages/0b/37/0cddb89c8a6a815595fdbe0ab341c75f68c34c12bbc2d59a8c8381a1e5fc/grpcio-1.86.0-cp312-cp312-win32.whl", hash = "sha256:802155da8a7e1c607ddc82ffb7dd6f7fc2418e032169e1d1b3554c214e2c9284", size = 4543229, upload-time = "2026-11-30T12:19:30.844Z" },
     { url = "https://files.pythonhosted.org/packages/a5/6d/d05409ffcc279cb3c0a790452d3d4e94b72296616bf6e43f2800570798a5/grpcio-1.86.0-cp312-cp312-win_amd64.whl", hash = "sha256:252acbb3d7998a86d3f20ef9f6f0cf875a4be161f3ec1371ca2688e7dc04b501", size = 5368614, upload-time = "2026-11-30T12:19:32.84Z" },
+]
+
+[[package]]
+name = "grpcio-status"
+version = "1.86.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "googleapis-common-protos" },
+    { name = "grpcio" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/40/cd/82e028799f8e0b2ed686b164780cdbb65aab9669e2143e694db0a4b5180e/grpcio_status-1.86.0.tar.gz", hash = "sha256:a7d261bb492c9a27ba6b9e2eacaade019e7420b16c4bf8bf26ad1235e786bc60", size = 14501, upload-time = "2026-11-30T12:24:59.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/1b/5423b0ce40dc361c68401332755ddbc1e13bf67d8a6ec2a9a65b59a7041c/grpcio_status-1.86.0-py3-none-any.whl", hash = "sha256:e3610b6908dd5e691dd1fc208124974d584be573db427fb59f374954289c10ef", size = 15376, upload-time = "2026-11-30T12:24:45.987Z" },
 ]
 
 [[package]]
@@ -830,6 +899,9 @@ deepgram = [
 elevenlabs = [
     { name = "livekit-plugins-elevenlabs" },
 ]
+google = [
+    { name = "livekit-plugins-google" },
+]
 groq = [
     { name = "livekit-plugins-groq" },
 ]
@@ -955,6 +1027,24 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/06/2f/1abc69cf2222b6abe4c9ef4bff4d61e36c03540a8da4e0f42783000eb6dd/livekit_plugins_elevenlabs-1.9.1.tar.gz", hash = "sha256:60f9480237d275a54d1797ef765f0323bee5b9af6d8661ae8b1b9da6765003e9", size = 31522, upload-time = "2026-12-02T23:16:19.13Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5d/1e/6c05111e4f98d5096caaa7993cb55ede444efbad583eba405703f2a27bec/livekit_plugins_elevenlabs-1.9.1-py3-none-any.whl", hash = "sha256:1da7e0f1c85a3bb5bf4ee5516cc3bf55853594d4babd7360485497c383b46b44", size = 34412, upload-time = "2026-12-02T23:16:17.753Z" },
+]
+
+[[package]]
+name = "livekit-plugins-google"
+version = "1.9.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-auth" },
+    { name = "google-cloud-speech" },
+    { name = "google-cloud-texttospeech" },
+    { name = "google-genai" },
+    { name = "httpx2" },
+    { name = "livekit-agents" },
+    { name = "websockets" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/12/47/4263216bab406d90d8ac6f1caf21972e97991d9d12709651801d72bfed38/livekit_plugins_google-1.9.1.tar.gz", hash = "sha256:f068a9a5fb81288439866c19b642e007c7d69b732f2d23618fc916b73652278e", size = 76758, upload-time = "2026-12-02T23:16:15.781Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ce/e4/4def791d5b252c4b456ad80b8715f760d3a2299772f8899bb9fae9e2139b/livekit_plugins_google-1.9.1-py3-none-any.whl", hash = "sha256:9dc9dbc756554d579ffeddde2a781543ff3d18467b30147881312305c38f214a", size = 87089, upload-time = "2026-12-02T23:16:14.514Z" },
 ]
 
 [[package]]
@@ -1498,6 +1588,18 @@ wheels = [
 ]
 
 [[package]]
+name = "proto-plus"
+version = "1.29.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/46/70/783e33ffbb4466cc154a94f79b869b92a451e2bd45605054e68ff68b7af6/proto_plus-1.29.0.tar.gz", hash = "sha256:cfb4e62ad7e13dd18f346cabbda00cab39930d36a05791fd81ddb074d6ee884f", size = 58592, upload-time = "2026-09-29T19:26:15.963Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b1/05/a3ef5b1161498e7b5a2a60288a9cf41b9149e94555423a43ec536737ac1a/proto_plus-1.29.0-py3-none-any.whl", hash = "sha256:8acd070469a7aaf43f440b022ef9757c8cac1a9f866e933f59ae98669ddc6c8b", size = 50786, upload-time = "2026-09-29T19:25:50.409Z" },
+]
+
+[[package]]
 name = "protobuf"
 version = "7.37.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1864,7 +1966,7 @@ source = { editable = "." }
 dependencies = [
     { name = "google-genai" },
     { name = "httpx" },
-    { name = "livekit-agents", extra = ["anam", "anthropic", "cartesia", "deepgram", "elevenlabs", "groq", "sarvam", "silero", "simli", "turn-detector"] },
+    { name = "livekit-agents", extra = ["anam", "anthropic", "cartesia", "deepgram", "elevenlabs", "google", "groq", "sarvam", "silero", "simli", "turn-detector"] },
     { name = "livekit-plugins-noise-cancellation" },
     { name = "numpy" },
     { name = "onnxruntime" },
@@ -1890,7 +1992,7 @@ dev = [
 requires-dist = [
     { name = "google-genai", specifier = ">=3.9.0" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "livekit-agents", extras = ["anam", "anthropic", "cartesia", "deepgram", "elevenlabs", "groq", "sarvam", "silero", "simli", "turn-detector"], specifier = "~=1.9" },
+    { name = "livekit-agents", extras = ["anam", "anthropic", "cartesia", "deepgram", "elevenlabs", "google", "groq", "sarvam", "silero", "simli", "turn-detector"], specifier = "~=1.9" },
     { name = "livekit-plugins-noise-cancellation", specifier = "~=0.3" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "onnxruntime", specifier = ">=1.32.0" },

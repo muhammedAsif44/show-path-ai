@@ -44,9 +44,10 @@ class Settings(BaseSettings):
     internal_token: SecretStr = SecretStr("")
 
     # Teach mode: which AI writes the drafts. groq (free) or anthropic (Claude).
-    teach_llm_provider: Literal["groq", "anthropic"] = "groq"
+    teach_llm_provider: Literal["gemini", "groq", "anthropic"] = "gemini"
     teach_llm_model: str = ""  # "" = the provider's default
     groq_api_key: SecretStr = SecretStr("")
+    gemini_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
 
     # Staff sign-in (admin panel)

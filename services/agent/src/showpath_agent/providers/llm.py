@@ -9,7 +9,7 @@ import os
 from typing import Any
 
 from livekit.agents import NOT_GIVEN, NotGivenOr, llm
-from livekit.plugins import anthropic, groq
+from livekit.plugins import anthropic, google, groq
 
 from showpath_agent.config import Settings
 from showpath_agent.providers.errors import ProviderConfigError
@@ -53,10 +53,28 @@ def build_groq(settings: Settings) -> llm.LLM[Any]:
     return groq.LLM(model=settings.groq_llm_model, max_completion_tokens=settings.llm_max_tokens)
 
 
+def build_gemini_only(settings: Settings) -> llm.LLM[Any]:
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if not key:
+        raise ProviderConfigError("GEMINI_API_KEY is not set (services/agent/.env).")
+    return google.LLM(model=settings.gemini_llm_model, api_key=key)
+
+
+def build_gemini(settings: Settings) -> llm.LLM[Any]:
+    """Google's free tier. If it fails or hits its limit, Groq answers instead (when set up)."""
+    gemini = build_gemini_only(settings)
+    if not (os.environ.get("GROQ_API_KEY") and settings.groq_llm_model):
+        return gemini
+    return llm.FallbackAdapter([gemini, build_groq(settings)], attempt_timeout=10.0)
+
+
 def build_judge_llm(settings: Settings) -> llm.LLM[Any]:
     """The model that grades answers in the exam (evals). Same builders as the brain."""
     if settings.eval_judge_provider == "groq":
         model = settings.eval_judge_model or settings.groq_llm_model
         return build_groq(settings.model_copy(update={"groq_llm_model": model}))
+    if settings.eval_judge_provider == "gemini":
+        model = settings.eval_judge_model or settings.gemini_llm_model
+        return build_gemini_only(settings.model_copy(update={"gemini_llm_model": model}))
     model = settings.eval_judge_model or settings.llm_model
     return build_anthropic(settings.model_copy(update={"llm_model": model}))
