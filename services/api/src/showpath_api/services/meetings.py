@@ -12,6 +12,7 @@ from showpath_api.logging import get_logger
 from showpath_api.models import Invite, Meeting, PresenterSettings, Product
 from showpath_api.schemas.meetings import MeetingCreate, MeetingCreated, MeetingOut
 from showpath_api.services.invites import find_valid_invite
+from showpath_api.services.progress import check_role, customer_for_email
 
 log = get_logger()
 
@@ -83,6 +84,13 @@ async def create_meeting(
     role = invite.role or data.role  # a role chosen by the company wins
     if role is None:
         raise MissingChoiceError("role")
+    await check_role(session, invite.product_id, role)  # company was set by _presenter_name
+    customer = await customer_for_email(
+        session,
+        invite.company_id,
+        invite.customer_email,
+        data.customer_name or invite.customer_name,
+    )
 
     meeting_id = uuid.uuid4()
     meeting = Meeting(
@@ -94,6 +102,7 @@ async def create_meeting(
         customer_name=data.customer_name or invite.customer_name,
         customer_email=invite.customer_email,  # always from the invite, never from the browser
         role=role,
+        customer_id=customer.id,
         language=language,
         room_name=f"meeting-{meeting_id}",
     )

@@ -661,3 +661,25 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Fixed.** Malayalam and Hindi answers came in English letters: the prompt now demands Malayalam and Devanagari script (checked with Gemini). One poor-internet reading dropped the face: it must now last 10 s. Spoken directions use the real menu names.
 
 **Open.** Without the Helper (video mode) there is no arrow when the task starts on another page. The 10 s rule was not re-tried live.
+
+## 33. Learning plans and "Now you try" practice (P14, 2026-12-16) - PARTLY BUILT
+
+**What it is.** Each type of customer (role, for example Accountant) has a checklist of tasks. The AI teaches one task with arrows, then says "Now try it yourself". The customer does it alone; the AI only helps if they get stuck. Progress is saved, so the next meeting continues at the first task that is not done.
+
+**How progress is saved and loaded.**
+1. When a meeting starts, the API finds the customer by email (table `customers`, one row per company and email, lower case) and links the meeting to them.
+2. The agent asks `GET /internal/meetings/{id}/plan`. The API returns the role's plan items with this customer's state for each one (`customer_progress`: todo, taught, done).
+3. The agent sends `plan.update` to the meeting page: done items are ticked, the first item that is not done is "Now".
+4. When the guide finishes a plan task, the agent saves `taught`. When the customer then finishes it alone, it saves `done` (`PUT /internal/meetings/{id}/progress/{item}`). A state never goes backwards.
+5. Next meeting (new invite, same email): step 2 returns the saved states, so the plan continues.
+
+**The AI parts.**
+- *Role question.* If the role is unknown ("other"), the plan summary in Maya's instructions tells her to ask which role they are and call the `set_role` tool. The tool only accepts the product's own roles.
+- *Plan in the instructions.* `PlanTracker.summary()` adds a short "Learning plan" section to the system prompt (done count, next task name). It is refreshed with `update_instructions` when the plan changes.
+- *AI draft of a plan* (admin, "AI draft from knowledge"). The task list (keys, names, descriptions) goes to the teach drafter model (Gemini by default) with a JSON answer shape. Any key that is not a real task is dropped (`keep_known`), so the AI cannot invent tasks. Nothing is saved until the admin presses Save plan.
+
+**Not AI (deterministic code).** Practice mode and hints live in the GuideEngine and `practice.py` (`HintLadder`). No arrows during practice; the engine still matches clicks and pages against the workflow. No progress for 20 s (10 s on a wrong page): level 1 spoken tip ("It's under Front desk in the menu"), level 2 the arrow for this step, level 3 full guidance to the end. A new step starts again at level 0 unless level 3 was reached. Outside practice: after 3 wrong clicks, or 45 s without speech or clicks, the AI offers help. Settings in `services/agent/.env.example`.
+
+**Limits.** Practice needs the Helper (only it reports clicks); video mode refuses practice. English hints are spoken exactly; other languages get a note the AI translates.
+
+**Tested.** Unit tests (hint levels, practice run, help offers, plan tracker) and API tests (save, continue in the next meeting with the same email, reorder keeps progress, unknown role). NOT tested: a real spoken meeting with the plan, the AI draft with a real model, the role question with a real model.

@@ -83,6 +83,15 @@ describe('JoinPage', () => {
     expect(await screen.findByLabelText('Your role')).toBeInTheDocument();
   });
 
+  it("lists the product's own roles, plus Not sure", async () => {
+    const roles = [{ key: 'frontdesk', name: 'Front desk' }];
+    fakeApi({ lookup: { status: 200, body: info({ role: null, needs_role: true, roles }) } });
+    renderJoin();
+    const select = await screen.findByLabelText('Your role');
+    const options = Array.from(select.querySelectorAll('option')).map((o) => o.textContent);
+    expect(options).toEqual(['Choose your role', 'Front desk', 'Not sure']);
+  });
+
   it('shows what to fix, and sends nothing, when fields are empty', async () => {
     const { fetchMock } = fakeApi({
       lookup: { status: 200, body: info({ role: null, needs_role: true }) },

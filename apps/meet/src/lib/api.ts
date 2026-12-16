@@ -9,16 +9,21 @@ import { API_URL } from '@/lib/config';
 export const LANGUAGES = ['en', 'ml', 'hi'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** Used when the product has no roles of its own. "other" means "not sure": the AI asks. */
 export const ROLES = ['accountant', 'sales', 'admin', 'other'] as const;
-export type Role = (typeof ROLES)[number];
+/** A role key of the product, for example "accountant" (the company can add its own). */
+export type Role = string;
+const RoleOptionSchema = z.object({ key: z.string(), name: z.string() });
+export type RoleOption = z.infer<typeof RoleOptionSchema>;
 
 const InviteInfoSchema = z.object({
   product_name: z.string(),
   product_slug: z.string(),
   customer_name: z.string(),
-  role: z.enum(ROLES).nullable(),
+  role: z.string().nullable(),
   language: z.enum(LANGUAGES).nullable(),
   needs_role: z.boolean(),
+  roles: z.array(RoleOptionSchema).default([]),
   mode: z.enum(['customer', 'teach']).default('customer'),
   presenter_name: z.string().default('Maya'),
   expires_at: z.string(),

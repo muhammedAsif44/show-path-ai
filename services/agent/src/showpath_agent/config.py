@@ -99,6 +99,12 @@ class Settings(BaseSettings):
     guide_video_match_threshold: float = 0.85
     # A missing video-arrow button is searched for again after this many seconds.
     guide_video_retry_s: float = 1.5
+    # "Now you try": seconds without progress before the next hint (sooner on a wrong page).
+    practice_hint_s: float = 20.0
+    practice_wrong_page_hint_s: float = 10.0
+    # Offer help after this long without speech or clicks, or after this many wrong clicks.
+    silence_help_s: float = 45.0
+    wrong_clicks_help: int = 3
 
     # The exam (evals): the strict judge that checks answers against the knowledge.
     # Free Groq by default. Keep the judge the same between runs (a new judge, new scores).

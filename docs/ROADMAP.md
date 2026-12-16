@@ -49,8 +49,8 @@ Done when: new user completes "Create invoice" following arrows only.
 - [ ] Malayalam + Hindi; label-exact rule; ₹/date normalisation (BUILT 2026-12-16; no real Malayalam/Hindi meeting yet)
 - [x] Pre-meeting check; per-meeting usage (BUILT 2026-12-16; no money dashboard)
 ### Phase 6 — Learning experience
-- [ ] Roles & plans; continue next time
-- [ ] Now-you-try + hints + stuck detection
+- [x] Roles & plans; continue next time (BUILT 2026-12-16; not tried in a spoken meeting)
+- [x] Now-you-try + hints + stuck detection (BUILT 2026-12-16; not tried in a spoken meeting)
 - [ ] Recap email/PDF; booking page
 ### Phase 7 — Support & insights
 - [ ] Handoff triggers + alerts; live view; staff join
@@ -85,3 +85,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: P12 finished: test questions in admin, test worker (pnpm run dev:evals), go-live gate; migration 0007.
 - 2026-12-16: P13 built: Simli/Anam avatar with voice fallback, Sarvam for ml/hi with auto-detect, speakable numbers, /check page, usage per meeting (migration 0008), first-step arrow fix.
 - 2026-12-16: menu paths on page cards (migration 0009): the arrow now leads through closed menus; Helper reads unconnected form labels.
+- 2026-12-16: P14 built: roles, plans, customers and progress (migration 0010), admin Learning plans page with AI draft, Plan tab fed by the agent, "Now you try" practice with 3 hint levels, help offers after silence or wrong clicks.

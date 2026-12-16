@@ -18,7 +18,17 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { ReactNode } from 'react';
 
-function Row({ id, number, children }: { id: string; number: number; children: ReactNode }) {
+function Row({
+  id,
+  number,
+  noun,
+  children,
+}: {
+  id: string;
+  number: number;
+  noun: string;
+  children: ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
   return (
     <li
@@ -29,11 +39,11 @@ function Row({ id, number, children }: { id: string; number: number; children: R
       <button
         type="button"
         className="mb-2 min-h-11 cursor-grab rounded-lg px-2 text-sm font-semibold hover:bg-ink/5"
-        aria-label={`Move step ${number}`}
+        aria-label={`Move ${noun.toLowerCase()} ${number}`}
         {...attributes}
         {...listeners}
       >
-        ⠿ Step {number}
+        ⠿ {noun} {number}
       </button>
       {children}
     </li>
@@ -44,7 +54,9 @@ export function StepList<T extends { uid: string }>({
   steps,
   onChange,
   render,
+  noun = 'Step',
 }: {
+  noun?: string;
   steps: T[];
   onChange: (steps: T[]) => void;
   render: (step: T, index: number) => ReactNode;
@@ -63,7 +75,7 @@ export function StepList<T extends { uid: string }>({
       <SortableContext items={steps.map((s) => s.uid)} strategy={verticalListSortingStrategy}>
         <ol>
           {steps.map((step, i) => (
-            <Row key={step.uid} id={step.uid} number={i + 1}>
+            <Row key={step.uid} id={step.uid} number={i + 1} noun={noun}>
               {render(step, i)}
             </Row>
           ))}

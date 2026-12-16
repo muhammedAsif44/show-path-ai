@@ -14,6 +14,7 @@ import {
   lookupInvite,
   ROLES,
   type InviteInfo,
+  type RoleOption,
   type Language,
 } from '@/lib/api';
 import {
@@ -37,6 +38,12 @@ const ROLE_LABELS = {
   admin: 'Admin',
   other: 'Other',
 } as const;
+
+/** The product's own roles (from the admin panel), plus "Not sure". Old fixed list if none. */
+function roleOptions(info: InviteInfo): RoleOption[] {
+  if (info.roles.length === 0) return ROLES.map((key) => ({ key, name: ROLE_LABELS[key] }));
+  return [...info.roles, { key: 'other', name: 'Not sure' }];
+}
 const LANGUAGE_LABELS: Record<Language, string> = {
   en: 'English',
   ml: 'Malayalam (മലയാളം)',
@@ -157,7 +164,8 @@ function JoinForm({
     event.preventDefault();
     if (submitting) return;
 
-    const found = validateJoin({ name, role, consent }, info.needs_role);
+    const allowed = roleOptions(info).map((r) => r.key);
+    const found = validateJoin({ name, role, consent }, info.needs_role, allowed);
     setErrors(found);
     const firstBad = (['name', 'role', 'consent'] as JoinField[]).find((f) => found[f]);
     if (firstBad) {
@@ -171,7 +179,7 @@ function JoinForm({
       const meeting = await createMeeting(code, {
         customerName: name.trim(),
         language,
-        ...(info.needs_role ? { role: asRole(role) } : {}),
+        ...(info.needs_role ? { role: asRole(role, allowed) } : {}),
       });
       saveMeeting({
         meetingId: meeting.meeting_id,
@@ -273,9 +281,9 @@ function JoinForm({
                 aria-describedby={errors.role ? 'join-role-error' : undefined}
               >
                 <option value="">Choose your role</option>
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
+                {roleOptions(info).map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.name}
                   </option>
                 ))}
               </NativeSelect>

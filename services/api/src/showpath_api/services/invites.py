@@ -8,9 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from showpath_api.config import Settings
+from showpath_api.db.session import set_company
 from showpath_api.logging import get_logger
 from showpath_api.models import Invite, Product
 from showpath_api.schemas.invites import InviteCreate, InviteCreated
+from showpath_api.services.progress import check_role
 
 log = get_logger()
 
@@ -47,6 +49,8 @@ async def create_invite(
         raise ProductNotFoundError(data.product_slug)
     if kind == "customer" and not product.is_live:
         raise NotLiveError(NOT_LIVE)
+    await set_company(session, product.company_id)
+    await check_role(session, product.id, data.role)
 
     code = new_code()
     days = data.expires_in_days or settings.invite_default_days

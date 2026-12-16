@@ -84,3 +84,9 @@
 
 ## Free providers (2026-12-16)
 - Brain: Gemini free tier with Groq as backup. Avatar: Anam (faster than Simli). Malayalam and Hindi: Sarvam.
+
+## Learning plan decisions (2026-12-16)
+- A plan item is done only after the customer does it alone in practice; being taught gives "taught".
+- Reaching hint level 3 (full guidance) still counts as done.
+- Customers are matched by email per company. Roles are per product; "other" means "not sure" and the AI asks.
+- Practice needs the Helper. Without it the guided task simply ends.

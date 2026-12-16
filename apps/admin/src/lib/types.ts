@@ -135,3 +135,17 @@ export interface TestRun {
   failures: string[];
   error: string;
 }
+
+/** A type of customer of a product (for learning plans), e.g. "Accountant". */
+export interface CustomerRole {
+  id: string;
+  key: string;
+  name: string;
+  items: number;
+}
+export interface PlanItem {
+  id: string;
+  workflow_id: string;
+  workflow_key: string;
+  title: string;
+}

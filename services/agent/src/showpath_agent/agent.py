@@ -70,6 +70,8 @@ from showpath_agent.messaging import (
     status_for,
     strip_markdown,
 )
+from showpath_agent.plan import PlanTracker
+from showpath_agent.plan_tools import build_plan_tools, start_practice
 from showpath_agent.presenter import Presenter, greeting_instructions
 from showpath_agent.prompts import build_instructions
 from showpath_agent.providers.avatar import Face
@@ -344,6 +346,7 @@ async def meeting(ctx: JobContext) -> None:
             progress=record_progress,
             locate=guide_locate,
             video_ready=lambda: watcher.sharing,
+            finished=lambda key, practice: task_finished(key, practice),
         ),
         GuideConfig(
             match_threshold=settings.guide_match_threshold,
@@ -353,9 +356,75 @@ async def meeting(ctx: JobContext) -> None:
             wrong_page_confirm_s=settings.guide_wrong_page_confirm_s,
             note_gap_s=settings.guide_note_gap_s,
             video_retry_s=settings.guide_video_retry_s,
+            practice_hint_s=settings.practice_hint_s,
+            practice_wrong_page_hint_s=settings.practice_wrong_page_hint_s,
+            silence_help_s=settings.silence_help_s,
+            wrong_clicks_help=settings.wrong_clicks_help,
         ),
         clock=time.monotonic,
     )
+
+    plan = PlanTracker()
+
+    def make_instructions() -> str:
+        return build_instructions(state, settings.product_name, presenter, plan.summary())
+
+    async def show_plan() -> None:
+        """Send the checklist to the Plan tab and tell the AI where the plan stands."""
+        if plan.items:
+            send(plan.message())
+        try:
+            await session.current_agent.update_instructions(make_instructions())
+        except RuntimeError:
+            pass  # the agent is not running yet; make_agent() reads the plan later
+
+    async def load_plan() -> None:
+        try:
+            plan.update_from(await knowledge.meeting_plan(state.meeting_id))
+        except KnowledgeError as error:
+            log.warning("plan not loaded: %s", error, extra=fields)
+            return
+        state.role = plan.role or state.role
+        await show_plan()
+
+    async def save_state(item_id: str, item_state: str) -> str:
+        return await knowledge.save_progress(state.meeting_id, item_id, item_state)
+
+    def say_or_tell(words: str, note: str) -> None:
+        # English: exact words. Other languages: the AI translates the note.
+        if state.language == "en":
+            session.say(words)
+        else:
+            session.generate_reply(instructions=note)
+
+    async def after_task(key: str, practice: bool) -> None:
+        try:
+            await plan.mark(key, "done" if practice else "taught", save_state)
+        except KnowledgeError as error:
+            log.warning("progress not saved: %s", error, extra=fields)
+        await show_plan()
+        if practice:
+            return
+        result = await start_practice(engine, knowledge, key, state.language)
+        if engine.practising:
+            say_or_tell(
+                "Well done. Now try it yourself. I will watch, and help if you get stuck.",
+                "TRY_IT: the guided task is finished. Say 'Now try it yourself' and that you will "
+                "watch and help if they get stuck. One or two short sentences.",
+            )
+        else:
+            log.info("no practice: %s", result, extra=fields)
+            session.generate_reply(
+                instructions="TASK_DONE: the customer finished the task. Congratulate them in one "
+                "short sentence and offer the next task of their plan."
+            )
+
+    def task_finished(key: str, practice: bool) -> bool:
+        """A task ended. Plan tasks: save progress, then practice. True = we do the talking."""
+        if plan.item_for(key) is None:
+            return False
+        spawn(after_task(key, practice))
+        return True
 
     async def load_page_titles() -> None:
         """Page ids -> titles, so "the customer is on Reports" can be said in words."""
@@ -502,11 +571,12 @@ async def meeting(ctx: JobContext) -> None:
     tools = [
         *build_tools(watcher, knowledge),
         *build_guide_tools(engine, knowledge, watcher, state, locator),
+        *build_plan_tools(engine, knowledge, state, plan, show_plan),
     ]
 
     def make_agent(**options: Any) -> Maya:
         return Maya(
-            instructions=build_instructions(state, settings.product_name, presenter),
+            instructions=make_instructions(),
             tools=tools,
             on_live_caption=lambda spoken: send(build_caption(spoken, state.language, final=False)),
             language=state.language,
@@ -518,6 +588,7 @@ async def meeting(ctx: JobContext) -> None:
         room=ctx.room, agent=agent, room_options=room_io.RoomOptions(audio_input=audio_input)
     )
 
+    spawn(load_plan())
     face = Face(session, meter.avatar_started, meter.avatar_stopped)
 
     def drop_face(reason: str) -> None:
@@ -553,6 +624,8 @@ async def meeting(ctx: JobContext) -> None:
     @session.on("user_input_transcribed")
     def on_transcript(event: UserInputTranscribedEvent) -> None:
         nonlocal turns
+        if event.is_final:
+            engine.customer_spoke()
         if not detect or not event.is_final or turns >= DETECT_TURNS:
             return
         turns += 1

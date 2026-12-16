@@ -31,6 +31,10 @@ class Meeting(Base):
         nullable=True,
         index=True,
     )
+    # The person, found by email: their plan progress follows them to the next meeting.
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("customers.id", ondelete="SET NULL"), nullable=True
+    )
     kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="customer")
     build_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     build_error: Mapped[str] = mapped_column(Text, nullable=False, server_default="")

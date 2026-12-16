@@ -1,9 +1,10 @@
 """The AI that writes the draft texts. Behind one interface: Gemini or Groq (free), or Claude."""
 
 import json
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 import httpx
+from pydantic import BaseModel
 
 from showpath_api.config import get_settings
 from showpath_api.schemas.teach import Written
@@ -11,6 +12,9 @@ from showpath_api.schemas.teach import Written
 
 class DraftError(Exception):
     """A plain reason shown to the person in the admin panel."""
+
+
+T = TypeVar("T", bound=BaseModel)
 
 
 class Drafter(Protocol):
@@ -28,14 +32,17 @@ class ChatDrafter:
         self._api_key, self._model, self._url = api_key, model, url
 
     async def write(self, system: str, recording: str) -> Written:
-        schema = json.dumps(Written.model_json_schema())
+        return await self.ask(system, recording, Written)
+
+    async def ask(self, system: str, text: str, output: type[T]) -> T:
+        schema = json.dumps(output.model_json_schema())
         body = {
             "model": self._model,
             "temperature": 0.2,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": f"{system}\nAnswer as JSON that fits: {schema}"},
-                {"role": "user", "content": recording},
+                {"role": "user", "content": text},
             ],
         }
         try:
@@ -57,7 +64,7 @@ class ChatDrafter:
         if response.status_code != 200:
             raise DraftError(f"The AI service answered with error {response.status_code}.")
         try:
-            return Written.model_validate_json(response.json()["choices"][0]["message"]["content"])
+            return output.model_validate_json(response.json()["choices"][0]["message"]["content"])
         except (ValueError, KeyError, IndexError):
             raise DraftError("The AI answer was not usable. Press Build again.") from None
 
@@ -67,6 +74,9 @@ class AnthropicDrafter:
         self._api_key, self._model = api_key, model
 
     async def write(self, system: str, recording: str) -> Written:
+        return await self.ask(system, recording, Written)
+
+    async def ask(self, system: str, text: str, output: type[T]) -> T:
         from anthropic import AnthropicError, AsyncAnthropic
 
         try:
@@ -75,8 +85,8 @@ class AnthropicDrafter:
                     model=self._model,
                     max_tokens=16000,
                     system=system,
-                    messages=[{"role": "user", "content": recording}],
-                    output_format=Written,
+                    messages=[{"role": "user", "content": text}],
+                    output_format=output,
                 )
         except (AnthropicError, ValueError):
             raise DraftError("The AI service failed. Press Build again.") from None
@@ -85,7 +95,8 @@ class AnthropicDrafter:
         return response.parsed_output
 
 
-def get_drafter() -> Drafter:
+def get_drafter() -> "ChatDrafter | AnthropicDrafter":
+    """Both also have ask(): any JSON answer (used by the learning-plan draft too)."""
     s = get_settings()
     if s.teach_llm_provider == "anthropic":
         key = s.anthropic_api_key.get_secret_value()

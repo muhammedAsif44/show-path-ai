@@ -163,7 +163,7 @@ async def test_old_style_request_with_product_slug_is_rejected(
 async def test_bad_input_is_422(client: AsyncClient, session: AsyncSession) -> None:
     await make_product(session)
     invite = await make_invite(session)
-    for change in ({"language": "fr"}, {"role": "wizard"}, {"customer_name": "   "}):
+    for change in ({"language": "fr"}, {"role": "no such role!"}, {"customer_name": "   "}):
         response = await client.post("/meetings", json={"invite_code": invite.code, **change})
         assert response.status_code == 422, change
     assert (await client.post("/meetings", json={})).status_code == 422

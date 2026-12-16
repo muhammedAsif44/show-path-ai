@@ -37,6 +37,7 @@ async function fakeApi(page: Page) {
     docs: [] as object[],
     saved: null as unknown,
     drafts: [draft] as object[],
+    plan: null as unknown,
   };
   await page.route('http://localhost:8000/**', async (route) => {
     const request = route.request();
@@ -90,7 +91,19 @@ async function fakeApi(page: Page) {
         steps: [step],
       });
     if (path.endsWith('/workflows'))
-      return json([{ id: 'w1', name: 'Create booking', description: '' }]);
+      return json([
+        { id: 'w1', key: 'create_booking', name: 'Create booking', description: '' },
+        { id: 'w2', key: 'check_in', name: 'Check a guest in', description: '' },
+      ]);
+    if (path.endsWith('/roles'))
+      return json([{ id: 'r1', key: 'accountant', name: 'Accountant', items: 0 }]);
+    if (path.endsWith('/roles/r1/plan/draft'))
+      return json({ workflow_ids: ['w2', 'w1'], reasons: ['Guests arrive first.', 'Then book.'] });
+    if (path.endsWith('/roles/r1/plan') && method === 'PUT') {
+      state.plan = request.postDataJSON();
+      return json([]);
+    }
+    if (path.endsWith('/roles/r1/plan')) return json([]);
     if (path.endsWith('/teach') && method === 'POST')
       return json({ join_url: 'http://meet.test/join/abc' }, 201);
     if (path.endsWith('/teach')) return json([]);
@@ -170,4 +183,23 @@ test('a passed test lets the manager go live', async ({ page }) => {
   await expect(page.getByText('Passed', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Go live' }).click();
   await expect(page.getByRole('button', { name: 'Take offline' })).toBeVisible();
+});
+
+test('build a learning plan with the AI draft', async ({ page }) => {
+  const state = await fakeApi(page);
+  state.products.push({
+    id: 'x1',
+    name: 'Orvyn PMS',
+    slug: 'orvynpms',
+    domains: [],
+    has_logo: false,
+  });
+  await page.goto('/p/x1/plans');
+  await expect(page.getByText('No tasks yet')).toBeVisible();
+  await page.getByRole('button', { name: 'AI draft from knowledge' }).click();
+  await expect(page.getByText('The AI suggested 2 tasks.')).toBeVisible();
+  await expect(page.getByText('Guests arrive first.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  expect(state.plan).toEqual({ workflow_ids: ['w2', 'w1'] });
 });

@@ -14,6 +14,7 @@ from showpath_api.routes import (
     invites,
     meetings,
     pages,
+    plans,
     presenter,
     products,
     share,
@@ -46,6 +47,8 @@ def create_app() -> FastAPI:
     for module in (auth, team, products, pages, workflows, presenter, share, teach, evals):
         app.include_router(module.router)
     app.include_router(evals.worker)
+    app.include_router(plans.router)
+    app.include_router(plans.agent)
     return app
 
 

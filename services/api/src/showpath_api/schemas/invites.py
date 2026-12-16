@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from showpath_api.schemas.common import Language, Role
 from showpath_api.schemas.meetings import Name
+from showpath_api.schemas.plans import RoleOption
 
 
 class InviteCreate(BaseModel):
@@ -49,6 +50,7 @@ class InviteInfo(BaseModel):
     role: Role | None
     language: Language | None
     needs_role: bool
+    roles: list[RoleOption] = []  # the product's roles, for the join form
     mode: Literal["customer", "teach"] = "customer"
     presenter_name: str = "Maya"
     expires_at: datetime

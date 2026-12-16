@@ -10,7 +10,7 @@ PROMPTS_DIR = Path(__file__).parent
 
 
 def build_instructions(
-    state: MeetingState, product: str, presenter: Presenter | None = None
+    state: MeetingState, product: str, presenter: Presenter | None = None, plan: str = ""
 ) -> str:
     """Fill the presenter template for one meeting."""
     template = (PROMPTS_DIR / "presenter.md").read_text(encoding="utf-8")
@@ -26,4 +26,6 @@ def build_instructions(
     }
     for key, value in values.items():
         template = template.replace(key, value)
+    if plan:  # from plan.PlanTracker.summary(): the customer's learning plan
+        template += f"\n\n## Learning plan\n{plan}\n"
     return template

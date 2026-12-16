@@ -19,6 +19,7 @@ from showpath_api.security import (
     require_role,
 )
 from showpath_api.services import invites as invites_service
+from showpath_api.services.progress import UnknownRoleError
 
 router = APIRouter(prefix="/products/{product_id}", tags=["share"])
 
@@ -40,6 +41,8 @@ async def create_customer_invite(
         return await invites_service.create_invite(session, settings, data)
     except invites_service.NotLiveError as error:
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+    except UnknownRoleError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown role") from None
 
 
 @router.get("/meetings")

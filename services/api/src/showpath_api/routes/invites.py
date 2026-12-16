@@ -13,6 +13,7 @@ from showpath_api.schemas.invites import InviteCreate, InviteCreated, InviteInfo
 from showpath_api.security import require_admin_key
 from showpath_api.services import invites as invites_service
 from showpath_api.services.invites import InviteInvalidError
+from showpath_api.services.progress import UnknownRoleError, role_options
 
 router = APIRouter(prefix="/invites", tags=["invites"])
 
@@ -27,6 +28,8 @@ async def create_invite(body: InviteCreate, session: Session, settings: Config) 
         return await invites_service.create_invite(session, settings, body)
     except invites_service.NotLiveError as error:
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+    except UnknownRoleError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown role") from None
     except invites_service.ProductNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found") from None
 
@@ -55,6 +58,9 @@ async def lookup_invite(body: InviteLookup, session: Session) -> InviteInfo:
             "role": invite.role,
             "language": invite.language,
             "needs_role": invite.role is None,
+            "roles": [
+                {"key": k, "name": n} for k, n in await role_options(session, invite.product_id)
+            ],
             "mode": invite.kind,
             "presenter_name": presenter.name if presenter else "Maya",
             "expires_at": invite.expires_at,

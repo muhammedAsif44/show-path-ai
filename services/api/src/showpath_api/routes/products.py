@@ -12,6 +12,7 @@ from showpath_api.knowledge.storage import Storage, get_storage
 from showpath_api.models import Product
 from showpath_api.schemas.admin import ProductBody, ProductOut
 from showpath_api.security import EVERYONE, MANAGERS, Db, Member, owned_product, require_role
+from showpath_api.services.progress import add_default_roles
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -47,6 +48,8 @@ async def create_product(body: ProductBody, member: Manager, session: Db) -> Pro
     product = Product(company_id=member.company_id, **body.model_dump())
     session.add(product)
     try:
+        await session.flush()
+        await add_default_roles(session, member.company_id, product.id)
         await session.commit()
     except IntegrityError:
         raise HTTPException(status.HTTP_409_CONFLICT, SLUG_TAKEN) from None

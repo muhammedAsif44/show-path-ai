@@ -42,6 +42,7 @@ from showpath_protocol import (
 
 from showpath_agent.guide_matcher import MatchResult, is_same_click, match_target
 from showpath_agent.messaging import build_arrow_clear, build_arrow_show, build_status
+from showpath_agent.practice import ARROW, FULL, TIP, HintLadder
 from showpath_agent.video_arrow import Box, VideoMatch, boxes_close
 
 MAX_LABEL = 40
@@ -71,6 +72,12 @@ class GuideConfig:
     note_gap_s: float = 8.0
     # Video mode: how soon to look again for a button that OCR did not find.
     video_retry_s: float = 1.5
+    # "Now you try" practice: no progress for this long -> next hint level.
+    practice_hint_s: float = 20.0
+    practice_wrong_page_hint_s: float = 10.0
+    # Outside practice: offer help after a long quiet time, or after this many wrong clicks.
+    silence_help_s: float = 45.0
+    wrong_clicks_help: int = 3
 
 
 @dataclass(frozen=True)
@@ -89,6 +96,9 @@ class GuideOutputs:
     # through GuideEngine.on_video_match(token, match). None = video mode is not available.
     locate: Callable[[StepTarget, int], None] | None = None
     video_ready: Callable[[], bool] | None = None  # is a screen being shared?
+    # A task was finished: (workflow key, was it practice). Returns True if the caller speaks
+    # about it (the learning plan), so the engine stays quiet.
+    finished: Callable[[str, bool], bool] | None = None
 
 
 def short_label(narration: str, fallback: str) -> str:
@@ -147,11 +157,26 @@ class GuideEngine:
         self._pause_reason: str | None = None
         self._last_note: dict[str, float] = {}
 
+        # "Now you try": the customer does the task alone; help comes up a ladder of hints.
+        self._practice = False
+        self._ladder: HintLadder | None = None
+        self._wrong_clicks = 0
+        self._last_activity = clock()
+        self._silence_offered = False
+
         # A single arrow outside a workflow (the show_arrow / wait_for_click tools).
         self._adhoc: tuple[str, PageElement] | None = None
         self._adhoc_future: asyncio.Future[bool] | None = None
 
     # ------------------------------------------------------------------ read-only views
+
+    @property
+    def practising(self) -> bool:
+        return self._practice and self.active
+
+    @property
+    def hint_level(self) -> int:
+        return self._ladder.level if self._ladder else 0
 
     @property
     def state(self) -> GuideState:
@@ -213,19 +238,31 @@ class GuideEngine:
 
     # ------------------------------------------------------------------ starting and stopping
 
-    def start(self, workflow: Workflow, language: str = "en") -> str:
-        """Begin a task. Returns a short sentence about what happened (for the AI's tool result)."""
+    def start(self, workflow: Workflow, language: str = "en", practice: bool = False) -> str:
+        """Begin a task. Returns a short sentence about what happened (for the AI's tool result).
+
+        practice=True: "Now you try". No arrows; the engine only watches, and hints come when the
+        customer is stuck. Needs the Helper, because only the Helper reports clicks."""
         if not workflow.steps:
             return "That task has no steps, so it cannot be guided."
         if not self.can_point:
             return "No arrow can be shown: the Helper is not connected and no screen is shared."
+        if practice and self.mode != "dom":
+            return "Practice needs the Showpath Helper, because only the Helper can see clicks."
         self._hide_arrow()  # an arrow of an earlier task must not stay on the screen
         self._reset_run()
+        self._practice = practice
+        if practice:
+            self._ladder = HintLadder(
+                self._cfg.practice_hint_s, self._cfg.practice_wrong_page_hint_s, self._clock()
+            )
         self._workflow = workflow
         self._language = language
         self._index = 0
         self._record("workflow_started", None, f"{len(workflow.steps)} steps")
         self._begin_step(after_click=False)
+        if practice:
+            return f"Practice of '{workflow.name}' started: no arrows, hints only if stuck."
         return f"Guiding '{workflow.name}' ({len(workflow.steps)} steps)."
 
     def stop(self) -> None:
@@ -253,6 +290,8 @@ class GuideEngine:
     def on_screen(self, elements: list[PageElement], page_id: str | None, url: str | None) -> None:
         """A new page.snapshot (and the page it was matched to) arrived."""
         self._elements = list(elements)
+        if page_id != self._page_id:
+            self._activity()
         self._page_id = page_id
         self._screen_at = self._clock()
         self._awaiting_screen = False
@@ -288,6 +327,7 @@ class GuideEngine:
 
     def on_click(self, clicked: ClickedElement) -> None:
         """The customer clicked something on the product page."""
+        self._activity()
         step = self.step
         if self._state is GuideState.WAITING_CLICK and step is not None:
             expected = self._matched.element if self._matched else None
@@ -300,6 +340,19 @@ class GuideEngine:
                 self._state = GuideState.CHECKING
                 self._awaiting_screen = True
                 self._settle_since = self._clock()
+                if not self._guided_now():
+                    return  # practice: trying things is part of learning; the hint timer runs on
+                self._wrong_clicks += 1
+                if self._wrong_clicks >= self._cfg.wrong_clicks_help:
+                    self._wrong_clicks = 0
+                    self._note(
+                        "help_offer",
+                        "HELP_OFFER: the customer clicked the wrong button several times. Ask in "
+                        "one short, kind sentence if they want you to explain it another way, or "
+                        "to connect a person from the team.",
+                        force=True,
+                    )
+                    return
                 self._note(
                     "wrong_click",
                     "WRONG_CLICK: the customer clicked a different button than the one the arrow "
@@ -349,6 +402,13 @@ class GuideEngine:
         """Call about twice a second: lets waits (missing button, wrong page, settling) run out."""
         if self._state is not GuideState.IDLE:
             self._evaluate()
+            self._practice_hints()
+        elif self._adhoc is None:
+            self._offer_help_after_silence()
+
+    def customer_spoke(self) -> None:
+        """The customer said something (the agent calls this): they are not stuck in silence."""
+        self._activity()
 
     # ------------------------------------------------------------------ single arrows (tools)
 
@@ -424,6 +484,8 @@ class GuideEngine:
         self._wrong_since = None
         if self._state is GuideState.WRONG_PAGE:
             self._hide_arrow()  # the "go back" arrow is no longer needed
+            if self._ladder is not None:
+                self._ladder.progress(now)  # reaching the right page is progress
         self._point(step, now)
 
     def _starts_here(self, step: WorkflowStep) -> bool:
@@ -451,6 +513,12 @@ class GuideEngine:
             return
 
         self._missing_since = None
+        if not self._guided_now():
+            # Practice: know where the button is, but show nothing and say nothing.
+            self._matched = result
+            self._pause_reason = None
+            self._state = GuideState.WAITING_CLICK
+            return
         same_arrow = (
             self._arrow_step == step.id
             and self._arrow_mode == "dom"
@@ -607,6 +675,11 @@ class GuideEngine:
             return
         if now - self._wrong_since < self._cfg.wrong_page_confirm_s:
             return
+        if not self._guided_now():
+            self._hide_arrow()
+            self._matched = None
+            self._state = GuideState.WRONG_PAGE  # quietly: the hint ladder decides when to help
+            return
         if self._state is GuideState.WRONG_PAGE:
             self._point_menu(step)  # the menu may have opened: move the arrow deeper
             return  # already told them
@@ -713,6 +786,9 @@ class GuideEngine:
         self._wrong_since = None
         self._pause_reason = None
         self._out.progress(self._workflow.id, step.id)
+        self._wrong_clicks = 0
+        if self._ladder is not None:
+            self._ladder.next_step(self._clock())
         if after_click:
             # The click probably changed the page. Wait (a little) for the Helper's new screen.
             if self.mode == "video":
@@ -725,21 +801,103 @@ class GuideEngine:
         self._evaluate()
 
     def _finish(self, workflow: Workflow) -> None:
-        self._record("workflow_done", None, None)
+        practice = self._practice
+        self._record("practice_done" if practice else "workflow_done", None, None)
         self._out.send(build_arrow_clear())
         self._out.progress(None, None)
+        self._reset_run()
+        handled = self._out.finished(workflow.id, practice) if self._out.finished else False
+        if practice:
+            self._note(
+                "done",
+                f"PRACTICE_DONE: the customer finished '{workflow.name}' by themselves. Say "
+                "'Well done!' and praise them in one short sentence.",
+                force=True,
+                spoken="Well done! You did it yourself.",
+            )
+            return
+        if handled:
+            return
         self._note(
             "done",
             f"TASK_DONE: the customer finished '{workflow.name}'. Congratulate them in one short "
             "sentence and ask what they would like to learn next.",
             force=True,
         )
-        self._reset_run()
+
+    # ------------------------------------------------------------------ practice and help
+
+    def _guided_now(self) -> bool:
+        """Arrows and spoken steps are on: always outside practice, in practice from level 2."""
+        return not self._practice or self._ladder is None or self._ladder.level >= ARROW
+
+    def _practice_hints(self) -> None:
+        step, ladder = self.step, self._ladder
+        if step is None or ladder is None or not self._practice:
+            return
+        if self._state in (GuideState.PAUSED, GuideState.IDLE):
+            return
+        wrong_page = not self._page_is_right(step)
+        level = ladder.due(self._clock(), wrong_page)
+        if level is None:
+            return
+        self._record("hint", step.id, f"level {level}")
+        if level == TIP:
+            tip = self._tip(step, wrong_page)
+            self._note(
+                "hint",
+                f"PRACTICE_HINT: the customer seems stuck. Give only this short tip, in one "
+                f"sentence, without doing the step for them: {tip}",
+                force=True,
+                spoken=tip,
+            )
+            return
+        # Level 2 (arrow for this step) or 3 (guide to the end): show it like a normal guide.
+        self._said_step = None
+        self._wrong_since = None
+        self._state = GuideState.STEP_ACTIVE
+        if level == FULL:
+            self._note(
+                "hint",
+                "PRACTICE_FULL: the customer is still stuck. Say in one short, kind sentence that "
+                "you will now show each step.",
+                force=True,
+                spoken="No problem, I will show you each step now.",
+            )
+        self._evaluate()
+
+    def _tip(self, step: WorkflowStep, wrong_page: bool) -> str:
+        menu = self._menus.get(step.page_id, [])
+        if wrong_page and menu:
+            return f"It's under {menu[0]} in the menu."
+        if wrong_page:
+            return f"It happens on the {self._title(step.page_id)} page."
+        return f"Look for '{step.target.text}' on this page."
+
+    def _activity(self) -> None:
+        self._last_activity = self._clock()
+        self._silence_offered = False
+
+    def _offer_help_after_silence(self) -> None:
+        if self._silence_offered or self._screen_at is None:
+            return  # nothing shared yet: the customer may still be setting up
+        if self._clock() - self._last_activity < self._cfg.silence_help_s:
+            return
+        self._silence_offered = True
+        self._note(
+            "silence",
+            "QUIET: the customer has not spoken or clicked for a while. Ask in one short, kind "
+            "sentence if they need help with anything.",
+            force=True,
+        )
 
     # ------------------------------------------------------------------ small helpers
 
     def _reset_run(self) -> None:
         self._state = GuideState.IDLE
+        self._practice = False
+        self._ladder = None
+        self._wrong_clicks = 0
         self._workflow = None
         self._index = 0
         self._matched = None

@@ -76,6 +76,35 @@ class KnowledgeClient:
         if response.status_code != 204:
             raise KnowledgeError(f"HTTP {response.status_code}")
 
+    async def meeting_plan(self, meeting_id: str) -> dict[str, Any]:
+        """The customer's learning plan with saved progress (also from earlier meetings)."""
+        response = await self._call(
+            "GET", f"/internal/meetings/{meeting_id}/plan", params={"product_id": self._product_id}
+        )
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        plan: dict[str, Any] = response.json()
+        return plan
+
+    async def set_role(self, meeting_id: str, role: str) -> dict[str, Any] | None:
+        """Save the role the customer told us. None: not one of the product's roles."""
+        body = {"product_id": self._product_id, "role": role}
+        response = await self._call("PUT", f"/internal/meetings/{meeting_id}/role", json=body)
+        if response.status_code == 422:
+            return None
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        plan: dict[str, Any] = response.json()
+        return plan
+
+    async def save_progress(self, meeting_id: str, item_id: str, state: str) -> str:
+        body = {"product_id": self._product_id, "state": state}
+        url = f"/internal/meetings/{meeting_id}/progress/{item_id}"
+        response = await self._call("PUT", url, json=body)
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        return str(response.json()["state"])
+
     async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
         response = await self._call(
             "POST",
