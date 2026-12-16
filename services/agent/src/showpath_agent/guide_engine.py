@@ -116,6 +116,7 @@ class GuideEngine:
         self._workflow: Workflow | None = None
         self._index = 0
         self._language = "en"
+        self._menus: dict[str, list[str]] = {}
 
         # What the Helper last told us about the page.
         self._elements: list[PageElement] = []
@@ -205,6 +206,10 @@ class GuideEngine:
 
     def set_page_titles(self, titles: dict[str, str]) -> None:
         self._titles = titles
+
+    def set_page_menus(self, menus: dict[str, list[str]]) -> None:
+        """Page id -> menu names that lead there, e.g. ["Front desk", "New booking"]."""
+        self._menus = menus
 
     # ------------------------------------------------------------------ starting and stopping
 
@@ -603,6 +608,7 @@ class GuideEngine:
         if now - self._wrong_since < self._cfg.wrong_page_confirm_s:
             return
         if self._state is GuideState.WRONG_PAGE:
+            self._point_menu(step)  # the menu may have opened: move the arrow deeper
             return  # already told them
         workflow = self._workflow
         if workflow is None:
@@ -623,6 +629,28 @@ class GuideEngine:
             spoken=f"This step is on the {expected} page. To get there, {way_back}.",
         )
 
+    def _point_menu(self, step: WorkflowStep) -> str | None:
+        """Point at the deepest menu name of the way to the step's page that is visible now."""
+        if self.mode != "dom":
+            return None
+        for name in reversed(self._menus.get(step.page_id, [])):
+            wanted = name.casefold()
+            for element in self._elements:
+                if wanted not in (
+                    (element.text or "").strip().casefold(),
+                    (element.aria_label or "").strip().casefold(),
+                ):
+                    continue
+                arrow = f"{step.id}-menu-{wanted}"
+                if self._arrow_step != arrow:
+                    self._out.send(
+                        build_arrow_show(arrow, name[:MAX_LABEL], _arrow_target(element))
+                    )
+                    self._arrow_step, self._arrow_mode = arrow, "dom"
+                    self._out.send(build_status("waiting_click"))
+                return name
+        return None
+
     def _way_back(self, step: WorkflowStep) -> str:
         """Tell how to return, and point at the button that does it if it is on this page."""
         expected = self._title(step.page_id)
@@ -640,6 +668,9 @@ class GuideEngine:
                 self._arrow_step = f"{step.id}-back"
                 return f"click '{previous.target.text}' (the arrow shows it)"
             return f"click '{previous.target.text}'"
+        name = self._point_menu(step)
+        if name:
+            return f"click '{name}' in the menu (the arrow shows it)"
         return f"open '{expected}' from the menu"
 
     def _skip_ahead(self, step: WorkflowStep) -> bool:

@@ -260,3 +260,18 @@ def test_a_first_button_already_on_this_page_gets_the_arrow_at_once() -> None:
     assert state_of(rig.engine) is GuideState.WAITING_CLICK
     assert rig.rec.arrows()[-1].target.text == "Sales"
     assert not any(t.startswith("This step is on") for t in rig.rec.said)
+
+
+def test_on_the_wrong_page_the_arrow_follows_the_menu() -> None:
+    rig = Rig()
+    rig.engine.set_page_menus({"invoices-list": ["Sales", "New Invoice"]})
+    rig.screen(DASHBOARD, "dashboard")
+    rig.engine.start(workflow(), "en")
+    rig.screen(INVOICES, "invoices-list")  # step 2 now
+    rig.screen(REPORTS, "reports")
+    rig.wait(2.0)
+    assert state_of(rig.engine) is GuideState.WRONG_PAGE
+    assert rig.rec.arrows()[-1].target.text == "Sales"  # open the menu first
+    rig.screen([el("e-n", "New Invoice"), *REPORTS], "reports")  # the menu opened
+    rig.wait(1.0)
+    assert rig.rec.arrows()[-1].target.text == "New Invoice"

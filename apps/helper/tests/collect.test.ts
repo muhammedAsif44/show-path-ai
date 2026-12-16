@@ -168,4 +168,12 @@ describe('form fields', () => {
     expect(data.every((d) => d.text === '')).toBe(true);
     expect(JSON.stringify(data)).not.toContain('SECRET');
   });
+
+  it('use the label next to the box when the app did not connect them', () => {
+    document.body.innerHTML = `
+      <div><label>Guest Name *</label><div><input placeholder="Enter guest full name" value="SECRET" /></div></div>
+      <div><label>Two fields</label><input placeholder="first" /><input placeholder="second" /></div>`;
+    const names = collect({ offset: OFFSET }).map((f) => f.data.aria_label);
+    expect(names).toEqual(['Guest Name *', 'first', 'second']);
+  });
 });

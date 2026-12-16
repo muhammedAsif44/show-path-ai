@@ -50,6 +50,7 @@ def _out(p: PageCard) -> PageOut:
             "headings": p.headings,
             "description": p.description,
             "elements": p.elements,
+            "menu_path": p.menu_path,
             "has_screenshot": bool(p.screenshot_key),
         }
     )
@@ -65,6 +66,7 @@ async def _page(session: AsyncSession, product_id: uuid.UUID, page_id: uuid.UUID
 def _fill(page: PageCard, body: PageBody) -> None:
     page.title, page.url_pattern = body.title, body.url_pattern
     page.headings, page.description = list(body.headings), body.description
+    page.menu_path = list(body.menu_path)
     page.elements = [e.model_dump(exclude_none=True) for e in body.elements]
 
 

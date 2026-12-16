@@ -292,6 +292,10 @@ export const PageCardSchema = z
         })
         .strict(),
     ),
+    menu_path: z
+      .array(z.string().min(1))
+      .describe('Menu names to click, in order, to reach this page.')
+      .optional(),
     screenshot_key: z
       .string()
       .min(1)

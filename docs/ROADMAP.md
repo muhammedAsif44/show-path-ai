@@ -84,3 +84,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: P12 first half: teach sessions (quiet recorder), draft builder job, review and publish in admin; migration 0006. Test-the-AI score and go-live gate still to do.
 - 2026-12-16: P12 finished: test questions in admin, test worker (pnpm run dev:evals), go-live gate; migration 0007.
 - 2026-12-16: P13 built: Simli/Anam avatar with voice fallback, Sarvam for ml/hi with auto-detect, speakable numbers, /check page, usage per meeting (migration 0008), first-step arrow fix.
+- 2026-12-16: menu paths on page cards (migration 0009): the arrow now leads through closed menus; Helper reads unconnected form labels.

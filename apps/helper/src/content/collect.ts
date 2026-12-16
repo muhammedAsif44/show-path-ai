@@ -60,6 +60,18 @@ export function clean(text: string | null | undefined, max = MAX_TEXT): string {
 const FIELDS =
   'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="password"]), textarea, select';
 
+/** A <label> next to the field but not connected to it (many apps forget the `for` attribute).
+ *  Only when the box around them holds exactly one field, so we never take a neighbour's name. */
+function nearbyLabel(el: Element): string {
+  let box = el.parentElement;
+  for (let depth = 0; box && depth < 3; depth += 1, box = box.parentElement) {
+    if (box.querySelectorAll(FIELDS).length !== 1) return '';
+    const labels = box.querySelectorAll('label:not([for])');
+    if (labels.length === 1 && !labels[0]?.querySelector(FIELDS)) return clean(labels[0]?.textContent);
+  }
+  return '';
+}
+
 /** The fixed label of a form field: aria, <label> (without the field inside it) or placeholder. */
 function fieldName(el: Element): string {
   const label = (el as HTMLInputElement).labels?.[0]?.cloneNode(true) as HTMLElement | undefined;
@@ -67,6 +79,7 @@ function fieldName(el: Element): string {
   return (
     clean(el.getAttribute('aria-label')) ||
     clean(label?.textContent) ||
+    nearbyLabel(el) ||
     clean(el.getAttribute('placeholder')) ||
     clean(el.getAttribute('title'))
   );

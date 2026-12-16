@@ -29,6 +29,9 @@
           "role": "button",
           "purpose": "Shows recent activity for the last 30 days."
         }
+      ],
+      "menu_path": [
+        "Dashboard"
       ]
     },
     {
@@ -117,6 +120,10 @@
           "role": "menuitem",
           "purpose": "In the row menu: cancels the booking."
         }
+      ],
+      "menu_path": [
+        "Front desk",
+        "Bookings"
       ]
     },
     {
@@ -192,6 +199,10 @@
           "role": "button",
           "purpose": "Saves the reservation on the last step."
         }
+      ],
+      "menu_path": [
+        "Front desk",
+        "New Booking"
       ]
     },
     {
@@ -257,6 +268,10 @@
           "role": "button",
           "purpose": "Rejects a deletion request."
         }
+      ],
+      "menu_path": [
+        "Front desk",
+        "Approval Queue"
       ]
     },
     {
@@ -319,6 +334,10 @@
           "role": "button",
           "purpose": "Collapses all room groups."
         }
+      ],
+      "menu_path": [
+        "Front desk",
+        "Room Calendar"
       ]
     },
     {
@@ -342,6 +361,10 @@
           "role": "button",
           "purpose": "Shows the history of VIP guests."
         }
+      ],
+      "menu_path": [
+        "Front desk",
+        "Guests"
       ]
     },
     {
@@ -399,6 +422,10 @@
           "role": "button",
           "purpose": "Filters rooms that need cleaning."
         }
+      ],
+      "menu_path": [
+        "Rooms",
+        "Rooms & Units"
       ]
     },
     {
@@ -453,6 +480,10 @@
           "role": "combobox",
           "purpose": "Filters by room category."
         }
+      ],
+      "menu_path": [
+        "Rooms",
+        "Housekeeping & Operations"
       ]
     },
     {
@@ -512,6 +543,10 @@
           "role": "searchbox",
           "purpose": "Finds an invoice."
         }
+      ],
+      "menu_path": [
+        "Money",
+        "Invoices & Billing"
       ]
     },
     {
@@ -568,6 +603,10 @@
           "role": "button",
           "purpose": "Chooses a custom date range."
         }
+      ],
+      "menu_path": [
+        "Money",
+        "Cash book"
       ]
     },
     {
@@ -620,6 +659,10 @@
           "role": "searchbox",
           "purpose": "Finds an agency."
         }
+      ],
+      "menu_path": [
+        "Money",
+        "Agencies & TAC"
       ]
     },
     {
@@ -675,6 +718,9 @@
           "role": "button",
           "purpose": "Exports the reports to PDF."
         }
+      ],
+      "menu_path": [
+        "Reports"
       ]
     },
     {
@@ -726,6 +772,9 @@
           "role": "tab",
           "purpose": "Light or dark, English or Malayalam."
         }
+      ],
+      "menu_path": [
+        "Settings"
       ]
     }
   ]

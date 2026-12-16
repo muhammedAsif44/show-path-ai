@@ -18,13 +18,14 @@ import { api, API_URL, fileForm } from '@/lib/api';
 import { lines, pageForm, problem } from '@/lib/forms';
 import { canEditKnowledge, type PageBody, type PageCard, type PageElement } from '@/lib/types';
 
-const BLANK: PageBody = { title: '', url_pattern: '', headings: [], description: '', elements: [] };
+const BLANK: PageBody = { title: '', url_pattern: '', headings: [], description: '', menu_path: [], elements: [] };
 
 const bodyOf = (p: PageCard): PageBody => ({
   title: p.title,
   url_pattern: p.url_pattern,
   headings: p.headings,
   description: p.description,
+  menu_path: p.menu_path,
   elements: p.elements,
 });
 
@@ -35,6 +36,7 @@ function Editor({ page, onClose }: { page: PageCard | null; onClose: () => void 
   const [saved, setSaved] = useState(page);
   const [form, setForm] = useState<PageBody>(page ? bodyOf(page) : BLANK);
   const [headings, setHeadings] = useState(form.headings.join('\n'));
+  const [menu, setMenu] = useState((form.menu_path ?? []).join('\n'));
   const [drawing, setDrawing] = useState<number | null>(null);
   const [shot, setShot] = useState(0); // changes the image address after a new upload
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -66,7 +68,7 @@ function Editor({ page, onClose }: { page: PageCard | null; onClose: () => void 
     set({ elements: form.elements.map((e, n) => (n === i ? { ...e, ...changes } : e)) });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const body = { ...form, headings: lines(headings) };
+    const body = { ...form, headings: lines(headings), menu_path: lines(menu) };
     const bad = problem(pageForm, body);
     setInvalid(bad);
     if (!bad) save.mutate(body);
@@ -92,6 +94,12 @@ function Editor({ page, onClose }: { page: PageCard | null; onClose: () => void 
             hint="One per line"
             value={headings}
             onChange={(e) => setHeadings(e.target.value)}
+          />
+          <Textarea
+            label="Menu path to this page"
+            hint="One menu name per line, in click order. For example: Front desk, then New booking."
+            value={menu}
+            onChange={(e) => setMenu(e.target.value)}
           />
           <Textarea
             label="Description"

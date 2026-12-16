@@ -103,6 +103,7 @@ class PageBody(Body):
     url_pattern: Short
     headings: Annotated[list[Short], Field(max_length=30)] = []
     description: Long = ""
+    menu_path: Annotated[list[Short], Field(max_length=5)] = []
     elements: Annotated[list[ElementBody], Field(max_length=100)] = []
 
 

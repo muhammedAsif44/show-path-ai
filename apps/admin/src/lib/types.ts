@@ -37,6 +37,7 @@ export interface PageBody {
   url_pattern: string;
   headings: string[];
   description: string;
+  menu_path: string[];
   elements: PageElement[];
 }
 export interface PageCard extends PageBody {

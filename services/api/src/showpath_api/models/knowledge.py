@@ -59,6 +59,8 @@ class PageCard(Base):
     title: Mapped[str] = mapped_column(Text, nullable=False)
     headings: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}")
     description: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    # Menu names to click to get here, e.g. ["Front desk", "New booking"].
+    menu_path: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}")
     elements: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, server_default="[]"
     )

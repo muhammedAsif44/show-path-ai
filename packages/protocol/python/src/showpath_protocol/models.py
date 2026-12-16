@@ -401,6 +401,10 @@ class PageCard(BaseModel):
     headings: list[str]
     description: str
     elements: list[PageCardElement]
+    menu_path: Annotated[
+        list[Annotated[str, StringConstraints(min_length=1)]] | None,
+        Field(description="Menu names to click, in order, to reach this page."),
+    ] = None
     screenshot_key: Annotated[
         str | None,
         Field(

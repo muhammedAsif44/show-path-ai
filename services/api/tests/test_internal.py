@@ -112,7 +112,8 @@ async def test_list_pages_returns_the_products_page_cards(
     body = (await client.get(url, headers=AUTH)).json()
     keys = [p["key"] for p in body["pages"]]
     assert "invoices-list" in keys and keys == sorted(keys)
-    assert set(body["pages"][0]) == {"key", "title", "headings", "description", "elements"}
+    fields = {"key", "title", "headings", "description", "elements", "menu_path"}
+    assert set(body["pages"][0]) == fields
     one = (await client.get(url, headers=AUTH, params={"limit": 1})).json()
     assert len(one["pages"]) == 1
     missing = await client.get(f"/internal/pages/{uuid.uuid4()}", headers=AUTH)

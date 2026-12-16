@@ -359,11 +359,12 @@ async def meeting(ctx: JobContext) -> None:
     async def load_page_titles() -> None:
         """Page ids -> titles, so "the customer is on Reports" can be said in words."""
         try:
-            pages = await knowledge.list_pages(settings.eyes_candidates)
+            pages = await knowledge.list_pages(30)  # every page: names and menu paths
         except Exception as error:  # the guide still works, it only names pages by id
             log.warning("could not load page titles: %s", type(error).__name__, extra=fields)
             return
         engine.set_page_titles({str(p["key"]): str(p.get("title", p["key"])) for p in pages})
+        engine.set_page_menus({str(p["key"]): list(p.get("menu_path") or []) for p in pages})
 
     async def run_engine_clock() -> None:
         while True:  # lets waits run out: missing button, wrong page, "settling" after a click

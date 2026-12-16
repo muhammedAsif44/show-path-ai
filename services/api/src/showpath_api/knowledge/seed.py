@@ -128,6 +128,7 @@ async def load_seed(
             row.description = page.description
             row.elements = [e.model_dump() for e in page.elements]
             row.screenshot_key = page.screenshot_key
+            row.menu_path = list(page.menu_path or [])
             session.add(row)
             page_rows[page.id] = row
         await session.flush()

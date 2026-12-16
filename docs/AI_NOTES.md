@@ -637,3 +637,11 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Tested.** Unit tests, and a live meeting with no avatar or Sarvam keys: it fell back to voice and saved the usage. NOT tested: a real Simli or Anam face, Sarvam speech, a real Malayalam or Hindi conversation, the check page with a real microphone.
 
 **Follow-up test (2026-12-16).** Without new keys: ElevenLabs voice to Groq Whisper understood Hindi well and Malayalam only roughly (words garbled, language still detected); ₹1,250 was heard right in Malayalam, as 1215 in Hindi. The check page showed all green in Chrome with a test microphone. The arrow fix does NOT help on the real Orvyn PMS dashboard: "New Booking" is inside the closed "Front desk" menu, so no arrow is drawn.
+
+## 30. The arrow follows the menu (2026-12-16) - BUILT
+
+**Problem.** A task often starts on another page. The button is hidden inside a closed menu, so no arrow could be drawn.
+
+**Fix.** Each page card has a `menu_path` (for example Front desk, then New Booking). When the customer is on the wrong page, the engine points at the deepest of those names that is visible, and moves the arrow as the menu opens. No AI is involved. The Helper also reads a form label that the app did not connect to its box.
+
+**Tested on the real Orvyn PMS with the real Helper.** Front desk arrow, then New Booking arrow, then the Guest Name box is found. NOT tested: later booking steps, other tasks, a spoken meeting (AI limit), video mode (no menu arrows there).

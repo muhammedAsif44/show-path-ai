@@ -189,6 +189,7 @@ async def list_pages(
                 "headings": p.headings,
                 "description": p.description,
                 "elements": p.elements,
+                "menu_path": p.menu_path,
             }
             for p in pages
         ]

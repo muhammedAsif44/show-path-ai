@@ -740,6 +740,14 @@
             }
           }
         },
+        "menu_path": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Menu names to click, in order, to reach this page."
+        },
         "screenshot_key": {
           "type": "string",
           "minLength": 1,
