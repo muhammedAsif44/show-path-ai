@@ -49,6 +49,9 @@ async def create(args: argparse.Namespace) -> int:
     try:
         async with get_sessionmaker()() as session:
             result = await invites.create_invite(session, get_settings(), data)
+    except invites.NotLiveError as error:
+        print(error)
+        return 1
     except invites.ProductNotFoundError:
         print(f"No product with slug '{args.product}'. Run `pnpm run db:seed` first?")
         return 1

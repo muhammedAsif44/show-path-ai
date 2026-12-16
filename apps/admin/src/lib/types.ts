@@ -11,6 +11,7 @@ export interface Product {
   slug: string;
   domains: string[];
   has_logo: boolean;
+  is_live: boolean;
 }
 export interface Doc {
   id: string;
@@ -114,4 +115,20 @@ export interface Draft {
   data: DraftData;
   note: string;
   has_screenshot: boolean;
+}
+
+export interface Question {
+  id: string;
+  question: string;
+  workflow: string | null;
+  facts: string[];
+  not_sure: boolean;
+}
+export interface TestRun {
+  id: string;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  passed: boolean;
+  scores: { name: string; passed: number; total: number; minimum: number; ok: boolean }[];
+  failures: string[];
+  error: string;
 }

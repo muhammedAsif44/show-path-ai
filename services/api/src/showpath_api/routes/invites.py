@@ -25,6 +25,8 @@ async def create_invite(body: InviteCreate, session: Session, settings: Config) 
     """Staff only. The code and link are returned once and cannot be shown again."""
     try:
         return await invites_service.create_invite(session, settings, body)
+    except invites_service.NotLiveError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
     except invites_service.ProductNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found") from None
 

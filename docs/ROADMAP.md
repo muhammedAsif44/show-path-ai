@@ -43,7 +43,7 @@ Done when: new user completes "Create invoice" following arrows only.
 - [x] Auth, companies, roles, products, presenter settings (BUILT 2026-12-16; Google sign-in not tried with a real Google id)
 - [x] Document manager; page-card & workflow editors (BUILT 2026-12-16)
 - [x] Teach mode recording + builder job + review UI (BUILT 2026-12-16)
-- [ ] Test-the-AI score + go-live gate
+- [x] Test-the-AI score + go-live gate (BUILT 2026-12-16)
 ### Phase 5 — Human feel
 - [ ] Avatar interface + 2 providers tested; voice-only fallback
 - [ ] Malayalam + Hindi; label-exact rule; ₹/date normalisation
@@ -82,3 +82,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: Video arrow (P10) built: agent video_arrow.py (OCR finds the button, box as 0-1 numbers), GuideEngine video mode (no click: screen-changed checks, auto switch to the Helper), meet ScreenShareView + VideoArrowOverlay + videoArrowMath. 23 agent + 32 meet unit tests + 5 real-browser tests (pixel check on a fake shared screen, letterbox, pillarbox, resize). Not tried: real meeting with real screen share and OCR (see AI_NOTES 22).
 - 2026-12-16: P11 admin panel built: staff login and roles (migration 0005), apps/admin pages (products, presenter, documents, pages with drawn button boxes, workflows with drag and preview, share, meetings, team), agent reads presenter settings. Tests pass; not yet tried in a live meeting.
 - 2026-12-16: P12 first half: teach sessions (quiet recorder), draft builder job, review and publish in admin; migration 0006. Test-the-AI score and go-live gate still to do.
+- 2026-12-16: P12 finished: test questions in admin, test worker (pnpm run dev:evals), go-live gate; migration 0007.

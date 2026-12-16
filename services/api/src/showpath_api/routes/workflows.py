@@ -110,7 +110,9 @@ async def list_workflows(
     rows = await session.scalars(
         select(Workflow).where(Workflow.product_id == product_id).order_by(Workflow.name)
     )
-    return [{"id": str(w.id), "name": w.name, "description": w.description} for w in rows]
+    return [
+        {"id": str(w.id), "key": w.key, "name": w.name, "description": w.description} for w in rows
+    ]
 
 
 @router.get("/{workflow_id}")

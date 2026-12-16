@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
 from showpath_api.models import Meeting
@@ -36,7 +36,10 @@ async def create_customer_invite(
 ) -> InviteCreated:
     product = await owned_product(session, product_id, member)
     data = InviteCreate(product_slug=product.slug, **body.model_dump())
-    return await invites_service.create_invite(session, settings, data)
+    try:
+        return await invites_service.create_invite(session, settings, data)
+    except invites_service.NotLiveError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
 
 
 @router.get("/meetings")

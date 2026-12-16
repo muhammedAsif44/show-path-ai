@@ -147,7 +147,7 @@ async def test_product_presenter_invite_and_images(
     invite = await client.post(
         f"{base}/invites", json={"customer_name": "R", "customer_email": "r@example.com"}
     )
-    assert invite.status_code == 201 and "/join/" in invite.json()["join_url"]
+    assert invite.status_code == 409  # a new product is not live yet
 
 
 async def test_document_list_reprocess_delete(client: AsyncClient, session: AsyncSession) -> None:

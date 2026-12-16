@@ -602,3 +602,15 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Tested (2026-12-16).** Unit tests with a recorded sample, and one live run: real LiveKit, real agent, worker and Groq; a script played the expert (2 pages, 2 clicks, typed words). It made 2 page drafts and 2 task drafts in 3 seconds and they published. NOT tested: a real voice, a real person, the real Helper.
 
 **Limits.** English only. The free Groq limit means very long sessions can fail: press Build again or use Claude. Buttons the expert did not click are not listed.
+
+## 27. Test the AI and Go live (P12) - BUILT
+
+**Idea.** Before customers meet the AI, check it with your own questions. Each question has one good answer: it contains some words, it opens one task, or it says "not sure".
+
+**How.** Admin queues a test. A worker (`pnpm run dev:evals`, `evals/worker.py`) asks the same brain, tools and prompt as a meeting (no voice), then a second "judge" AI checks that every claim is supported by the knowledge. It reuses the exam of entry 20 and the minimum scores in `evals/thresholds.yaml`.
+
+**Gate.** At least 5 questions. A question with no answer (busy AI) means not passed. New customer links are refused until the product is live; going live needs the latest test to pass. Products that existed before are already live.
+
+**Tested (2026-12-16).** One real run with free Groq on 5 questions: "not sure" 5/5, grounded 3/3, opens the task 1/3, so not passed and Go live was refused. The AI answered in words or asked for a screen share instead of opening the task.
+
+**Limits.** Uses free AI quota and takes a few minutes. Editing knowledge later does not take the product offline: test again yourself.

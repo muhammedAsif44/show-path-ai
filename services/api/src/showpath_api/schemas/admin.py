@@ -79,6 +79,7 @@ class ProductOut(BaseModel):
     slug: str
     domains: list[str]
     has_logo: bool
+    is_live: bool
 
 
 class Box(Body):

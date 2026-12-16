@@ -24,7 +24,12 @@ SLUG_TAKEN = "That slug is already used. Pick another."
 
 def _out(p: Product) -> ProductOut:
     return ProductOut(
-        id=p.id, name=p.name, slug=p.slug, domains=p.domains, has_logo=bool(p.logo_url)
+        id=p.id,
+        name=p.name,
+        slug=p.slug,
+        domains=p.domains,
+        has_logo=bool(p.logo_url),
+        is_live=p.is_live,
     )
 
 

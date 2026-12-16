@@ -8,6 +8,7 @@ from showpath_api.logging import configure_logging, request_id_middleware
 from showpath_api.routes import (
     auth,
     documents,
+    evals,
     health,
     internal,
     invites,
@@ -42,8 +43,9 @@ def create_app() -> FastAPI:
     app.include_router(documents.router)
     app.include_router(internal.router)
     app.include_router(meetings.router)
-    for module in (auth, team, products, pages, workflows, presenter, share, teach):
+    for module in (auth, team, products, pages, workflows, presenter, share, teach, evals):
         app.include_router(module.router)
+    app.include_router(evals.worker)
     return app
 
 

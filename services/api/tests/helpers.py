@@ -8,12 +8,12 @@ from showpath_api.schemas.invites import InviteCreate, InviteCreated
 from showpath_api.services.invites import create_invite
 
 
-async def make_product(session: AsyncSession, slug: str = "orvynpms") -> Product:
+async def make_product(session: AsyncSession, slug: str = "orvynpms", live: bool = True) -> Product:
     company = Company(name="Orvyn Labs")
     session.add(company)
     await session.flush()
     product = Product(
-        company_id=company.id, name="Orvyn PMS", slug=slug, domains=["localhost:3000"]
+        company_id=company.id, is_live=live, name="Orvyn PMS", slug=slug, domains=["localhost:3000"]
     )
     session.add(product)
     await session.commit()

@@ -65,6 +65,15 @@ async function fakeApi(page: Page) {
       state.docs.push(doc);
       return json(doc, 202);
     }
+    if (path.endsWith('/questions') && method === 'GET') return json([]);
+    if (path.endsWith('/evals') && method === 'GET')
+      return json([
+        { id: 'r1', status: 'done', passed: true, scores: [], failures: [], error: '' },
+      ]);
+    if (path.endsWith('/live')) {
+      state.products = state.products.map((p) => ({ ...p, is_live: true }));
+      return route.fulfill({ status: 204, headers });
+    }
     if (path.endsWith('/documents')) return json(state.docs);
     if (path.endsWith('/pages')) return json([page1]);
     if (path.endsWith('/presenter')) return json({ arrow_color: '#FF6B4A' });
@@ -145,4 +154,20 @@ test('start a teach session, accept a draft, publish', async ({ page }) => {
   await page.getByRole('button', { name: 'Publish 1 accepted' }).click();
   await expect(page.getByText('Published 1 pages and 0 tasks.')).toBeVisible();
   await expect(page.getByText('No drafts')).toBeVisible();
+});
+
+test('a passed test lets the manager go live', async ({ page }) => {
+  const state = await fakeApi(page);
+  state.products.push({
+    id: 'x1',
+    name: 'Orvyn PMS',
+    slug: 'orvynpms',
+    domains: [],
+    has_logo: false,
+    is_live: false,
+  });
+  await page.goto('/p/x1/test');
+  await expect(page.getByText('Passed', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Go live' }).click();
+  await expect(page.getByRole('button', { name: 'Take offline' })).toBeVisible();
 });

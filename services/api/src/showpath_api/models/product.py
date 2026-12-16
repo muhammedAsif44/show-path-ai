@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import ForeignKey, Text
+from sqlalchemy import Boolean, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,4 +18,6 @@ class Product(Base):
     slug: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     # Website domains of the product, e.g. ["localhost:3000"]
     domains: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}")
+    # Customer links can only be made for live products (see routes/evals.py).
+    is_live: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)

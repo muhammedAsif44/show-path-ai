@@ -19,6 +19,13 @@ class ProductNotFoundError(Exception):
     pass
 
 
+class NotLiveError(Exception):
+    """The product has not passed its test and gone live yet."""
+
+
+NOT_LIVE = "This product is not live yet. Run 'Test the AI' and press Go live first."
+
+
 class InviteInvalidError(Exception):
     """Unknown, expired or malformed code. Deliberately gives no reason."""
 
@@ -38,6 +45,8 @@ async def create_invite(
     product = await session.scalar(select(Product).where(Product.slug == data.product_slug))
     if product is None:
         raise ProductNotFoundError(data.product_slug)
+    if kind == "customer" and not product.is_live:
+        raise NotLiveError(NOT_LIVE)
 
     code = new_code()
     days = data.expires_in_days or settings.invite_default_days

@@ -37,10 +37,12 @@ class ToolCall:
 
 
 def opened_workflow(workflow_name: str, calls: list[ToolCall]) -> bool:
-    """True if the brain called get_workflow and the library returned this task."""
+    """True if the brain opened this task (read it, or started guiding it)."""
     wanted = f"task: {normalise(workflow_name)}"
     return any(
-        call.name == "get_workflow" and normalise(call.result).startswith(wanted) for call in calls
+        call.name in ("get_workflow", "start_workflow")
+        and normalise(call.result).startswith(wanted)
+        for call in calls
     )
 
 

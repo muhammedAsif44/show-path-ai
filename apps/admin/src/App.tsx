@@ -13,6 +13,7 @@ import { Products } from '@/pages/Products';
 import { Share } from '@/pages/Share';
 import { Teach } from '@/pages/Teach';
 import { Team } from '@/pages/Team';
+import { TestPage } from '@/pages/Test';
 import { Workflows } from '@/pages/Workflows';
 
 /** A sign-in that ran out sends the person to the login page. */
@@ -44,6 +45,7 @@ export function App() {
             <Route path="/p/:productId/pages" element={<Pages />} />
             <Route path="/p/:productId/workflows" element={<Workflows />} />
             <Route path="/p/:productId/teach" element={<Teach />} />
+            <Route path="/p/:productId/test" element={<TestPage />} />
             <Route path="/p/:productId/share" element={<Share />} />
             <Route path="/p/:productId/meetings" element={<Meetings />} />
           </Route>

@@ -27,7 +27,11 @@ async def seed(session: AsyncSession, domain: str) -> Product:
     product = await session.scalar(select(Product).where(Product.slug == PRODUCT_SLUG))
     if product is None:
         product = Product(
-            company_id=company.id, name="Orvyn PMS", slug=PRODUCT_SLUG, domains=[domain]
+            company_id=company.id,
+            name="Orvyn PMS",
+            slug=PRODUCT_SLUG,
+            is_live=True,
+            domains=[domain],
         )
         session.add(product)
     elif domain not in product.domains:

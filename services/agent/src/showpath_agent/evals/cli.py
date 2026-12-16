@@ -32,6 +32,7 @@ from showpath_agent.evals.report import (
     write_report,
 )
 from showpath_agent.evals.runner import ALL_PARTS, run_exam
+from showpath_agent.evals.tools import build_exam_tools
 from showpath_agent.eyes.frame_sampler import FrameSampler
 from showpath_agent.eyes.page_detector import PageDetector
 from showpath_agent.eyes.privacy_blur import OcrLine, PrivacyBlur, RapidOcrEngine
@@ -43,7 +44,6 @@ from showpath_agent.providers.errors import ProviderConfigError
 from showpath_agent.providers.factory import LLM_BUILDERS
 from showpath_agent.providers.llm import build_judge_llm
 from showpath_agent.providers.vision import FakeVision, VisionError, build_vision
-from showpath_agent.tools import build_tools
 
 DEFAULT_FOLDER = Path(__file__).resolve().parents[5] / "evals"
 
@@ -129,7 +129,7 @@ async def run(args: argparse.Namespace) -> int:
         log_fields={"meeting_id": "eval"},
     )
     asker = LlmAsker(
-        brain, build_tools(watcher, client), build_instructions(state, settings.product_name)
+        brain, build_exam_tools(watcher, client), build_instructions(state, settings.product_name)
     )
     print(f"Running the exam for {args.product}: {', '.join(sorted(parts))} ...")
     try:
