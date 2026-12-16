@@ -6,7 +6,7 @@ Every message: `{ "v": 1, "id": "<uuid>", "ts": <epoch_ms>, "type": "<type>", ..
 ## Agent → client
 | type | payload |
 |---|---|
-| arrow.show | step_id, label, mode ("dom"/"video"), target {text?, role?, aria_label?, selector?, box? [x,y,w,h normalised 0–1]}. mode "video": box is a share of the shared-screen PICTURE (0 to 1); the meeting page draws the arrow over the video. mode "dom": the Helper draws it on the real page |
+| arrow.show | step_id, label, mode ("dom"/"video"), target {text?, role?, aria_label?, selector?, box? [x,y,w,h normalised 0–1]}, color? ("#RRGGBB", the company's arrow colour). mode "video": box is a share of the shared-screen PICTURE (0 to 1); the meeting page draws the arrow over the video. mode "dom": the Helper draws it on the real page |
 | arrow.clear | step_id? |
 | status | state: thinking / looking / speaking / waiting_click / idle |
 | plan.update | plan_id, items[{id, title, state: todo/active/done}] |

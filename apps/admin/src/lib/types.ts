@@ -1,0 +1,85 @@
+export type Role = 'owner' | 'admin' | 'editor' | 'support';
+export interface Me {
+  email: string;
+  name: string;
+  role: Role;
+  company_name: string;
+}
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  domains: string[];
+  has_logo: boolean;
+}
+export interface Doc {
+  id: string;
+  filename: string;
+  status: 'uploaded' | 'processing' | 'ready' | 'failed';
+  error: string | null;
+  size_bytes: number;
+}
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface PageElement {
+  name: string;
+  role: string;
+  purpose: string;
+  box?: Box | null;
+}
+export interface PageBody {
+  title: string;
+  url_pattern: string;
+  headings: string[];
+  description: string;
+  elements: PageElement[];
+}
+export interface PageCard extends PageBody {
+  id: string;
+  key: string;
+  has_screenshot: boolean;
+}
+export interface Step {
+  page_id: string;
+  target: { text: string; role: string };
+  narration: { en: string; ml?: string; hi?: string };
+  optional: boolean;
+}
+export interface WorkflowBody {
+  name: string;
+  description: string;
+  example_questions: string[];
+  steps: Step[];
+}
+export interface Presenter {
+  name: string;
+  avatar: 'none';
+  voice: string;
+  languages: ('en' | 'ml' | 'hi')[];
+  greeting: string;
+  tone: 'friendly' | 'formal';
+  arrow_color: string;
+  booking_url: string;
+}
+export interface Member {
+  user_id: string;
+  email: string;
+  name: string;
+  role: Role;
+}
+export interface Meeting {
+  id: string;
+  customer_name: string;
+  role: string | null;
+  language: string;
+  status: string;
+  created_at: string;
+}
+
+export const LANGUAGES = { en: 'English', ml: 'Malayalam', hi: 'Hindi' } as const;
+export const canEditKnowledge = (role: Role): boolean => role !== 'support';
+export const isManager = (role: Role): boolean => role === 'owner' || role === 'admin';

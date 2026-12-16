@@ -112,7 +112,7 @@ async def clean_tables(owner_engine: AsyncEngine) -> None:
         await conn.execute(
             text(
                 "TRUNCATE chunks, workflow_steps, workflows, page_cards, documents, "
-                "meetings, invites, products, companies RESTART IDENTITY CASCADE"
+                "meetings, invites, products, companies, users RESTART IDENTITY CASCADE"
             )
         )
 

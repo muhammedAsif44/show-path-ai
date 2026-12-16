@@ -26,6 +26,8 @@ from showpath_api.models import (
     Workflow,
     WorkflowStep,
 )
+from showpath_api.routes.presenter import presenter_for
+from showpath_api.schemas.admin import PresenterBody
 from showpath_api.schemas.internal import (
     CreatedResponse,
     GuideEventRequest,
@@ -62,6 +64,13 @@ async def product_by_slug(slug: str, session: Session) -> dict[str, str]:
     if product is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
     return {"id": str(product.id), "name": product.name, "slug": product.slug}
+
+
+@router.get("/presenter/{product_id}")
+async def presenter_settings(product_id: uuid.UUID, session: Session) -> PresenterBody:
+    """How the AI should look and talk for this product (admin panel settings)."""
+    product = await _scope(session, product_id)
+    return await presenter_for(session, product.id)
 
 
 @router.post("/knowledge/search")

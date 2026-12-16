@@ -9,7 +9,11 @@
   "properties": {
     "id": { "type": "string", "minLength": 1 },
     "product_id": { "type": "string", "minLength": 1 },
-    "url_pattern": { "type": "string", "minLength": 1, "description": "Path pattern, e.g. \"/invoices\"." },
+    "url_pattern": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path pattern, e.g. \"/invoices\"."
+    },
     "title": { "type": "string", "minLength": 1 },
     "headings": { "type": "array", "items": { "type": "string" } },
     "description": { "type": "string" },
@@ -23,10 +27,26 @@
         "properties": {
           "name": { "type": "string", "minLength": 1 },
           "role": { "type": "string", "minLength": 1 },
-          "purpose": { "type": "string" }
+          "purpose": { "type": "string" },
+          "box": {
+            "type": "object",
+            "description": "Where the element is on the screenshot, as fractions 0..1.",
+            "additionalProperties": false,
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "x": { "type": "number", "minimum": 0, "maximum": 1 },
+              "y": { "type": "number", "minimum": 0, "maximum": 1 },
+              "w": { "type": "number", "minimum": 0, "maximum": 1 },
+              "h": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
         }
       }
     },
-    "screenshot_key": { "type": "string", "minLength": 1, "description": "Storage key of the page screenshot (optional until a screenshot exists)." }
+    "screenshot_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Storage key of the page screenshot (optional until a screenshot exists)."
+    }
   }
 }

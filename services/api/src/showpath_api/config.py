@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     # Empty = those endpoints are switched off.
     internal_token: SecretStr = SecretStr("")
 
+    # Staff sign-in (admin panel)
+    session_days: int = 7
+    admin_base_url: str = "http://localhost:5174"
+    # From Google Cloud Console (OAuth client, type "Web"). Empty = Google sign-in is off.
+    google_client_id: str = ""
+
     # File storage (MinIO locally, S3 in production)
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "showpath"

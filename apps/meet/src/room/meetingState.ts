@@ -28,6 +28,7 @@ export interface VideoArrow {
   stepId: string;
   label: string;
   box: Box;
+  color?: string;
 }
 
 export interface MeetingState {
@@ -117,6 +118,7 @@ export function meetingReducer(state: MeetingState, event: MeetingEvent): Meetin
           arrow: {
             stepId: message.step_id,
             label: message.label,
+            color: message.color,
             box: [box[0] ?? 0, box[1] ?? 0, box[2] ?? 0, box[3] ?? 0],
           },
         };

@@ -1,9 +1,12 @@
+import type { CSSProperties } from 'react';
 import { layoutArrow, type Box, type Side, type Size } from '@/lib/videoArrowMath';
 
 interface Props {
   /** [x, y, width, height] as 0-1 of the shared picture (from the agent's arrow.show). */
   box: Box;
   label: string;
+  /** The company's arrow colour. Missing = coral. */
+  color?: string;
   /** Size of the frame the video sits in (pixels). */
   frame: Size;
   /** Size of the video picture itself (pixels). */
@@ -23,7 +26,7 @@ const PLACE: Record<Side, string> = {
  * The coral arrow, glowing outline and label drawn over the shared-screen video.
  * It ignores the mouse. Coral means "your turn, click".
  */
-export function VideoArrowOverlay({ box, label, frame, video }: Props) {
+export function VideoArrowOverlay({ box, label, color, frame, video }: Props) {
   const layout = layoutArrow(box, frame, video, label);
   if (layout === null) return null;
   const { outline, side, anchor } = layout;
@@ -56,6 +59,7 @@ export function VideoArrowOverlay({ box, label, frame, video }: Props) {
     <div
       data-testid="video-arrow"
       data-side={side}
+      style={color ? ({ '--coral': color } as CSSProperties) : undefined}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <div

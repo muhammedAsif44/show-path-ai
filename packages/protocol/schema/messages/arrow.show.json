@@ -6,16 +6,7 @@
   "x-direction": "agent_to_client",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "v",
-    "id",
-    "ts",
-    "type",
-    "step_id",
-    "label",
-    "mode",
-    "target"
-  ],
+  "required": ["v", "id", "ts", "type", "step_id", "label", "mode", "target"],
   "properties": {
     "v": {
       "$ref": "../common.json#/$defs/ProtocolVersion"
@@ -39,11 +30,13 @@
       "description": "Short text next to the arrow, e.g. \"Click here\"."
     },
     "mode": {
-      "enum": [
-        "dom",
-        "video"
-      ],
+      "enum": ["dom", "video"],
       "description": "dom = Helper draws on the real page; video = draw on the shared video using target.box."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Arrow colour chosen by the company. Missing = coral."
     },
     "target": {
       "$ref": "../common.json#/$defs/ArrowTarget"

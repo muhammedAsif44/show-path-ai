@@ -5,7 +5,20 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from showpath_api.config import get_settings
 from showpath_api.logging import configure_logging, request_id_middleware
-from showpath_api.routes import documents, health, internal, invites, meetings
+from showpath_api.routes import (
+    auth,
+    documents,
+    health,
+    internal,
+    invites,
+    meetings,
+    pages,
+    presenter,
+    products,
+    share,
+    team,
+    workflows,
+)
 
 
 def create_app() -> FastAPI:
@@ -18,8 +31,9 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_credentials=True,  # the admin panel sends its session cookie
+        allow_headers=["Content-Type", "X-Request-ID", "X-Requested-With"],
         expose_headers=["X-Request-ID"],
     )
     app.include_router(health.router)
@@ -27,6 +41,8 @@ def create_app() -> FastAPI:
     app.include_router(documents.router)
     app.include_router(internal.router)
     app.include_router(meetings.router)
+    for module in (auth, team, products, pages, workflows, presenter, share):
+        app.include_router(module.router)
     return app
 
 

@@ -11,7 +11,7 @@ interface Props {
   /** The customer's own shared screen (a LiveKit <VideoTrack>). */
   video: ReactNode;
   /** The arrow to draw over it, or null between steps. */
-  arrow: { box: Box; label: string } | null;
+  arrow: { box: Box; label: string; color?: string } | null;
   /** Maya's status, shown under the picture so it never covers the customer's screen. */
   status?: ReactNode;
   /** A "Connect Helper" button, if the Helper can still be connected. */
@@ -38,7 +38,15 @@ export function ScreenShareView({ video, arrow, status, action }: Props) {
         className="relative min-h-0 flex-1 [&_video]:size-full [&_video]:object-contain"
       >
         {video}
-        {arrow && <VideoArrowOverlay box={arrow.box} label={arrow.label} frame={frame} video={videoSize} />}
+        {arrow && (
+          <VideoArrowOverlay
+            box={arrow.box}
+            label={arrow.label}
+            color={arrow.color}
+            frame={frame}
+            video={videoSize}
+          />
+        )}
       </div>
       <div className="flex items-center justify-between gap-4 px-6 py-3 text-sm">
         {status}

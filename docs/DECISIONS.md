@@ -61,3 +61,12 @@
 - Avatar provider: ______ (test 2: latency, quality, cost/min)
 - Indian-language STT/TTS provider: ______
 - Employer permission received: [ ] yes  date: ______
+
+## Admin panel decisions (2026-12-16)
+- Staff sign-in: session stored in Postgres, random id in an HttpOnly, SameSite=Lax cookie. Changes also need the `X-Requested-With` header. In production the admin and API must be on the same site.
+- Roles are checked by the API on every request. Another company's product answers "not found".
+- Row-Level Security on companies, products, meetings and invites is NOT added yet (public join and agent calls need them before the company is known). The API filters by company instead. To do before a second real company.
+- Team invites and customer invites are one-time or personal links copied by hand (no email sending yet). No public booking link: the button code opens the company's own booking page.
+- Google sign-in only works for people who are already on a team.
+- Arrow preview uses boxes drawn by hand on the screenshot.
+- `pnpm run seed:knowledge` replaces pages and tasks with the seed files: do not run it after editing them in the admin panel.

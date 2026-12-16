@@ -23,6 +23,8 @@ dependencies = [
     "minio>=7.2.20",
     "python-multipart>=0.0.34",
     "pgvector>=0.5.1",
+    "argon2-cffi>=25.1.0",
+    "google-auth[requests]>=2.63.7",
 ]
 
 [dependency-groups]

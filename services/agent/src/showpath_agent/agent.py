@@ -35,6 +35,7 @@ from livekit.agents.voice.events import AgentStateChangedEvent, ConversationItem
 from livekit.plugins import noise_cancellation, silero
 from showpath_protocol import (
     AnyMessage,
+    ArrowShowMessage,
     ClickMessage,
     HelperStatusMessage,
     PageChangedMessage,
@@ -51,7 +52,7 @@ from showpath_agent.eyes.screen_watcher import ScreenWatcher
 from showpath_agent.guide_engine import GuideConfig, GuideEngine, GuideOutputs
 from showpath_agent.guide_reporter import GuideReporter
 from showpath_agent.guide_tools import build_guide_tools
-from showpath_agent.knowledge_client import KnowledgeClient
+from showpath_agent.knowledge_client import KnowledgeClient, KnowledgeError
 from showpath_agent.meeting_state import BadMetadataError, MeetingState
 from showpath_agent.messaging import (
     accept_from_browser,
@@ -60,6 +61,7 @@ from showpath_agent.messaging import (
     status_for,
     strip_markdown,
 )
+from showpath_agent.presenter import Presenter, greeting_instructions
 from showpath_agent.prompts import build_instructions
 from showpath_agent.providers.factory import build_providers
 from showpath_agent.providers.vision import build_vision
@@ -145,12 +147,24 @@ async def meeting(ctx: JobContext) -> None:
     publisher = Publisher(ctx.room.local_participant)
     pending: set[asyncio.Task[bool]] = set()
 
+    knowledge = KnowledgeClient(settings.api_base_url, settings.internal_token, state.product_id)
+    ctx.add_shutdown_callback(knowledge.aclose)
+    try:
+        presenter = Presenter.from_api(await knowledge.presenter())
+    except KnowledgeError:
+        log.warning("presenter settings not read, using defaults", extra=fields)
+        presenter = Presenter()
+
     def send(message: AnyMessage) -> None:
+        if isinstance(message, ArrowShowMessage) and presenter.arrow_color:
+            message = message.model_copy(update={"color": presenter.arrow_color})
         task = asyncio.create_task(publisher.send(message))
         pending.add(task)
         task.add_done_callback(pending.discard)
 
-    providers = build_providers(settings)
+    providers = build_providers(
+        settings.model_copy(update={"tts_voice": presenter.voice}) if presenter.voice else settings
+    )
     tracker = TimingTracker()
 
     def on_llm_metrics(metrics: Any) -> None:
@@ -179,8 +193,6 @@ async def meeting(ctx: JobContext) -> None:
 
     # One OCR engine, shared by the privacy blur and the video-arrow locator (never both at once).
     shared_ocr = LockedOcr(ctx.proc.userdata["ocr"])
-    knowledge = KnowledgeClient(settings.api_base_url, settings.internal_token, state.product_id)
-    ctx.add_shutdown_callback(knowledge.aclose)
     detector = PageDetector(
         knowledge,
         build_vision(settings),
@@ -399,7 +411,7 @@ async def meeting(ctx: JobContext) -> None:
         if settings.noise_cancellation
         else room_io.AudioInputOptions()
     )
-    instructions = build_instructions(state, settings.product_name)
+    instructions = build_instructions(state, settings.product_name, presenter)
     agent = Maya(
         instructions=instructions,
         tools=[
@@ -412,7 +424,4 @@ async def meeting(ctx: JobContext) -> None:
         room=ctx.room, agent=agent, room_options=room_io.RoomOptions(audio_input=audio_input)
     )
     log.info("joined meeting", extra=fields)
-    session.generate_reply(
-        instructions="Greet the customer by name in one short, warm sentence and ask what they "
-        "would like to learn first."
-    )
+    session.generate_reply(instructions=greeting_instructions(presenter))

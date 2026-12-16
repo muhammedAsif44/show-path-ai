@@ -15,6 +15,8 @@ class Storage(Protocol):
 
     async def get(self, key: str) -> bytes: ...
 
+    async def delete(self, key: str) -> None: ...
+
 
 class MinioStorage:
     def __init__(self, endpoint: str, access_key: str, secret_key: str, bucket: str, secure: bool):
@@ -49,6 +51,9 @@ class MinioStorage:
 
         return await asyncio.to_thread(run)
 
+    async def delete(self, key: str) -> None:
+        await asyncio.to_thread(self._client.remove_object, self._bucket, key)
+
 
 class MemoryStorage:
     def __init__(self) -> None:
@@ -59,6 +64,9 @@ class MemoryStorage:
 
     async def get(self, key: str) -> bytes:
         return self.files[key]
+
+    async def delete(self, key: str) -> None:
+        self.files.pop(key, None)
 
 
 @lru_cache

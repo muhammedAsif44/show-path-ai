@@ -283,6 +283,11 @@
           ],
           "description": "dom = Helper draws on the real page; video = draw on the shared video using target.box."
         },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Arrow colour chosen by the company. Missing = coral."
+        },
         "target": {
           "$ref": "#/$defs/ArrowTarget"
         }
@@ -698,6 +703,39 @@
               },
               "purpose": {
                 "type": "string"
+              },
+              "box": {
+                "type": "object",
+                "description": "Where the element is on the screenshot, as fractions 0..1.",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
               }
             }
           }

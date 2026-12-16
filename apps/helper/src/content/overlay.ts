@@ -18,8 +18,8 @@ const CSS = `
 :host { all: initial; }
 .layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; }
 .outline {
-  position: fixed; box-sizing: border-box; border: 3px solid ${CORAL}; border-radius: 8px;
-  box-shadow: 0 0 0 4px rgba(255,107,74,.28), 0 0 18px 6px rgba(255,107,74,.55);
+  position: fixed; box-sizing: border-box; border: 3px solid var(--arrow); border-radius: 8px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--arrow) 28%, transparent), 0 0 18px 6px color-mix(in srgb, var(--arrow) 55%, transparent);
   animation: glow 1.6s ease-in-out infinite;
 }
 .pointer { position: fixed; display: flex; align-items: center; gap: 6px; }
@@ -33,18 +33,18 @@ svg { width: ${ARROW}px; height: ${ARROW}px; flex: none; filter: drop-shadow(0 2
 .pointer.right svg { --dx: -6px; --dy: 0; }
 .label {
   font: 600 14px/1.25 Poppins, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: #fff; background: ${CORAL}; padding: 6px 12px; border-radius: 999px;
+  color: #fff; background: var(--arrow); padding: 6px 12px; border-radius: 999px;
   white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 0 4px 12px rgba(20,18,43,.28);
 }
-@keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(255,107,74,.2), 0 0 26px 10px rgba(255,107,74,.7); } }
+@keyframes glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--arrow) 20%, transparent), 0 0 26px 10px color-mix(in srgb, var(--arrow) 70%, transparent); } }
 @keyframes bob { 50% { transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .outline, svg { animation: none; } }
 `;
 
 /** Arrow drawn pointing to the RIGHT; CSS rotates it for the other sides. */
 const ARROW_SVG = (rotate: number) =>
-  `<svg viewBox="0 0 48 48" aria-hidden="true" style="rotate: ${rotate}deg"><path d="M4 18h24V8l16 16-16 16V30H4z" fill="${CORAL}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  `<svg viewBox="0 0 48 48" aria-hidden="true" style="rotate: ${rotate}deg"><path d="M4 18h24V8l16 16-16 16V30H4z" style="fill: var(--arrow)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
 // The arrow sits on the side named here and points toward the element (it is drawn pointing right).
 const POINTS_TOWARD: Record<Side, number> = { left: 0, right: 180, top: 90, bottom: 270 };
@@ -60,7 +60,9 @@ export function chooseSide(rect: DOMRect, width: number, height: number): Side {
   const need = ARROW + GAP + 120;
   // Prefer left (reads naturally), then top, then right, then bottom.
   const order: Side[] = ['left', 'top', 'right', 'bottom'];
-  const fits = order.find((side) => room[side] >= (side === 'left' || side === 'right' ? need : ARROW + GAP + 36));
+  const fits = order.find(
+    (side) => room[side] >= (side === 'left' || side === 'right' ? need : ARROW + GAP + 36),
+  );
   return fits ?? order.reduce((a, b) => (room[a] >= room[b] ? a : b));
 }
 
@@ -84,8 +86,9 @@ export class ArrowOverlay {
   }
 
   /** Point at an element. Scrolls it gently into view first if it is off screen. */
-  show(target: Element, label: string, stepId: string): void {
+  show(target: Element, label: string, stepId: string, color: string = CORAL): void {
     this.ensure();
+    this.host!.style.setProperty('--arrow', color);
     this.target = target;
     this.stepId = stepId;
     this.label!.textContent = label;
@@ -96,7 +99,11 @@ export class ArrowOverlay {
       rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth;
     if (offscreen) {
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+      target.scrollIntoView({
+        block: 'center',
+        inline: 'nearest',
+        behavior: calm ? 'auto' : 'smooth',
+      });
     }
     cancelAnimationFrame(this.frame);
     this.follow();

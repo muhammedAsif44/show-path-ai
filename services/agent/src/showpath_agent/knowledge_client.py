@@ -42,6 +42,14 @@ class KnowledgeClient:
             raise KnowledgeError(f"HTTP {response.status_code}")
         return response
 
+    async def presenter(self) -> dict[str, Any]:
+        """The company's presenter settings (name, greeting, tone, voice, arrow colour)."""
+        response = await self._call("GET", f"/internal/presenter/{self._product_id}")
+        if response.status_code != 200:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        settings: dict[str, Any] = response.json()
+        return settings
+
     async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
         response = await self._call(
             "POST",

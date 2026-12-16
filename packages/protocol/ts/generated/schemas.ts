@@ -123,6 +123,11 @@ export const ArrowShowMessageSchema = z
       .describe(
         'dom = Helper draws on the real page; video = draw on the shared video using target.box.',
       ),
+    color: z
+      .string()
+      .regex(new RegExp('^#[0-9A-Fa-f]{6}$'))
+      .describe('Arrow colour chosen by the company. Missing = coral.')
+      .optional(),
     target: ArrowTargetSchema,
   })
   .strict()
@@ -269,7 +274,23 @@ export const PageCardSchema = z
     headings: z.array(z.string()),
     description: z.string(),
     elements: z.array(
-      z.object({ name: z.string().min(1), role: z.string().min(1), purpose: z.string() }).strict(),
+      z
+        .object({
+          name: z.string().min(1),
+          role: z.string().min(1),
+          purpose: z.string(),
+          box: z
+            .object({
+              x: z.number().gte(0).lte(1),
+              y: z.number().gte(0).lte(1),
+              w: z.number().gte(0).lte(1),
+              h: z.number().gte(0).lte(1),
+            })
+            .strict()
+            .describe('Where the element is on the screenshot, as fractions 0..1.')
+            .optional(),
+        })
+        .strict(),
     ),
     screenshot_key: z
       .string()

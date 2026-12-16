@@ -563,3 +563,15 @@ Run by Claude with a test browser: real LiveKit Cloud, real agent, real OCR and 
 **Found and fixed.** A new task left the old arrow on screen. A long video-arrow label went off the left edge. The status chip covered the shared screen. The Helper did not see text boxes, so "type the guest name" steps could never be shown: it now lists form fields by their LABEL only (never a value, never password fields); clicks on other fields are not "wrong clicks".
 
 **Open.** "Cancel a booking" shows no arrow: its only step is inside the row's three-dot menu, so the task data needs an extra "open the menu" step (the button has no text, so video mode cannot find it). In video mode a "type here" step only advances when the page changes. One reply from the free Groq model came out garbled ("Let's (the ))."). Voice input was not tested.
+
+## 24. Admin panel changes what the AI knows and how it talks (P11) - PARTLY BUILT
+
+**No training.** The AI model is never trained. It searches the company's knowledge (RAG).
+
+**Edits re-index at once.** Saving a page or a task in the admin panel rebuilds its one search row: the text is made again, turned into an embedding (384 numbers, same free local model) and saved. Deleting removes the row. Documents still go through the background worker.
+
+**Presenter settings reach the agent.** At the start of a meeting the agent reads `/internal/presenter/{product_id}`. Name and tone go into the prompt (`presenter.md`), the greeting into the first instruction, the voice id into the TTS provider, the arrow colour into `arrow.show`. If reading fails, the defaults are used.
+
+**Limits.** The voice id must belong to the voice provider set for the agent. The chosen languages are saved but the agent does not enforce them yet. Screenshot button boxes are only used for the admin preview, not by the live meeting.
+
+**Tested.** Unit tests, and one live meeting (real LiveKit and agent, typed test browser, 2026-12-16): the greeting used the new name "Asha". The meeting page still shows the label "Maya". NOT tested: voice id and arrow colour in a live meeting.

@@ -139,6 +139,13 @@ class ArrowShowMessage(BaseModel):
             description="dom = Helper draws on the real page; video = draw on the shared video using target.box."
         ),
     ]
+    color: Annotated[
+        str | None,
+        Field(
+            description="Arrow colour chosen by the company. Missing = coral.",
+            pattern="^#[0-9A-Fa-f]{6}$",
+        ),
+    ] = None
     target: ArrowTarget
 
 
@@ -361,6 +368,16 @@ class StatusMessage(BaseModel):
     state: Literal["thinking", "looking", "speaking", "waiting_click", "idle"]
 
 
+class Box1(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    x: Annotated[float, Field(ge=0.0, le=1.0)]
+    y: Annotated[float, Field(ge=0.0, le=1.0)]
+    w: Annotated[float, Field(ge=0.0, le=1.0)]
+    h: Annotated[float, Field(ge=0.0, le=1.0)]
+
+
 class PageCardElement(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -368,6 +385,9 @@ class PageCardElement(BaseModel):
     name: Annotated[str, Field(min_length=1)]
     role: Annotated[str, Field(min_length=1)]
     purpose: str
+    box: Annotated[
+        Box1 | None, Field(description="Where the element is on the screenshot, as fractions 0..1.")
+    ] = None
 
 
 class PageCard(BaseModel):

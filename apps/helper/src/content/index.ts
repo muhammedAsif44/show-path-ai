@@ -8,11 +8,7 @@
  * It never reads what the user typed (see collect.ts) and never talks to any server:
  * its only contact is the extension's background script.
  */
-import {
-  envelope,
-  safeParseMessage,
-  type ArrowShowMessage,
-} from '@showpath/protocol';
+import { envelope, safeParseMessage, type ArrowShowMessage } from '@showpath/protocol';
 
 import { BackgroundToContentSchema, type ContentToBackground } from '../shared/internal';
 import {
@@ -79,7 +75,11 @@ async function snapshot(): Promise<void> {
   const elements = found.map((f) => f.data);
   // Ignore tiny moves (scroll jitter): round boxes to 2 decimals for the comparison only.
   const signature = hash(
-    JSON.stringify([url, document.title, elements.map((e) => [e.id, e.box.map((n) => Math.round(n * 50))])]),
+    JSON.stringify([
+      url,
+      document.title,
+      elements.map((e) => [e.id, e.box.map((n) => Math.round(n * 50))]),
+    ]),
   );
   if (signature === lastSignature) return;
   lastSignature = signature;
@@ -135,9 +135,11 @@ function watchNewShadowRoots(): void {
 }
 
 function isOurOwnChange(records: MutationRecord[]): boolean {
-  return records.every((r) =>
-    [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeName.toLowerCase() === OVERLAY_TAG),
-  ) && records.every((r) => r.addedNodes.length + r.removedNodes.length > 0);
+  return (
+    records.every((r) =>
+      [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeName.toLowerCase() === OVERLAY_TAG),
+    ) && records.every((r) => r.addedNodes.length + r.removedNodes.length > 0)
+  );
 }
 
 function onClick(event: MouseEvent): void {
@@ -202,7 +204,7 @@ function showArrow(message: ArrowShowMessage): void {
   const attempt = (): boolean => {
     const el = findTarget(message.target, dummy, overlay.element);
     if (el) {
-      overlay.show(el, message.label, message.step_id);
+      overlay.show(el, message.label, message.step_id, message.color);
       return true;
     }
     return false;
