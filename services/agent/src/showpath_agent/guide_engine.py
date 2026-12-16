@@ -410,12 +410,25 @@ class GuideEngine:
         if not self._page_is_right(step):
             if self._skip_ahead(step):
                 return
+            if self._starts_here(step):
+                self._wrong_since = None
+                self._point(step, now)
+                return
             self._handle_wrong_page(step, now)
             return
         self._wrong_since = None
         if self._state is GuideState.WRONG_PAGE:
             self._hide_arrow()  # the "go back" arrow is no longer needed
         self._point(step, now)
+
+    def _starts_here(self, step: WorkflowStep) -> bool:
+        """A task's FIRST button is also on this page under exactly the same name (for example
+        "New Booking" on the dashboard): point at it instead of sending the customer away."""
+        if self._index != 0 or self.mode != "dom":
+            return False
+        found = match_target(step.target, self._elements, "", self._cfg.match_threshold)
+        wanted = (step.target.text or "").strip().casefold()
+        return found.element is not None and (found.element.text or "").strip().casefold() == wanted
 
     def _page_is_right(self, step: WorkflowStep) -> bool:
         # Unknown page (nothing matched): we cannot judge, so we do not block the customer.

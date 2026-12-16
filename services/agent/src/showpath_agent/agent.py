@@ -36,6 +36,7 @@ from livekit.agents.voice.events import (
     AgentStateChangedEvent,
     ConversationItemAddedEvent,
     ErrorEvent,
+    UserInputTranscribedEvent,
 )
 from livekit.plugins import noise_cancellation, silero
 from showpath_protocol import (
@@ -49,6 +50,7 @@ from showpath_protocol import (
 )
 
 from showpath_agent.config import get_settings
+from showpath_agent.costs import UsageMeter
 from showpath_agent.eyes.frame_sampler import FrameSampler
 from showpath_agent.eyes.frames import frame_to_image, stream_format
 from showpath_agent.eyes.page_detector import PageDetector
@@ -58,6 +60,8 @@ from showpath_agent.guide_engine import GuideConfig, GuideEngine, GuideOutputs
 from showpath_agent.guide_reporter import GuideReporter
 from showpath_agent.guide_tools import build_guide_tools
 from showpath_agent.knowledge_client import KnowledgeClient, KnowledgeError
+from showpath_agent.languages import DETECT_TURNS, Language
+from showpath_agent.languages import detect as detect_script
 from showpath_agent.meeting_state import BadMetadataError, MeetingState
 from showpath_agent.messaging import (
     accept_from_browser,
@@ -68,9 +72,12 @@ from showpath_agent.messaging import (
 )
 from showpath_agent.presenter import Presenter, greeting_instructions
 from showpath_agent.prompts import build_instructions
+from showpath_agent.providers.avatar import Face
 from showpath_agent.providers.factory import build_providers
+from showpath_agent.providers.speech import build_speech
 from showpath_agent.providers.vision import build_vision
 from showpath_agent.publisher import Publisher
+from showpath_agent.speech_text import clean_stream
 from showpath_agent.teach import run_teach
 from showpath_agent.telemetry import setup_langfuse
 from showpath_agent.timing import TimingTracker, summary
@@ -103,10 +110,22 @@ class Maya(Agent):
     """The agent: LiveKit's Agent plus live captions while she speaks and her tools."""
 
     def __init__(
-        self, instructions: str, on_live_caption: Callable[[str], None], tools: list[Any]
+        self,
+        instructions: str,
+        on_live_caption: Callable[[str], None],
+        tools: list[Any],
+        language: Language = "en",
+        **options: Any,  # stt, tts, chat_ctx when the language changes mid-meeting
     ) -> None:
-        super().__init__(instructions=instructions, tools=tools)
+        super().__init__(instructions=instructions, tools=tools, **options)
         self._on_live_caption = on_live_caption
+        self._language: Language = language
+
+    def tts_node(
+        self, text: AsyncIterable[str], model_settings: ModelSettings
+    ) -> AsyncIterable[rtc.AudioFrame]:
+        """Make rupees, dates and GST numbers speakable before the voice reads them."""
+        return Agent.default.tts_node(self, clean_stream(text, self._language), model_settings)
 
     async def llm_node(
         self, chat_ctx: llm.ChatContext, tools: list[Any], model_settings: ModelSettings
@@ -166,8 +185,6 @@ async def meeting(ctx: JobContext) -> None:
     pending: set[asyncio.Task[bool]] = set()
 
     knowledge = KnowledgeClient(settings.api_base_url, settings.internal_token, state.product_id)
-    if state.mode != "teach":  # teach closes it itself, after its last request
-        ctx.add_shutdown_callback(knowledge.aclose)
     try:
         presenter = Presenter.from_api(await knowledge.presenter())
     except KnowledgeError:
@@ -189,9 +206,35 @@ async def meeting(ctx: JobContext) -> None:
         await run_teach(ctx, knowledge, state.meeting_id, listener)
         return
 
-    providers = build_providers(
+    meeting_settings = (
         settings.model_copy(update={"tts_voice": presenter.voice}) if presenter.voice else settings
     )
+    providers = build_providers(meeting_settings)
+    detect = settings.auto_detect_language and state.language == "en"
+    providers.stt, providers.tts = build_speech(meeting_settings, state.language, detect)
+    meter = UsageMeter()
+
+    def count_usage(provider: Any) -> None:
+        provider.on("metrics_collected", meter.on_metrics)
+
+    for provider in (providers.stt, providers.llm, providers.tts):
+        count_usage(provider)
+
+    async def finish() -> None:
+        face_stopped()
+        usage = meter.totals()
+        log.info("meeting usage: %s", usage, extra=fields)
+        try:
+            await knowledge.save_usage(state.meeting_id, usage)
+        except KnowledgeError as error:
+            log.warning("usage not saved: %s", error, extra=fields)
+        finally:
+            await knowledge.aclose()  # after the last request
+
+    def face_stopped() -> None:
+        meter.avatar_stopped()
+
+    ctx.add_shutdown_callback(finish)
     tracker = TimingTracker()
 
     def on_llm_metrics(metrics: Any) -> None:
@@ -454,17 +497,65 @@ async def meeting(ctx: JobContext) -> None:
         if settings.noise_cancellation
         else room_io.AudioInputOptions()
     )
-    instructions = build_instructions(state, settings.product_name, presenter)
-    agent = Maya(
-        instructions=instructions,
-        tools=[
-            *build_tools(watcher, knowledge),
-            *build_guide_tools(engine, knowledge, watcher, state, locator),
-        ],
-        on_live_caption=lambda spoken: send(build_caption(spoken, state.language, final=False)),
-    )
+    tools = [
+        *build_tools(watcher, knowledge),
+        *build_guide_tools(engine, knowledge, watcher, state, locator),
+    ]
+
+    def make_agent(**options: Any) -> Maya:
+        return Maya(
+            instructions=build_instructions(state, settings.product_name, presenter),
+            tools=tools,
+            on_live_caption=lambda spoken: send(build_caption(spoken, state.language, final=False)),
+            language=state.language,
+            **options,
+        )
+
+    agent = make_agent()
     await session.start(
         room=ctx.room, agent=agent, room_options=room_io.RoomOptions(audio_input=audio_input)
     )
+
+    face = Face(session, meter.avatar_started, meter.avatar_stopped)
+
+    def drop_face(reason: str) -> None:
+        log.info("voice only: %s", reason, extra=fields)
+        spawn(face.stop())
+
+    @ctx.room.on("connection_quality_changed")
+    def on_quality(participant: rtc.Participant, quality: rtc.ConnectionQuality) -> None:
+        if participant.identity == customer.identity and quality in (
+            rtc.ConnectionQuality.QUALITY_POOR,
+            rtc.ConnectionQuality.QUALITY_LOST,
+        ):
+            face.blocked = True
+            if face.identity:
+                drop_face("poor internet")
+
+    @ctx.room.on("participant_disconnected")
+    def on_left(participant: rtc.RemoteParticipant) -> None:
+        if participant.identity == face.identity:
+            drop_face("the avatar left")
+
+    turns = 0
+
+    @session.on("user_input_transcribed")
+    def on_transcript(event: UserInputTranscribedEvent) -> None:
+        nonlocal turns
+        if not detect or not event.is_final or turns >= DETECT_TURNS:
+            return
+        turns += 1
+        language = detect_script(event.transcript)
+        if language is None or language == state.language:
+            return
+        turns = DETECT_TURNS
+        state.language = language
+        new_stt, new_tts = build_speech(meeting_settings, language)
+        count_usage(new_stt)
+        count_usage(new_tts)
+        log.info("language is now %s", language, extra=fields)
+        session.update_agent(make_agent(stt=new_stt, tts=new_tts, chat_ctx=agent.chat_ctx))
+
+    await face.start(presenter.avatar, presenter.avatar_id, ctx.room)
     log.info("joined meeting", extra=fields)
     session.generate_reply(instructions=greeting_instructions(presenter))

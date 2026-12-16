@@ -17,4 +17,8 @@ def build_deepgram(settings: Settings) -> stt.STT[Any]:
 def build_groq(settings: Settings) -> stt.STT[Any]:
     if not os.environ.get("GROQ_API_KEY"):
         raise ProviderConfigError("GROQ_API_KEY is not set (services/agent/.env).")
-    return groq.STT(model=settings.groq_stt_model, language=settings.groq_stt_language)
+    return groq.STT(
+        model=settings.groq_stt_model,
+        language=settings.groq_stt_language,
+        detect_language=settings.groq_stt_detect_language,
+    )

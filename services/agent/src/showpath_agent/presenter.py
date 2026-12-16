@@ -11,6 +11,8 @@ class Presenter:
     greeting: str = ""
     tone: str = "friendly"
     arrow_color: str = ""  # "" = coral
+    avatar: str = "none"  # none | simli | anam
+    avatar_id: str = ""
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> "Presenter":

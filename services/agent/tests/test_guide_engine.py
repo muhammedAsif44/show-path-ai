@@ -250,3 +250,13 @@ def test_short_label() -> None:
     assert short_label("Click Sales on the left. Then wait.", "Sales") == "Click Sales on the left"
     long = "Open the Sales menu on the left side and then press the green New Invoice button."
     assert short_label(long, "New Invoice") == "Click New Invoice"
+
+
+def test_a_first_button_already_on_this_page_gets_the_arrow_at_once() -> None:
+    rig = Rig()
+    rig.screen(DASHBOARD, "reports")  # same buttons, but not the task's first page
+    rig.engine.start(workflow(), "en")
+    rig.wait(2.0)
+    assert state_of(rig.engine) is GuideState.WAITING_CLICK
+    assert rig.rec.arrows()[-1].target.text == "Sales"
+    assert not any(t.startswith("This step is on") for t in rig.rec.said)

@@ -70,6 +70,12 @@ class KnowledgeClient:
         if response.status_code != 202:
             raise KnowledgeError(f"HTTP {response.status_code}")
 
+    async def save_usage(self, meeting_id: str, usage: dict[str, float]) -> None:
+        body = {"product_id": self._product_id, "usage": usage}
+        response = await self._call("POST", f"/internal/meetings/{meeting_id}/usage", json=body)
+        if response.status_code != 204:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
     async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
         response = await self._call(
             "POST",

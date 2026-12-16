@@ -49,9 +49,14 @@ function Form({
             value={form.name}
             onChange={(e) => set('name', e.target.value)}
           />
-          <Select label="Avatar" hint="Talking avatars come later." value="none" disabled>
+          <Select label="Avatar" hint="If the face fails, the meeting continues with voice only." value={form.avatar} onChange={(e) => set('avatar', e.target.value as Presenter['avatar'])}>
             <option value="none">Voice only</option>
+            <option value="simli">Simli</option>
+            <option value="anam">Anam</option>
           </Select>
+          {form.avatar !== 'none' && (
+            <Input label="Avatar id" hint="The face id from your Simli or Anam account." required value={form.avatar_id} onChange={(e) => set('avatar_id', e.target.value)} />
+          )}
           <Input
             label="Voice id"
             hint="From your voice provider. Empty = default voice."

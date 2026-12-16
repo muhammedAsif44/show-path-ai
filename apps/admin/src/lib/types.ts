@@ -58,7 +58,8 @@ export interface WorkflowBody {
 }
 export interface Presenter {
   name: string;
-  avatar: 'none';
+  avatar: 'none' | 'simli' | 'anam';
+  avatar_id: string;
   voice: string;
   languages: ('en' | 'ml' | 'hi')[];
   greeting: string;
@@ -78,6 +79,7 @@ export interface Meeting {
   role: string | null;
   language: string;
   status: string;
+  usage: Record<string, number> | null;
   created_at: string;
 }
 

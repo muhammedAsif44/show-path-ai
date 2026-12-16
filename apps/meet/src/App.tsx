@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { JoinPage } from '@/routes/JoinPage';
+import { CheckPage } from '@/routes/CheckPage';
 import { NotFoundPage } from '@/routes/NotFoundPage';
 import { LeftPage } from '@/routes/LeftPage';
 
@@ -20,6 +21,7 @@ export function App() {
     <TooltipProvider>
       <Routes>
         <Route path="/join/:code" element={<JoinPage />} />
+        <Route path="/check" element={<CheckPage />} />
         <Route
           path="/m/:meetingId"
           element={

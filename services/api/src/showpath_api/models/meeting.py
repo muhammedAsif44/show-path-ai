@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from showpath_api.db.base import Base
@@ -34,6 +34,8 @@ class Meeting(Base):
     kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="customer")
     build_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     build_error: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    # What the meeting used (minutes, characters, tokens), sent by the agent at the end.
+    usage: Mapped[dict[str, float] | None] = mapped_column(JSONB, nullable=True)
     language: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="created")
     room_name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)

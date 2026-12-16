@@ -21,6 +21,7 @@ class PresenterSettings(Base):
     )
     name: Mapped[str] = mapped_column(Text, nullable=False, server_default="Maya")
     avatar: Mapped[str] = mapped_column(Text, nullable=False, server_default="none")  # P13
+    avatar_id: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     voice: Mapped[str] = mapped_column(Text, nullable=False, server_default="")  # "" = default
     languages: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{en}")
     greeting: Mapped[str] = mapped_column(Text, nullable=False, server_default="")

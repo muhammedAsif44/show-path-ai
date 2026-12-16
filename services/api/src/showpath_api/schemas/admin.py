@@ -148,7 +148,8 @@ class WorkflowOut(BaseModel):
 
 class PresenterBody(Body):
     name: Short = "Maya"
-    avatar: Literal["none"] = "none"
+    avatar: Literal["none", "simli", "anam"] = "none"
+    avatar_id: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
     voice: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
     languages: Annotated[list[Language], Field(min_length=1, max_length=3)] = ["en"]
     greeting: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
@@ -171,3 +172,4 @@ class MeetingRow(BaseModel):
     language: str
     status: str
     created_at: datetime
+    usage: dict[str, float] | None = None

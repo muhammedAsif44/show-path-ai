@@ -1,6 +1,6 @@
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import { VoiceRings } from '@/components/VoiceRings';
 import { Button } from '@/components/ui/button';
@@ -211,6 +211,9 @@ function JoinForm({
           <h1 id="join-title" className="max-w-[16ch] text-5xl font-semibold leading-tight">
             Hi {firstName}. {info.presenter_name} will walk you through {info.product_name}.
           </h1>
+          <Link to="/check" className="mt-4 inline-block font-medium text-primary underline">
+            Check my laptop first
+          </Link>
           <div className="mt-10 flex items-center gap-10">
             <div className="shrink-0 rounded-[2rem] bg-stage p-5">
               <VoiceRings state="listening" className="w-40" />

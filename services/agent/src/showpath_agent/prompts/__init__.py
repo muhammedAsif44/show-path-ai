@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from showpath_agent.languages import NAMES
 from showpath_agent.meeting_state import MeetingState
 from showpath_agent.presenter import Presenter
 
@@ -20,6 +21,7 @@ def build_instructions(
         "{tone}": tone.get(presenter.tone, tone["friendly"]),
         "{product}": product,
         "{customer_name}": state.customer_name or "the customer",
+        "{language}": NAMES[state.language],
         "{role}": state.role or "not told yet",
     }
     for key, value in values.items():

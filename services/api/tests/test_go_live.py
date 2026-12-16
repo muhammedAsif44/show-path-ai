@@ -58,3 +58,20 @@ async def test_editor_cannot_go_live_and_worker_needs_the_token(
     result = {"product_id": str(uuid.uuid4()), "status": "failed"}
     wrong = await client.post(f"/internal/evals/{uuid.uuid4()}/result", json=result, headers=AGENT)
     assert wrong.status_code == 404
+
+
+async def test_usage_is_saved_on_the_meeting(client: AsyncClient, session: AsyncSession) -> None:
+    product = await make_product(session)
+    await sign_in(client, session, product, "owner")
+    base = f"/products/{product.id}"
+    link = {"customer_name": "R", "customer_email": "r@example.com"}
+    code = (await client.post(f"{base}/invites", json=link)).json()["code"]
+    join = {"invite_code": code, "language": "en", "role": "sales"}
+    meeting_id = (await client.post("/meetings", json=join)).json()["meeting_id"]
+    body = {"product_id": str(product.id), "usage": {"avatar_minutes": 1.5}}
+    url = f"/internal/meetings/{meeting_id}/usage"
+    assert (await client.post(url, json=body, headers=AGENT)).status_code == 204
+    [row] = (await client.get(f"{base}/meetings")).json()
+    assert row["usage"] == {"avatar_minutes": 1.5}
+    avatar = {"avatar": "simli", "avatar_id": "face-1"}
+    assert (await client.put(f"{base}/presenter", json=avatar)).status_code == 200

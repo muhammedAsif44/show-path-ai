@@ -83,5 +83,12 @@ class GuideEventRequest(BaseModel):
     detail: Annotated[str, StringConstraints(max_length=500)] | None = None
 
 
+class UsageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID
+    usage: Annotated[dict[str, Annotated[float, Field(ge=0)]], Field(max_length=20)]
+
+
 class CreatedResponse(BaseModel):
     id: uuid.UUID

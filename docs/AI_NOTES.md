@@ -621,3 +621,17 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Fixed.** A two-part spoken question was cut in half: the agent now waits 1 s of silence (`SHOWPATH_AGENT_END_OF_TURN_DELAY_S`). The draft builder now says when the daily free limit is used up.
 **Open.** No arrow was seen: asked from the dashboard, the guide says which menu to open but draws nothing there. Free Groq (8000 tokens a minute, 100 requests a day) is too small for real use.
 **Note.** A hidden test browser drops clicks on Orvyn PMS; use a visible one.
+
+## 29. Avatar, languages, check page and costs (P13) - PARTLY BUILT
+
+**Avatar.** The AI's voice is sent to Simli or Anam. Their server makes a face that moves with that sound and joins the meeting as video and audio (`providers/avatar.py`). Any failure, a face that leaves, or poor internet sends the voice back to the room. LiveKit plugins must be imported when the worker starts, or they fail inside a meeting.
+
+**Languages.** The join page decides. In an English meeting the first 3 sentences can switch it: Malayalam and Hindi are recognised by their letters. With `SARVAM_API_KEY`, those two use Sarvam for hearing and speaking; without it the normal providers are told the language. Button names are never translated.
+
+**Speakable text.** Before the voice reads it, `speech_text.py` turns ₹ amounts, dates and GST numbers into words.
+
+**Costs.** Each meeting saves avatar minutes, speech minutes, voice characters and AI tokens (shown on the admin Meetings page). It counts only; there is no limit per customer.
+
+**Arrow fix.** If a task's first button is already on the current screen with the same name, the arrow points there at once.
+
+**Tested.** Unit tests, and a live meeting with no avatar or Sarvam keys: it fell back to voice and saved the usage. NOT tested: a real Simli or Anam face, Sarvam speech, a real Malayalam or Hindi conversation, the check page with a real microphone.

@@ -45,9 +45,9 @@ Done when: new user completes "Create invoice" following arrows only.
 - [x] Teach mode recording + builder job + review UI (BUILT 2026-12-16)
 - [x] Test-the-AI score + go-live gate (BUILT 2026-12-16)
 ### Phase 5 — Human feel
-- [ ] Avatar interface + 2 providers tested; voice-only fallback
-- [ ] Malayalam + Hindi; label-exact rule; ₹/date normalisation
-- [ ] Pre-meeting check; cost-per-minute dashboard
+- [ ] Avatar interface + 2 providers tested; voice-only fallback (BUILT 2026-12-16; providers not tried with real keys)
+- [ ] Malayalam + Hindi; label-exact rule; ₹/date normalisation (BUILT 2026-12-16; no real Malayalam/Hindi meeting yet)
+- [x] Pre-meeting check; per-meeting usage (BUILT 2026-12-16; no money dashboard)
 ### Phase 6 — Learning experience
 - [ ] Roles & plans; continue next time
 - [ ] Now-you-try + hints + stuck detection
@@ -83,3 +83,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: P11 admin panel built: staff login and roles (migration 0005), apps/admin pages (products, presenter, documents, pages with drawn button boxes, workflows with drag and preview, share, meetings, team), agent reads presenter settings. Tests pass; not yet tried in a live meeting.
 - 2026-12-16: P12 first half: teach sessions (quiet recorder), draft builder job, review and publish in admin; migration 0006. Test-the-AI score and go-live gate still to do.
 - 2026-12-16: P12 finished: test questions in admin, test worker (pnpm run dev:evals), go-live gate; migration 0007.
+- 2026-12-16: P13 built: Simli/Anam avatar with voice fallback, Sarvam for ml/hi with auto-detect, speakable numbers, /check page, usage per meeting (migration 0008), first-step arrow fix.

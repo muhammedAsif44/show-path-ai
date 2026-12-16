@@ -43,6 +43,7 @@ from showpath_api.schemas.internal import (
     SearchResponse,
     SearchResult,
     StepAlertRequest,
+    UsageRequest,
 )
 from showpath_api.schemas.teach import TeachEventBody, TeachFinishBody
 from showpath_api.security import require_internal_token
@@ -301,3 +302,14 @@ async def teach_finish(
     company_id = meeting.company_id
     await session.commit()
     await queue.enqueue_build(body.meeting_id, company_id)
+
+
+@router.post("/meetings/{meeting_id}/usage", status_code=status.HTTP_204_NO_CONTENT)
+async def save_usage(meeting_id: uuid.UUID, body: UsageRequest, session: Session) -> None:
+    """What the meeting used, for cost tracking."""
+    product = await _scope(session, body.product_id)
+    meeting = await session.get(Meeting, meeting_id)
+    if meeting is None or meeting.product_id != product.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
+    meeting.usage = body.usage
+    await session.commit()

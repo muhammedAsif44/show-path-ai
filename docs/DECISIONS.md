@@ -76,3 +76,8 @@
 - The AI only picks click numbers; button names always come from the recording.
 - Builder model: Groq `openai/gpt-oss-120b` by default, Claude as a setting.
 - Go live: customer links are refused until the latest test passes and a manager presses Go live. Links made before keep working.
+
+## Avatar and language decisions (2026-12-16)
+- Avatar providers to compare: Simli and Anam. A broken or slow avatar never stops the meeting.
+- Malayalam and Hindi use Sarvam when its key is set.
+- Usage is counted per meeting; no per-company limit yet.

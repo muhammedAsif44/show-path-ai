@@ -26,6 +26,13 @@ export function Meetings() {
                   {new Date(m.created_at).toLocaleString()} · {m.status} · {m.language} ·{' '}
                   {m.role ?? 'no role'}
                 </p>
+                {m.usage && (
+                  <p className="text-sm text-ink/70">
+                    {Object.entries(m.usage)
+                      .map(([name, value]) => `${name.replaceAll('_', ' ')}: ${value}`)
+                      .join(', ')}
+                  </p>
+                )}
               </Panel>
             ))
           )
