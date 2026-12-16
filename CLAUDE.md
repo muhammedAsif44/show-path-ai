@@ -52,6 +52,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - Format TS/JSON: `pnpm run format`
 - Regenerate protocol code after editing `packages/protocol/schema/`: `pnpm protocol:gen`
   (Python protocol package: `cd packages/protocol/python && uv sync`, then `uv run pytest`)
+- Helper extension: `pnpm run build:helper` (load `apps/helper/dist` in chrome://extensions, see apps/helper/README.md), `pnpm run dev:test-app` (fake app on :5180), `pnpm run test:e2e:helper` (real Chromium + extension)
 - Local stack: `pnpm run infra:up` / `pnpm run infra:down`
   (= `docker compose -f infra/docker-compose.yml up -d` / `down`).
   Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001.

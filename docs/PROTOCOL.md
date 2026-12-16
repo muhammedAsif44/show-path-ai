@@ -6,7 +6,7 @@ Every message: `{ "v": 1, "id": "<uuid>", "ts": <epoch_ms>, "type": "<type>", ..
 ## Agent → client
 | type | payload |
 |---|---|
-| arrow.show | step_id, label, mode ("dom"/"video"), target {text?, role?, aria_label?, selector?, box? [x,y,w,h normalised 0–1]} |
+| arrow.show | step_id, label, mode ("dom"/"video"), target {text?, role?, aria_label?, selector?, box? [x,y,w,h normalised 0–1]}. mode "video": box is a share of the shared-screen PICTURE (0 to 1); the meeting page draws the arrow over the video. mode "dom": the Helper draws it on the real page |
 | arrow.clear | step_id? |
 | status | state: thinking / looking / speaking / waiting_click / idle |
 | plan.update | plan_id, items[{id, title, state: todo/active/done}] |
@@ -46,3 +46,9 @@ Change process: edit schema → regenerate (`pnpm protocol:gen`) → update both
 - Rules enforced by the schemas: unknown fields are rejected, `id` is a UUID, `ts` is an integer, box numbers are 0–1,
   `page.snapshot` has at most 80 elements, workflow narration needs `en`, workflow `optional` defaults to false,
   page card `screenshot_key` is optional.
+
+## Meet <-> Helper bridge (not the data channel)
+Chrome extension port from the meeting page (externally_connectable). Schemas: packages/protocol/ts/bridge.ts (TypeScript only).
+- Meet -> Helper: hello {meeting_id, product_domain}, end, ping (every 20 s), arrow {message: arrow.show | arrow.clear}
+- Helper -> Meet: state {active, permitted, product_tab_found}, event {message: page.snapshot | page.changed | click}
+Meet forwards events to the agent and sends helper.status itself. An element's title is folded into aria_label. Page urls have no query or hash (except #/route).

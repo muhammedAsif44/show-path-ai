@@ -31,12 +31,12 @@ Done when: voice conversation works; replies start in ~2 s.
 Done when: page detection ≥ 90% on eval; no invented menu names.
 
 ### Phase 3 — Helper & arrows
-- [ ] Helper MV3 skeleton + runtime domain permission
-- [ ] Meet ⇄ Helper connection + status
-- [ ] Page snapshot, click & SPA navigation events
-- [ ] Arrow overlay (Shadow DOM)
-- [ ] GuideEngine state machine + element matcher + step alerts
-- [ ] Video-arrow fallback (OCR)
+- [x] Helper MV3 skeleton + runtime domain permission (BUILT 2026-12-15)
+- [x] Meet ⇄ Helper connection + status (BUILT 2026-12-15)
+- [x] Page snapshot, click & SPA navigation events (BUILT 2026-12-15)
+- [x] Arrow overlay (Shadow DOM) (BUILT 2026-12-15)
+- [x] GuideEngine state machine + element matcher + step alerts (BUILT 2026-12-16, not yet tried in a live meeting)
+- [x] Video-arrow fallback (OCR) (BUILT 2026-12-16, not yet tried in a live meeting)
 Done when: new user completes "Create invoice" following arrows only.
 
 ### Phase 4 — Admin Panel & Teach mode
@@ -77,3 +77,6 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-14: First full live meeting test, run by Claude with a test browser (fake microphone playing spoken questions, a canvas 'screen share' of Orvyn PMS screenshots, real LiveKit Cloud room, real agent). Found and fixed 3 bugs: only 8 of 14 pages were offered to vision (now 30), task lookup needed the exact name (now forgiving), a failed vision check was never retried (now up to 3 retries). Also: picture-size change counts as a screen change. Final run: correct page (Rooms & Units, then Reservations), correct cancel-booking answer, voice replies 1.9 to 2.8 s.
 - 2026-12-15: Finished P5/P6 gaps. Official eval run (found + fixed a pnpm `--` bug; runner now survives Google busy errors): 29/30 = 97%. Real document upload tested (guide became ready, search found the cancel section). Live test found 3 more issues, fixed: Maya reused an old screen answer (prompt now says check again every time), a screen change in the last second was missed (tool now waits for one fresh frame), the filler only worked if the check started after the question (now works either way). company_id added to agent logs. Offline test for labels.json. API 103, agent 113, meet 100 tests.
 - 2026-12-15: Exam built (P7): `pnpm run eval` scores pages, questions (facts, workflow, groundedness via judge, not-sure) and exact workflow buttons; thresholds in evals/thresholds.yaml; CI job evals.yml. 142 agent tests pass. Real run blocked by Groq 100 requests/day limit; tune thresholds after first real run.
+- 2026-12-15: Helper (P8) built: apps/helper MV3 extension (background, content script in all frames + open shadow DOM, Shadow DOM arrow overlay, popup, test-app), meet useHelper + status/Connect button, bridge schemas in packages/protocol/ts/bridge.ts. 28 helper unit + 11 Playwright (real Chromium) + 10 new meet tests. Not tried: real Chrome permission prompt (tests use a test build), real Orvyn PMS tab, agent sending arrow.show (GuideEngine). Product domain comes from VITE_PRODUCT_DOMAIN until the API sends it.
+- 2026-12-16: GuideEngine (P9) built: services/agent guide_engine.py (state machine, no AI), guide_matcher.py (fuzzy ElementMatcher), 5 guide tools, reporter; API migration 0004 (step_alerts, guide_events, RLS) + POST /internal/step-alerts and /internal/guide-events. 29 new agent tests + 4 API tests pass. Not tried: a real live meeting with the Helper (see AI_NOTES 21).
+- 2026-12-16: Video arrow (P10) built: agent video_arrow.py (OCR finds the button, box as 0-1 numbers), GuideEngine video mode (no click: screen-changed checks, auto switch to the Helper), meet ScreenShareView + VideoArrowOverlay + videoArrowMath. 23 agent + 32 meet unit tests + 5 real-browser tests (pixel check on a fake shared screen, letterbox, pillarbox, resize). Not tried: real meeting with real screen share and OCR (see AI_NOTES 22).

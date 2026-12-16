@@ -11,6 +11,9 @@ const RoomPage = lazy(() => import('@/routes/RoomPage').then((m) => ({ default: 
 
 // Only exists in development (npm run dev). It is left out of the production build.
 const RoomPreview = import.meta.env.DEV ? lazy(() => import('@/dev/RoomPreview')) : null;
+const VideoArrowPreview = import.meta.env.DEV
+  ? lazy(() => import('@/dev/VideoArrowPreview'))
+  : null;
 
 export function App() {
   return (
@@ -32,6 +35,16 @@ export function App() {
             element={
               <Suspense fallback={null}>
                 <RoomPreview />
+              </Suspense>
+            }
+          />
+        )}
+        {VideoArrowPreview && (
+          <Route
+            path="/dev/video-arrow"
+            element={
+              <Suspense fallback={null}>
+                <VideoArrowPreview />
               </Suspense>
             }
           />

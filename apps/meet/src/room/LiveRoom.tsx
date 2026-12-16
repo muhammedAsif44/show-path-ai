@@ -19,24 +19,40 @@ import {
   VideoTrack,
 } from '@livekit/components-react';
 import { ConnectionState, Track } from 'livekit-client';
-import { useCallback, useEffect, useReducer } from 'react';
+import type { ArrowClearMessage, ArrowShowMessage } from '@showpath/protocol';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 
+import { useHelper } from '@/hooks/useHelper';
 import { useProtocol } from '@/hooks/useProtocol';
 import { SHARE_NOTICE_TEXT, useShareNotice } from '@/hooks/useShareNotice';
 import { initialMeetingState, meetingReducer } from '@/room/meetingState';
+import { ScreenShareView } from '@/room/ScreenShareView';
+import { StatusChip } from '@/room/StatusChip';
+import { Button } from '@/components/ui/button';
 import { RoomLayout } from '@/room/RoomLayout';
 import type { LinkState } from '@/room/ReconnectBanner';
 
 interface Props {
+  meetingId: string;
   productName: string;
   customerName: string;
   notice: string | null;
   onLeave: () => void;
 }
 
-export function LiveRoom({ productName, customerName, notice, onLeave }: Props) {
+export function LiveRoom({ meetingId, productName, customerName, notice, onLeave }: Props) {
   const [state, dispatch] = useReducer(meetingReducer, initialMeetingState);
-  const { sendChat } = useProtocol((message) => dispatch({ kind: 'agent_message', message }));
+  // Arrow commands from the agent go on to the Helper extension (set below, once the Helper hook exists).
+  const arrowToHelper = useRef<((m: ArrowShowMessage | ArrowClearMessage) => void) | null>(null);
+  const { send, sendChat } = useProtocol((message) => {
+    if (message.type === 'arrow.show' || message.type === 'arrow.clear') arrowToHelper.current?.(message);
+    dispatch({ kind: 'agent_message', message });
+  });
+  const helper = useHelper({ meetingId, send });
+  const { sendArrow } = helper;
+  useEffect(() => {
+    arrowToHelper.current = sendArrow;
+  }, [sendArrow]);
 
   const agent = useRemoteParticipants().find((p) => p.isAgent);
   // (useIsSpeaking would crash before the agent has joined, so look at everyone who is speaking.)
@@ -45,6 +61,8 @@ export function LiveRoom({ productName, customerName, notice, onLeave }: Props) 
   const { quality } = useConnectionQualityIndicator({ participant: localParticipant });
   const connection = useConnectionState();
 
+  const screenTracks = useTracks([Track.Source.ScreenShare]);
+  const myScreen = screenTracks.find((t) => isTrackReference(t) && t.participant.isLocal);
   const cameraTracks = useTracks([Track.Source.Camera]);
   const agentCamera = cameraTracks.find((t) => isTrackReference(t) && t.participant.isAgent);
   const myCamera = cameraTracks.find((t) => isTrackReference(t) && t.participant.isLocal);
@@ -86,6 +104,28 @@ export function LiveRoom({ productName, customerName, notice, onLeave }: Props) 
     [sendChat],
   );
 
+  // Arrows over the shared-screen video: only while the agent guides that way and the Helper is not
+  // working. When the Helper connects, the agent switches to "dom" arrows and this view goes away.
+  const helperReady =
+    helper.phase === 'connected' &&
+    helper.state?.permitted === true &&
+    helper.state.product_tab_found;
+  const guideView =
+    state.videoGuide && !helperReady && myScreen && isTrackReference(myScreen) ? (
+      <ScreenShareView
+        video={<VideoTrack trackRef={myScreen} />}
+        arrow={state.arrow}
+        status={<StatusChip state={presenter} agentJoined={agent !== undefined} />}
+        action={
+          helper.phase === 'idle' || helper.phase === 'not_installed' ? (
+            <Button size="sm" variant="secondary" onClick={helper.connect}>
+              Connect Helper
+            </Button>
+          ) : null
+        }
+      />
+    ) : undefined;
+
   const agentVideo =
     agentCamera && isTrackReference(agentCamera) ? (
       <VideoTrack trackRef={agentCamera} />
@@ -122,6 +162,8 @@ export function LiveRoom({ productName, customerName, notice, onLeave }: Props) 
       onToggleCam={() => void cam.toggle()}
       onLeave={onLeave}
       onSendChat={onSendChat}
+      helper={helper}
+      guideView={guideView}
     />
   );
 }

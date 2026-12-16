@@ -5,6 +5,7 @@ that company's knowledge through.
 """
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -16,14 +17,25 @@ from showpath_api.db.session import get_session, set_company
 from showpath_api.knowledge.embeddings import EmbeddingProvider, get_embedding_provider
 from showpath_api.knowledge.pages import best_page, find_workflow
 from showpath_api.knowledge.search import search
-from showpath_api.models import PageCard, Product, Workflow, WorkflowStep
+from showpath_api.models import (
+    GuideEvent,
+    Meeting,
+    PageCard,
+    Product,
+    StepAlert,
+    Workflow,
+    WorkflowStep,
+)
 from showpath_api.schemas.internal import (
+    CreatedResponse,
+    GuideEventRequest,
     PageListResponse,
     PageMatchRequest,
     PageMatchResponse,
     SearchRequest,
     SearchResponse,
     SearchResult,
+    StepAlertRequest,
 )
 from showpath_api.security import require_internal_token
 
@@ -164,3 +176,60 @@ async def list_pages(
             for p in pages
         ]
     )
+
+
+# The same alert (same workflow, step and reason) is stored once per hour, so a broken step does not
+# fill the admin list with one row per meeting.
+ALERT_DEDUPE = timedelta(hours=1)
+
+
+@router.post("/step-alerts", status_code=status.HTTP_201_CREATED)
+async def create_step_alert(body: StepAlertRequest, session: Session) -> CreatedResponse:
+    """The agent could not follow a step. Saved so the admin can fix the workflow."""
+    product = await _scope(session, body.product_id)
+    workflow = await session.scalar(
+        select(Workflow).where(Workflow.product_id == product.id, Workflow.key == body.workflow)
+    )
+    if workflow is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Workflow not found")
+    recent = await session.scalar(
+        select(StepAlert).where(
+            StepAlert.workflow_id == workflow.id,
+            StepAlert.step_id == body.step_id,
+            StepAlert.reason == body.reason,
+            StepAlert.created_at > datetime.now(UTC) - ALERT_DEDUPE,
+        )
+    )
+    if recent is not None:
+        return CreatedResponse(id=recent.id)
+    alert = StepAlert(
+        company_id=product.company_id,
+        product_id=product.id,
+        workflow_id=workflow.id,
+        step_id=body.step_id,
+        reason=body.reason,
+    )
+    session.add(alert)
+    await session.commit()
+    return CreatedResponse(id=alert.id)
+
+
+@router.post("/guide-events", status_code=status.HTTP_201_CREATED)
+async def create_guide_event(body: GuideEventRequest, session: Session) -> CreatedResponse:
+    """One thing that happened while guiding (arrow shown, click, wrong click, done ...)."""
+    product = await _scope(session, body.product_id)
+    meeting = await session.get(Meeting, body.meeting_id)
+    if meeting is None or meeting.product_id != product.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
+    event = GuideEvent(
+        company_id=product.company_id,
+        product_id=product.id,
+        meeting_id=meeting.id,
+        kind=body.kind,
+        workflow=body.workflow,
+        step_id=body.step_id,
+        detail=body.detail,
+    )
+    session.add(event)
+    await session.commit()
+    return CreatedResponse(id=event.id)

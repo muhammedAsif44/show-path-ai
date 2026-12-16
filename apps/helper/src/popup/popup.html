@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Showpath Helper</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <span class="logo" aria-hidden="true">S</span>
+      <h1>Showpath Helper</h1>
+    </header>
+    <p id="summary" class="summary" role="status"></p>
+    <ul class="checks" aria-label="Helper status">
+      <li id="row-connected"><span class="dot" aria-hidden="true"></span><span class="text">Connected to meeting</span><span class="sr"></span></li>
+      <li id="row-permitted"><span class="dot" aria-hidden="true"></span><span class="text">Permission granted</span><span class="sr"></span></li>
+      <li id="row-tab"><span class="dot" aria-hidden="true"></span><span class="text">Product tab found</span><span class="sr"></span></li>
+    </ul>
+    <button id="allow" type="button" hidden></button>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p class="note">The Helper only points. It never clicks or types, and never reads what you type.</p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

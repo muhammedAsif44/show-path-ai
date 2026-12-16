@@ -50,6 +50,12 @@
   caused a real wrong answer in the live test. A product with more than 30 pages needs smarter narrowing first.
 - The agent logs both `meeting_id` and `company_id` (company_id comes in the dispatch metadata; optional for older dispatches).
 
+## Helper decisions (2026-12-15)
+- Manifest declares optional host permissions for https://*/*, http://localhost/*, 127.0.0.1 only so Chrome allows asking at runtime. The code asks for exactly one validated host from the meeting and gives it back when the meeting ends. No host permission at install.
+- The Allow click happens in the extension popup (Chrome needs a click on an extension page). The background also tries chrome.action.openPopup() (unverified in real Chrome).
+- No webNavigation or tabs permission: SPA navigation is found with the Navigation API, popstate/hashchange and DOM changes.
+- DECISION NEEDED: product domain comes from VITE_PRODUCT_DOMAIN in meet for now. Add it to the meeting API response (contract change, needs approval).
+
 ## Open decisions (fill in)
 - Licence: ______  (suggested: AGPL-3.0 server, Apache-2.0 helper/protocol)
 - Avatar provider: ______ (test 2: latency, quality, cost/min)

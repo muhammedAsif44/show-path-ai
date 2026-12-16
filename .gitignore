@@ -23,8 +23,12 @@ Thumbs.db
 .claude/settings.local.json
 
 # Playwright
-e2e/.results/
+**/e2e/.results/
 playwright-report/
 
 # Exam reports (written by `pnpm run eval`; they contain model answers)
 evals/reports/*.md
+
+# Helper extension build output
+apps/helper/dist/
+apps/helper/dist-test/

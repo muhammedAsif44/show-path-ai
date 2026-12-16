@@ -72,6 +72,26 @@ class Settings(BaseSettings):
     # If checking the screen takes longer than this, Maya first says a short filler.
     filler_after_s: float = 1.0
 
+    # GuideEngine (step-by-step guiding). Times are in seconds.
+    # A button must look at least this much like the step's target (0-1) to get the arrow.
+    guide_match_threshold: float = 0.7
+    # An optional step is skipped when its button is still missing after this long.
+    guide_optional_wait_s: float = 3.0
+    # A required step whose button is still missing after this long creates a step alert.
+    guide_missing_wait_s: float = 5.0
+    # After a click, wait at most this long for the Helper to report the new screen.
+    guide_settle_s: float = 2.0
+    # A wrong page must last this long before we say so (one wrong picture must not scare anyone).
+    guide_wrong_page_confirm_s: float = 1.5
+    # The same kind of note is given to Maya at most once per this many seconds.
+    guide_note_gap_s: float = 8.0
+    # Video arrow (no Helper): how much OCR text must look like the button name (0-1). Real tests on
+    # Orvyn PMS screenshots showed 0.75 pointed at wrong buttons with similar names. OCR makes
+    # small mistakes, so this is a bit lower than guide_match_threshold would be.
+    guide_video_match_threshold: float = 0.85
+    # A missing video-arrow button is searched for again after this many seconds.
+    guide_video_retry_s: float = 1.5
+
     # The exam (evals): the strict judge that checks answers against the knowledge.
     # Free Groq by default. Keep the judge the same between runs (a new judge, new scores).
     eval_judge_provider: Literal["groq", "anthropic"] = "groq"

@@ -84,8 +84,62 @@ describe('meetingReducer', () => {
     expect(state.handoff).toBeNull();
   });
 
-  it('does nothing for arrow messages (the Helper handles those later)', () => {
-    const state = fromAgent(initialMeetingState, { ...envelope(), type: 'arrow.clear' });
-    expect(state).toBe(initialMeetingState);
+  describe('arrows', () => {
+    const videoArrow = (stepId: string, box: number[] = [0.5, 0.5, 0.1, 0.05]): AgentToClientMessage => ({
+      ...envelope(),
+      type: 'arrow.show',
+      step_id: stepId,
+      label: 'Click here',
+      mode: 'video',
+      target: { box },
+    });
+
+    it('keeps a "video" arrow with its 0-1 box and starts the video guide', () => {
+      const state = fromAgent(initialMeetingState, videoArrow('s1'));
+      expect(state.arrow).toEqual({ stepId: 's1', label: 'Click here', box: [0.5, 0.5, 0.1, 0.05] });
+      expect(state.videoGuide).toBe(true);
+    });
+
+    it('a "dom" arrow is drawn by the Helper, so the video guide ends', () => {
+      let state = fromAgent(initialMeetingState, videoArrow('s1'));
+      state = fromAgent(state, {
+        ...envelope(),
+        type: 'arrow.show',
+        step_id: 's1',
+        label: 'Click here',
+        mode: 'dom',
+        target: { text: 'Sales' },
+      });
+      expect(state.arrow).toBeNull();
+      expect(state.videoGuide).toBe(false);
+    });
+
+    it('a "video" arrow without a box is ignored (nothing to draw)', () => {
+      const state = fromAgent(initialMeetingState, {
+        ...envelope(),
+        type: 'arrow.show',
+        step_id: 's1',
+        label: 'x',
+        mode: 'video',
+        target: { text: 'Sales' },
+      });
+      expect(state.arrow).toBeNull();
+    });
+
+    it('clearing one step removes only its arrow and keeps the video guide between steps', () => {
+      let state = fromAgent(initialMeetingState, videoArrow('s1'));
+      state = fromAgent(state, { ...envelope(), type: 'arrow.clear', step_id: 'other' });
+      expect(state.arrow?.stepId).toBe('s1');
+      state = fromAgent(state, { ...envelope(), type: 'arrow.clear', step_id: 's1' });
+      expect(state.arrow).toBeNull();
+      expect(state.videoGuide).toBe(true);
+    });
+
+    it('a clear for everything ends the guide', () => {
+      let state = fromAgent(initialMeetingState, videoArrow('s1'));
+      state = fromAgent(state, { ...envelope(), type: 'arrow.clear' });
+      expect(state.arrow).toBeNull();
+      expect(state.videoGuide).toBe(false);
+    });
   });
 });

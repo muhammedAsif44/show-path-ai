@@ -33,7 +33,14 @@ from livekit.agents.llm import ChatMessage
 from livekit.agents.metrics import LLMMetrics
 from livekit.agents.voice.events import AgentStateChangedEvent, ConversationItemAddedEvent
 from livekit.plugins import noise_cancellation, silero
-from showpath_protocol import AnyMessage, PageSnapshotMessage
+from showpath_protocol import (
+    AnyMessage,
+    ClickMessage,
+    HelperStatusMessage,
+    PageChangedMessage,
+    PageSnapshotMessage,
+    StepTarget,
+)
 
 from showpath_agent.config import get_settings
 from showpath_agent.eyes.frame_sampler import FrameSampler
@@ -41,6 +48,9 @@ from showpath_agent.eyes.frames import frame_to_image, stream_format
 from showpath_agent.eyes.page_detector import PageDetector
 from showpath_agent.eyes.privacy_blur import PrivacyBlur, RapidOcrEngine
 from showpath_agent.eyes.screen_watcher import ScreenWatcher
+from showpath_agent.guide_engine import GuideConfig, GuideEngine, GuideOutputs
+from showpath_agent.guide_reporter import GuideReporter
+from showpath_agent.guide_tools import build_guide_tools
 from showpath_agent.knowledge_client import KnowledgeClient
 from showpath_agent.meeting_state import BadMetadataError, MeetingState
 from showpath_agent.messaging import (
@@ -57,12 +67,15 @@ from showpath_agent.publisher import Publisher
 from showpath_agent.telemetry import setup_langfuse
 from showpath_agent.timing import TimingTracker, summary
 from showpath_agent.tools import build_tools
+from showpath_agent.video_arrow import LockedOcr, VideoLocator
 
 log = logging.getLogger("showpath_agent")
 settings = get_settings()
 
 # How often (seconds) to update the live caption while Maya speaks.
 CAPTION_INTERVAL = 0.25
+# How often the GuideEngine checks its timers (missing button, wrong page, settling).
+GUIDE_TICK_S = 0.5
 
 
 def prewarm(proc: JobProcess) -> None:
@@ -164,12 +177,14 @@ async def meeting(ctx: JobContext) -> None:
     def say_filler() -> None:
         session.say("Let me take a look.")
 
+    # One OCR engine, shared by the privacy blur and the video-arrow locator (never both at once).
+    shared_ocr = LockedOcr(ctx.proc.userdata["ocr"])
     knowledge = KnowledgeClient(settings.api_base_url, settings.internal_token, state.product_id)
     ctx.add_shutdown_callback(knowledge.aclose)
     detector = PageDetector(
         knowledge,
         build_vision(settings),
-        PrivacyBlur(ctx.proc.userdata["ocr"]),
+        PrivacyBlur(shared_ocr),
         max_width=settings.eyes_max_width,
         candidates=settings.eyes_candidates,
         min_confidence=settings.eyes_min_confidence,
@@ -193,6 +208,87 @@ async def meeting(ctx: JobContext) -> None:
         return task
 
     spawn(watcher.run())
+
+    # ---- GuideEngine: plain code that points, waits for the click and checks (no AI inside) ----
+    reporter = GuideReporter(
+        settings.api_base_url, settings.internal_token, state.product_id, state.meeting_id
+    )
+    ctx.add_shutdown_callback(reporter.aclose)
+
+    def record_progress(workflow_key: str | None, step_id: str | None) -> None:
+        state.active_workflow = workflow_key
+        state.current_step = step_id
+
+    def guide_say(words: str) -> None:
+        session.say(words)
+
+    def guide_notify(note: str) -> None:
+        # A note is for Maya, not for the customer: she says it in her own words.
+        session.generate_reply(instructions=note)
+
+    def guide_record(kind: str, workflow: str | None, step: str | None, detail: str | None) -> None:
+        spawn(reporter.event(kind, workflow, step, detail))
+
+    locator = VideoLocator(
+        shared_ocr, lambda: watcher.latest_frame, settings.guide_video_match_threshold
+    )
+
+    async def run_locate(target: StepTarget, token: int) -> None:
+        """Find a button on the shared picture (the picture stays in memory, nothing is sent)."""
+        try:
+            match = await locator.locate(target)
+        except Exception as error:  # OCR trouble means "not found", never a crash
+            log.warning("video locate failed: %s", type(error).__name__, extra=fields)
+            match = None
+        engine.on_video_match(token, match)
+
+    def guide_locate(target: StepTarget, token: int) -> None:
+        spawn(run_locate(target, token))
+
+    def guide_alert(workflow: str, step: str, reason: str) -> None:
+        spawn(reporter.step_alert(workflow, step, reason))
+
+    engine = GuideEngine(
+        GuideOutputs(
+            send=send,
+            say=guide_say,
+            notify=guide_notify,
+            record=guide_record,
+            alert=guide_alert,
+            progress=record_progress,
+            locate=guide_locate,
+            video_ready=lambda: watcher.sharing,
+        ),
+        GuideConfig(
+            match_threshold=settings.guide_match_threshold,
+            optional_wait_s=settings.guide_optional_wait_s,
+            missing_wait_s=settings.guide_missing_wait_s,
+            settle_s=settings.guide_settle_s,
+            wrong_page_confirm_s=settings.guide_wrong_page_confirm_s,
+            note_gap_s=settings.guide_note_gap_s,
+            video_retry_s=settings.guide_video_retry_s,
+        ),
+        clock=time.monotonic,
+    )
+
+    async def load_page_titles() -> None:
+        """Page ids -> titles, so "the customer is on Reports" can be said in words."""
+        try:
+            pages = await knowledge.list_pages(settings.eyes_candidates)
+        except Exception as error:  # the guide still works, it only names pages by id
+            log.warning("could not load page titles: %s", type(error).__name__, extra=fields)
+            return
+        engine.set_page_titles({str(p["key"]): str(p.get("title", p["key"])) for p in pages})
+
+    async def run_engine_clock() -> None:
+        while True:  # lets waits run out: missing button, wrong page, "settling" after a click
+            await asyncio.sleep(GUIDE_TICK_S)
+            engine.on_tick()
+
+    watcher.on_changed = engine.on_video_changed
+    watcher.on_result = lambda result: engine.on_video_screen(result.page_id)
+    spawn(load_page_titles())
+    spawn(run_engine_clock())
     readers: dict[str, asyncio.Task[None]] = {}
 
     async def read_screen_frames(track: rtc.RemoteVideoTrack) -> None:
@@ -246,6 +342,8 @@ async def meeting(ctx: JobContext) -> None:
         nonlocal agent_state
         agent_state = event.new_state
         status = status_for(event.new_state)
+        if status == "idle" and engine.waiting:
+            status = "waiting_click"  # the customer is meant to click: keep saying so
         if status is not None:
             send(build_status(status))
 
@@ -275,6 +373,12 @@ async def meeting(ctx: JobContext) -> None:
             session.generate_reply(user_input=message.text)
         elif isinstance(message, PageSnapshotMessage):
             spawn(use_snapshot(message))
+        elif isinstance(message, ClickMessage):
+            engine.on_click(message.element)
+        elif isinstance(message, PageChangedMessage):
+            engine.on_page_changed()
+        elif isinstance(message, HelperStatusMessage):
+            engine.on_helper_status(message.installed, message.permitted, message.product_tab_found)
 
     async def use_snapshot(message: PageSnapshotMessage) -> None:
         """The Helper told us the page: faster and more exact than looking at a picture."""
@@ -288,6 +392,7 @@ async def meeting(ctx: JobContext) -> None:
             log.warning("snapshot match failed: %s", type(error).__name__, extra=fields)
             return
         watcher.on_snapshot(result)
+        engine.on_screen(list(message.elements), result.page_id, message.url)
 
     audio_input = (
         room_io.AudioInputOptions(noise_cancellation=noise_cancellation.BVC())
@@ -297,7 +402,10 @@ async def meeting(ctx: JobContext) -> None:
     instructions = build_instructions(state, settings.product_name)
     agent = Maya(
         instructions=instructions,
-        tools=build_tools(watcher, knowledge),
+        tools=[
+            *build_tools(watcher, knowledge),
+            *build_guide_tools(engine, knowledge, watcher, state, locator),
+        ],
         on_live_caption=lambda spoken: send(build_caption(spoken, state.language, final=False)),
     )
     await session.start(

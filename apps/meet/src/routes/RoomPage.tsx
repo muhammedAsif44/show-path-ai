@@ -53,6 +53,7 @@ export function RoomPage() {
       className="contents"
     >
       <LiveRoom
+        meetingId={stored.meetingId}
         productName={stored.productName}
         customerName={stored.customerName}
         notice={notice}

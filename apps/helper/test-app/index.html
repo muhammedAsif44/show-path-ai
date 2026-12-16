@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test Books: Dashboard</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <!-- A fake accounting app to test the Showpath Helper on. It is NOT a real product. -->
+    <aside class="sidebar">
+      <p class="brand">Test Books</p>
+      <nav aria-label="Main">
+        <a href="/dashboard" data-nav>Dashboard</a>
+        <a href="/sales" data-nav>Sales</a>
+        <a href="/reports" data-nav>Reports</a>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="top">
+        <h1 id="view-title">Dashboard</h1>
+        <div class="tools">
+          <button type="button" id="settings" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <!-- icon-only button with no aria-label: its name comes from title -->
+          <button type="button" id="help" title="Help center">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section aria-label="Widget"><showpath-demo-widget></showpath-demo-widget></section>
+      <section aria-label="Support"><iframe id="support" src="/frame.html" title="Support chat" width="320" height="90"></iframe></section>
+
+      <section id="view-invoices" aria-label="Invoices">
+        <div class="bar">
+          <h2>Invoices</h2>
+          <div class="bar-actions">
+            <div class="dropdown">
+              <button type="button" id="actions" aria-haspopup="menu" aria-expanded="false">Actions ▾</button>
+              <ul id="actions-menu" role="menu" hidden>
+                <li role="none"><button role="menuitem" type="button">Export CSV</button></li>
+                <li role="none"><button role="menuitem" type="button">Import invoices</button></li>
+                <li role="none"><button role="menuitem" type="button">Print list</button></li>
+              </ul>
+            </div>
+            <button type="button" id="new" class="primary">+ New</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>No.</th><th>Customer</th><th>Amount</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+
+      <section class="form" aria-label="Quick note">
+        <h2>Quick invoice note</h2>
+        <label>Customer <input id="customer" type="text" autocomplete="off" /></label>
+        <label>Amount <input id="amount" type="text" autocomplete="off" /></label>
+        <label>Notes <textarea id="notes" rows="2"></textarea></label>
+        <label>Password <input id="password" type="password" autocomplete="off" /></label>
+        <button type="button" id="save">Save note</button>
+      </section>
+
+
+      <div style="height: 1500px" aria-hidden="true"></div>
+      <section aria-label="Housekeeping"><button type="button" id="archive">Archive old invoices</button></section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

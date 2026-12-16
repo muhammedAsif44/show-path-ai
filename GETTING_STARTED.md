@@ -169,3 +169,6 @@ Not tested by me: a real voice meeting, the real Gemini call, a real screen shar
    and `SHOWPATH_AGENT_GROQ_LLM_MODEL` (a model with tool calling, from console.groq.com/docs/models). Never paste keys in chat.
 3. Run `pnpm run dev:api`, `pnpm run dev:agent`, `pnpm run dev:meet`; create an invite and join.
 Not tested by me: a live meeting with real keys.
+
+## 13. Showpath Helper extension (P8)
+See apps/helper/README.md: build with `pnpm run build:helper`, load `apps/helper/dist` in chrome://extensions (Developer mode, Load unpacked), set `VITE_HELPER_EXTENSION_ID` and `VITE_PRODUCT_DOMAIN` in apps/meet/.env.

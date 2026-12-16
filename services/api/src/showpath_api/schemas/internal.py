@@ -1,7 +1,7 @@
 """Shapes of the private /internal endpoints used by the AI agent."""
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -47,3 +47,41 @@ class PageMatchResponse(BaseModel):
 
 class PageListResponse(BaseModel):
     pages: list[dict[str, Any]]
+
+
+GuideEventKind = Literal[
+    "workflow_started",
+    "arrow_shown",
+    "click",
+    "wrong_click",
+    "wrong_page",
+    "step_skipped",
+    "button_missing",
+    "workflow_done",
+]
+
+
+class StepAlertRequest(BaseModel):
+    """The agent could not follow a step (for example its button was renamed)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID
+    workflow: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    step_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class GuideEventRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID
+    meeting_id: uuid.UUID
+    kind: GuideEventKind
+    workflow: Annotated[str, StringConstraints(max_length=200)] | None = None
+    step_id: Annotated[str, StringConstraints(max_length=200)] | None = None
+    detail: Annotated[str, StringConstraints(max_length=500)] | None = None
+
+
+class CreatedResponse(BaseModel):
+    id: uuid.UUID

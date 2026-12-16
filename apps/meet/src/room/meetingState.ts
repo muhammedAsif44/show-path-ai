@@ -5,6 +5,8 @@
  */
 import type { AgentToClientMessage } from '@showpath/protocol';
 
+import type { Box } from '@/lib/videoArrowMath';
+
 /** What Maya is doing. "idle" from the protocol is shown as "listening". */
 export type PresenterState = 'listening' | 'thinking' | 'looking' | 'speaking' | 'waiting_click';
 
@@ -21,6 +23,13 @@ export interface PlanItemView {
   state: 'todo' | 'active' | 'done';
 }
 
+/** The arrow the agent wants shown over the shared-screen video (only "video" arrows). */
+export interface VideoArrow {
+  stepId: string;
+  label: string;
+  box: Box;
+}
+
 export interface MeetingState {
   presenter: PresenterState;
   /** The sentence Maya is saying right now (shown under her tile). */
@@ -28,6 +37,13 @@ export interface MeetingState {
   chat: ChatItem[];
   plan: { planId: string; items: PlanItemView[] } | null;
   handoff: { state: 'requested' | 'joined'; staffName?: string } | null;
+  /** The current video arrow, or null between steps / when arrows are drawn by the Helper. */
+  arrow: VideoArrow | null;
+  /**
+   * True while the agent guides with video arrows (no Helper). It stays true between steps so the
+   * shared-screen view does not flick away and back. Ends on a final arrow.clear or a "dom" arrow.
+   */
+  videoGuide: boolean;
 }
 
 export const initialMeetingState: MeetingState = {
@@ -36,6 +52,8 @@ export const initialMeetingState: MeetingState = {
   chat: [],
   plan: null,
   handoff: null,
+  arrow: null,
+  videoGuide: false,
 };
 
 export type MeetingEvent =
@@ -88,9 +106,28 @@ export function meetingReducer(state: MeetingState, event: MeetingEvent): Meetin
                 ...(message.staff_name ? { staffName: message.staff_name } : {}),
               },
       };
-    case 'arrow.show':
+    case 'arrow.show': {
+      // "dom" arrows are drawn by the Helper (LiveRoom passes them on). "video" arrows are drawn
+      // here, over the shared screen, using the 0-1 box the agent found.
+      const box = message.target.box;
+      if (message.mode === 'video' && box && box.length === 4) {
+        return {
+          ...state,
+          videoGuide: true,
+          arrow: {
+            stepId: message.step_id,
+            label: message.label,
+            box: [box[0] ?? 0, box[1] ?? 0, box[2] ?? 0, box[3] ?? 0],
+          },
+        };
+      }
+      return { ...state, arrow: null, videoGuide: false };
+    }
     case 'arrow.clear':
-      // Arrows are for the Helper extension. Relaying them is built in a later module.
-      return state;
+      // A clear for one step only removes that step's arrow. A clear for everything ends the guide.
+      if (message.step_id !== undefined) {
+        return state.arrow?.stepId === message.step_id ? { ...state, arrow: null } : state;
+      }
+      return { ...state, arrow: null, videoGuide: false };
   }
 }

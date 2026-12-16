@@ -66,10 +66,18 @@ class ScreenWatcher:
         self._sharing = False
         self.current: PageResult = UNKNOWN
         self.vision_calls = 0
+        # Optional listeners (set by the agent): the screen changed / a page check finished.
+        self.on_changed: Callable[[], None] | None = None
+        self.on_result: Callable[[PageResult], None] | None = None
 
     @property
     def sharing(self) -> bool:
         return self._sharing
+
+    @property
+    def latest_frame(self) -> Image.Image | None:
+        """The newest screen picture (kept in memory only), or None when nothing is shared."""
+        return self._sampler.latest
 
     def wants_frame(self) -> bool:
         """Cheap check made BEFORE converting a video frame, so skipped frames cost nothing."""
@@ -86,6 +94,8 @@ class ScreenWatcher:
             self._dirty = True
             self._retries = 0
             self._last_change_at = self._clock()
+            if self.on_changed is not None:
+                self.on_changed()
 
     def on_snapshot(self, result: PageResult) -> None:
         """The Helper told us the page, so the picture is not needed for this change."""
@@ -178,6 +188,8 @@ class ScreenWatcher:
                 self.current.source,
                 extra=self._fields,
             )
+            if self.on_result is not None:
+                self.on_result(self.current)
         finally:
             self._on_looking(False)
 

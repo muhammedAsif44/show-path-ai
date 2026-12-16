@@ -485,3 +485,70 @@ Code: `services/agent/src/showpath_agent/evals/` (asker = asks the brain, judge 
 
 Tested: 142 offline unit tests, including a "make the brain worse on purpose" test that must make the exam fail.
 NOT tested: a full real run. The Groq free plan allows 100 requests a day, and that limit was used up on 2026-12-15, so no real scores exist yet. The thresholds in `evals/thresholds.yaml` are guesses until the first real run. Next: run `pnpm run eval` on a fresh day, then set each threshold just under the real score. Each real run costs many Groq requests (question + judge calls), so run only parts with `--only questions` when tuning.
+
+
+## 21. GuideEngine: step-by-step arrows (P9) - PARTLY BUILT
+
+**What it is, in simple words.** A car GPS for a task. When the customer asks "How do I create an invoice?", Maya calls the tool `start_workflow`. From then on a plain Python class, the GuideEngine, runs the task: point at the next button, wait for the click, check it, go to the next step, and at the end remove the arrow. **There is no AI inside the engine.** It decides WHERE to point. Maya (the AI) only decides HOW TO SAY things.
+
+**What a state machine is.** Something that is always in exactly one state and can only move along fixed arrows, so things cannot happen in a wrong order:
+
+```
+idle -> step_active -> waiting_click -> checking -> step_active (next step)
+            |               |              |   \-> idle (task done)
+            |               |              \-> waiting_click (wrong click, same step)
+            |               \-> wrong_page -> step_active (customer came back)
+            \-> paused (button missing, helper lost, or paused on purpose)
+```
+
+**Who does what.**
+- GuideEngine (`guide_engine.py`): the states, the waits, what to do on a click or a new screen.
+- ElementMatcher (`guide_matcher.py`): compares the step's target (role + text + aria-label) with the Helper's `page.snapshot`. Text is compared "almost the same" (e.g. "New invoice now" matches "New Invoice"). Score = 85% name + 15% role. Needs 0.7. If nothing matches, it looks for a button whose name appears in the step's sentence (confidence 0.6). Pure code, no AI.
+- Maya (the LLM) only receives short **notes** and says them in her own words: `WRONG_PAGE`, `WRONG_CLICK`, `BUTTON_MISSING`, `HELPER_LOST`, `TASK_DONE`. The step narration itself (from the knowledge, grounded) is spoken directly with `session.say`, so the AI cannot change the steps.
+- The Helper extension draws the arrow when the engine sends `arrow.show`.
+
+**Tools for the AI** (`guide_tools.py`): `start_workflow(name)`, `show_arrow(target, label)`, `clear_arrow()`, `wait_for_click(target)`, `explain_page()` (what the page is for, from the page card).
+
+**What the engine handles.**
+- Wrong page: if the customer is on another page for 1.5 s, the engine gives Maya a note ("on Reports, expected Invoices, how to go back: click Sales") and points an arrow at the button that goes back, if it is on screen.
+- Wrong click: the arrow stays, Maya says once (max once per 8 s) that the highlighted button is the right one.
+- Customer reaches the next page another way: the step counts as done.
+- Optional step (popup that sometimes shows): skipped after 3 s if its button is not there.
+- Missing required button (for example renamed): after 5 s it saves a **step alert** (`POST /internal/step-alerts`, table `step_alerts`) and tells Maya to explain in words and offer the team. If the button appears later, the guide continues by itself. The same alert is stored once per hour.
+- Helper lost (no permission or tab closed): pause, remove the arrow, note for Maya. Comes back by itself.
+- If the Helper is not connected, `start_workflow` says so and Maya explains the steps in words (`get_workflow`).
+- Status `waiting_click` is sent while we wait for the click (also after Maya stops speaking).
+- Events are saved (`POST /internal/guide-events`, table `guide_events`): workflow_started, arrow_shown, click, wrong_click, wrong_page, step_skipped, button_missing, workflow_done. Only ids and a short fixed detail, never page text.
+
+**Safety (golden rules).** Point-only: the engine never clicks. Page text is data: it is only compared; raw button or page text is NEVER put into a note for the AI (so a malicious page cannot talk to Maya). The matcher points the Helper at what the element really says now, so a renamed button still works.
+
+**Settings** (`services/agent/.env.example`): `SHOWPATH_AGENT_GUIDE_MATCH_THRESHOLD`, `_OPTIONAL_WAIT_S`, `_MISSING_WAIT_S`, `_SETTLE_S`, `_WRONG_PAGE_CONFIRM_S`, `_NOTE_GAP_S`.
+
+**Tested.** 29 new offline tests: recorded event sequences for the correct path, wrong click, wrong page and recovery, skip-ahead, optional step, missing button (alert once, auto-resume), renamed button, helper lost, pause/resume, matcher, reporter, and 4 API tests (alerts, dedupe, events, RLS-scoped). Whole agent suite 171 tests, API 108.
+**NOT tested.** A real live meeting with the real Helper, a real voice and a real Orvyn PMS tab. `session.say` and `generate_reply` inside a running LiveKit session are untried. The first things to watch live: does Maya say the notes naturally, and does the arrow appear without a double narration. Thresholds are first guesses.
+
+
+## 22. Backup arrow on the shared-screen video (P10) - PARTLY BUILT
+
+**What it is.** If the customer did not install the Helper extension, the arrow is drawn over their shared screen INSIDE the meeting window instead. Same GuideEngine, different way to show the arrow ("video" mode instead of "dom" mode). The Helper is always preferred: as soon as it connects, the arrow moves to the real page.
+
+**How the agent finds the button (no AI, no picture sent anywhere).**
+1. `video_arrow.py`: OCR (RapidOCR, the same free local reader the privacy blur uses) reads every line of text on the NEWEST shared-screen picture, with its position. The picture stays in memory only.
+2. Each line is compared with the step's button name ("almost the same" text counts, OCR typos are OK; a word inside a longer line gets just its part of the line). Spaces are ignored ("CheckOut" = "Check Out"), and a button label that wraps onto two lines ("Mark as" / "Clean") is joined. Threshold `SHOWPATH_AGENT_GUIDE_VIDEO_MATCH_THRESHOLD` (0.85; 0.75 pointed at wrong buttons with similar names in the real test). The first match in reading order wins.
+3. The pixel box becomes numbers from 0 to 1 (a share of the picture's width and height), grown a little because a button is bigger than its text.
+4. `arrow.show` is sent with `mode: "video"` and `target.box` = those numbers.
+
+**What replaces the click.** Without the Helper no click is seen. When the picture changes (and settles), the engine looks for the button again: still there in the same place = nothing happened; it moved a little = the arrow follows it; gone twice in a row (OCR can miss a word once) = the customer clicked, go to the next step. If the page check says the customer reached the next step's page, the step counts as done too. If the page check never finishes, the engine re-checks by itself after a few seconds.
+
+**Switching.** `mode` is "dom" when the Helper is working (its status says installed + permitted + product tab found, and screens arrive), otherwise "video" if a screen is shared, otherwise no arrows (Maya explains in words). Losing the Helper while sharing now switches to video instead of pausing. A step is spoken only once, not again when the mode switches.
+
+**Tools in video mode.** `show_arrow` finds the button with OCR and draws it on the video. `wait_for_click` says clicks cannot be seen without the Helper and tells Maya to ask the customer. `start_workflow` first reads the page from the shared picture.
+
+**The meeting page (apps/meet).** While the agent guides with video arrows and the Helper is not ready, the customer's own shared screen is shown large (`ScreenShareView`) and the coral arrow, glowing outline and label are drawn on top (`VideoArrowOverlay`). A tip says: "Look here for arrows - or connect the Showpath Helper to see arrows on your real page." (with a Connect Helper button). `lib/videoArrowMath.ts` does the scaling: it works out where the video really is inside its frame (the video keeps its shape, so a wide video in a tall frame has bars above and below), then multiplies the 0-1 numbers by the shown size and adds the bar offset. Window resizes only change the frame size, so the arrow stays on the button.
+
+**Settings** (`services/agent/.env.example`): `SHOWPATH_AGENT_GUIDE_VIDEO_MATCH_THRESHOLD` (0.85), `SHOWPATH_AGENT_GUIDE_VIDEO_RETRY_S`.
+
+**Tested.** Agent: 23 new tests (scaling of pixels to 0-1, OCR matching incl. typos and words inside longer lines, locator shrinks big pictures, engine in video mode: arrow with box, page change, button vanishing, button stays, arrow follows, missing button alert, stale answers ignored, Helper connect/lose switching). Meet: 32 new unit tests (the scaling maths for many window and video sizes, overlay position, reducer, layout) and 5 real-browser tests: a fake shared screen with a pure green button is played as a video, a real screenshot is taken, and the coral outline is checked to surround the green pixels at 3 window shapes (bars above/below and left/right) and after resizing the window. Dev page: http://localhost:5173/dev/video-arrow.
+**Real OCR test on the real Orvyn PMS screenshots (2026-12-16, no AI, no network).** All 63 (workflow step, screenshot of that page) pairs from `evals/seed/orvynpms/workflows.json` and `evals/screens/` were searched with the real RapidOCR. Result: the arrow target was found in 36 of 63. The 27 not found are mostly buttons that are NOT visible in that screenshot (inside a row menu like Cancel Booking / Request Deletion / Assign Room, a collapsed sidebar group like Cash book / Room Calendar, or a button that only shows in another state like Settle Outstanding TAC). Every found box was exact text except: "Check Out" also matches the status badge "Checked-out" once (a badge looks like the button to OCR). I looked at annotated pictures: "New Booking" and the wrapped two-line "Mark as Clean" buttons were boxed correctly. What the real test found and fixed: at 0.75 the engine pointed at "Guest" for "Guest Name", at "+ New Booking" for "Cancel Booking", and at "Mark as Dirty" for "Mark as Clean"; fixed by comparing without spaces, joining wrapped lines, ignoring a text that is only the start of the target, and raising the default to 0.85.
+**Speed (real, this Windows laptop, CPU only):** one search takes about 2 seconds (median 1.8 to 2.2 s, sometimes 5 to 6 s while the computer was busy). That is slower than first guessed. A guided step in video mode therefore needs about 2 s for the arrow to appear, and the "is the button still there" checks take 2 s each (the engine looks twice before it decides the customer clicked).
+**NOT tested.** A real meeting: real LiveKit screen share (video frames are lower quality than these PNG screenshots, so OCR may do worse), the voice, the real timing of the page check together with OCR. Limits: icon-only buttons have no text so OCR cannot find them (Maya explains those in words); tiny or stylised text can be missed; if the same word appears twice on the screen the first (top-left) one gets the arrow; a button of the same name as a status badge can be confused; the video arrow can show a copy of the screen only, not the real page.

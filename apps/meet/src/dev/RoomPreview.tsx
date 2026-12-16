@@ -43,6 +43,8 @@ export default function RoomPreview() {
   const [shareOn, setShareOn] = useState(false);
   const [notice, setNotice] = useState(false);
   const [messages, setMessages] = useState(chat);
+  const [helperPhase, setHelperPhase] = useState<'idle' | 'connecting' | 'connected' | 'not_installed'>('idle');
+  const [helperPermitted, setHelperPermitted] = useState(false);
 
   return (
     <>
@@ -70,6 +72,14 @@ export default function RoomPreview() {
         onToggleCam={() => setCamOn((v) => !v)}
         onToggleShare={() => setShareOn((v) => !v)}
         onLeave={() => undefined}
+        helper={{
+          phase: helperPhase,
+          state: helperPhase === 'connected' ? { active: true, permitted: helperPermitted, product_tab_found: helperPermitted } : null,
+          connect: () => {
+            setHelperPhase('connected');
+            setHelperPermitted(false);
+          },
+        }}
         onSendChat={(text) => {
           setMessages((m) => [
             ...m,
@@ -93,6 +103,12 @@ export default function RoomPreview() {
             {s}
           </Button>
         ))}
+        <Button size="xs" variant="outline" onClick={() => setHelperPermitted((v) => !v)}>
+          helper {helperPermitted ? 'allowed' : 'not allowed'}
+        </Button>
+        <Button size="xs" variant="outline" onClick={() => setHelperPhase('not_installed')}>
+          helper missing
+        </Button>
         <Button size="xs" variant="outline" onClick={() => setAgentJoined((v) => !v)}>
           agent {agentJoined ? 'joined' : 'missing'}
         </Button>

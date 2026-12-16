@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Captions } from '@/room/Captions';
 import { ConnectionBadge, type Quality } from '@/room/ConnectionBadge';
 import { ControlBar } from '@/room/ControlBar';
+import { HelperStatus, helperHint, type HelperView } from '@/room/HelperStatus';
 import type { MeetingState, PresenterState } from '@/room/meetingState';
 import { ReconnectBanner, type LinkState } from '@/room/ReconnectBanner';
 import { SelfTile } from '@/room/SelfTile';
@@ -38,6 +39,13 @@ export interface RoomLayoutProps {
   onToggleShare: () => void;
   onLeave: () => void;
   onSendChat: (text: string) => Promise<boolean>;
+  /** Showpath Helper (Chrome extension) status. Leave out to hide it. */
+  helper?: HelperView;
+  /**
+   * The customer's own shared screen with arrows drawn on it (ScreenShareView). When given, it is
+   * shown large instead of Maya's stage. Used when the Helper extension is not connected.
+   */
+  guideView?: ReactNode;
 }
 
 /**
@@ -51,6 +59,8 @@ export function RoomLayout(props: RoomLayoutProps) {
       : props.handoff?.state === 'joined'
         ? `${props.handoff.staffName ?? 'A teammate'} has joined the meeting.`
         : null;
+
+  const helpHint = props.helper ? helperHint(props.helper) : null;
 
   return (
     <>
@@ -78,14 +88,22 @@ export function RoomLayout(props: RoomLayoutProps) {
                   </p>
                 </div>
               </div>
-              <ConnectionBadge quality={props.quality} />
+              <div className="flex items-center gap-6">
+                {props.helper && <HelperStatus helper={props.helper} />}
+                <ConnectionBadge quality={props.quality} />
+              </div>
             </header>
 
-            {(handoffText || props.notice || props.shareNotice) && (
+            {(handoffText || props.notice || props.shareNotice || helpHint) && (
               <div className="space-y-2">
                 {handoffText && (
                   <p role="status" className="rounded-xl bg-secondary px-4 py-2.5 font-medium">
                     {handoffText}
+                  </p>
+                )}
+                {helpHint && (
+                  <p role="status" data-testid="helper-hint" className="rounded-xl bg-secondary px-4 py-2.5 font-medium">
+                    {helpHint}
                   </p>
                 )}
                 {props.shareNotice && (
@@ -111,12 +129,14 @@ export function RoomLayout(props: RoomLayoutProps) {
               </div>
             )}
 
-            <Stage
-              state={props.presenter}
-              agentJoined={props.agentJoined}
-              video={props.agentVideo}
-              selfTile={<SelfTile name={props.customerName} video={props.selfVideo} />}
-            />
+            {props.guideView ?? (
+              <Stage
+                state={props.presenter}
+                agentJoined={props.agentJoined}
+                video={props.agentVideo}
+                selfTile={<SelfTile name={props.customerName} video={props.selfVideo} />}
+              />
+            )}
             <Captions text={props.caption} />
             <ControlBar
               micOn={props.micOn}

@@ -14,6 +14,9 @@ from pydantic import ValidationError
 from showpath_protocol import (
     CLIENT_TO_AGENT_TYPES,
     AnyMessage,
+    ArrowClearMessage,
+    ArrowShowMessage,
+    ArrowTarget,
     CaptionMessage,
     StatusMessage,
     dump_message,
@@ -27,7 +30,7 @@ PROTOCOL_TOPIC = "showpath.v1"
 # LiveKit reliable data packets hold up to 15 KiB.
 MAX_PACKET_BYTES = 15 * 1024
 
-BrowserStatus = Literal["thinking", "speaking", "looking", "idle"]
+BrowserStatus = Literal["thinking", "speaking", "looking", "waiting_click", "idle"]
 
 # LiveKit agent states: initializing, idle, listening, thinking, speaking.
 _STATE_TO_STATUS: dict[str, BrowserStatus] = {
@@ -64,6 +67,34 @@ def status_for(agent_state: str) -> BrowserStatus | None:
 def build_status(status: BrowserStatus) -> StatusMessage:
     message = parse_message({**_envelope(), "type": "status", "state": status})
     assert isinstance(message, StatusMessage)
+    return message
+
+
+def build_arrow_show(
+    step_id: str, label: str, target: ArrowTarget, mode: Literal["dom", "video"] = "dom"
+) -> ArrowShowMessage:
+    """Show an arrow. mode "dom": the Helper draws it on the real page. mode "video": the meeting
+    page draws it over the shared-screen video, using target.box (0 to 1 of the picture)."""
+    message = parse_message(
+        {
+            **_envelope(),
+            "type": "arrow.show",
+            "step_id": step_id,
+            "label": label,
+            "mode": mode,
+            "target": target.model_dump(mode="json", exclude_none=True),
+        }
+    )
+    assert isinstance(message, ArrowShowMessage)
+    return message
+
+
+def build_arrow_clear(step_id: str | None = None) -> ArrowClearMessage:
+    body: dict[str, object] = {**_envelope(), "type": "arrow.clear"}
+    if step_id is not None:
+        body["step_id"] = step_id
+    message = parse_message(body)
+    assert isinstance(message, ArrowClearMessage)
     return message
 
 

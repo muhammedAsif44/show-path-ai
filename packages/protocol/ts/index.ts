@@ -49,3 +49,6 @@ export function isAgentToClient(message: Message): message is AgentToClientMessa
 export function isClientToAgent(message: Message): message is ClientToAgentMessage {
   return clientTypes.has(message.type);
 }
+
+// Meeting page <-> Helper extension bridge (see ./bridge.ts).
+export * from './bridge';
