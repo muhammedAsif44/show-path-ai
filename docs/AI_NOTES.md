@@ -653,3 +653,11 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Real results.** Gemini answered with tools in English, Hindi and Malayalam (2 to 7 s). Sarvam heard a Hindi and a Malayalam sentence correctly. Anam and Simli faces both joined real meetings with video: Anam after about 5 s, Simli after about 17 s. Anam is chosen.
 
 **Unknown.** The free limits of Gemini, Anam, Simli and Sarvam were not checked. Speech was computer-made, not a person.
+
+## 32. Full meeting test in three languages (2026-12-16)
+
+**Real run.** Test browser, real Anam face, Gemini, Sarvam; computer voice asked "how to create a booking" in English, Malayalam and Hindi. The face appeared, all three questions were understood and answered.
+
+**Fixed.** Malayalam and Hindi answers came in English letters: the prompt now demands Malayalam and Devanagari script (checked with Gemini). One poor-internet reading dropped the face: it must now last 10 s. Spoken directions use the real menu names.
+
+**Open.** Without the Helper (video mode) there is no arrow when the task starts on another page. The 10 s rule was not re-tried live.

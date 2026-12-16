@@ -667,10 +667,14 @@ class GuideEngine:
                 )
                 self._arrow_step = f"{step.id}-back"
                 return f"click '{previous.target.text}' (the arrow shows it)"
-            return f"click '{previous.target.text}'"
+            if not self._menus.get(step.page_id):
+                return f"click '{previous.target.text}'"
         name = self._point_menu(step)
         if name:
             return f"click '{name}' in the menu (the arrow shows it)"
+        path = self._menus.get(step.page_id, [])
+        if path:  # say the real menu names, not the page's title
+            return "click " + ", then ".join(f"'{n}'" for n in path) + " in the menu"
         return f"open '{expected}' from the menu"
 
     def _skip_ahead(self, step: WorkflowStep) -> bool:

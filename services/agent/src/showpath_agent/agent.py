@@ -92,6 +92,7 @@ CAPTION_INTERVAL = 0.25
 HISTORY_ITEMS = 12  # recent messages and tool results sent to the AI
 BUSY_MESSAGE = "Sorry, I am a bit busy right now. Please ask me again in a moment."
 BUSY_REPEAT_S = 20.0
+POOR_FOR_S = 10.0  # the internet must stay bad this long before the face is dropped
 # How often the GuideEngine checks its timers (missing button, wrong page, settling).
 GUIDE_TICK_S = 0.5
 
@@ -523,15 +524,24 @@ async def meeting(ctx: JobContext) -> None:
         log.info("voice only: %s", reason, extra=fields)
         spawn(face.stop())
 
-    @ctx.room.on("connection_quality_changed")
-    def on_quality(participant: rtc.Participant, quality: rtc.ConnectionQuality) -> None:
-        if participant.identity == customer.identity and quality in (
+    async def drop_if_still_poor(participant: rtc.Participant) -> None:
+        """One bad moment is normal (for example when screen sharing starts): wait first."""
+        await asyncio.sleep(POOR_FOR_S)
+        if participant.connection_quality in (
             rtc.ConnectionQuality.QUALITY_POOR,
             rtc.ConnectionQuality.QUALITY_LOST,
         ):
             face.blocked = True
             if face.identity:
                 drop_face("poor internet")
+
+    @ctx.room.on("connection_quality_changed")
+    def on_quality(participant: rtc.Participant, quality: rtc.ConnectionQuality) -> None:
+        if participant.identity == customer.identity and quality in (
+            rtc.ConnectionQuality.QUALITY_POOR,
+            rtc.ConnectionQuality.QUALITY_LOST,
+        ):
+            spawn(drop_if_still_poor(participant))
 
     @ctx.room.on("participant_disconnected")
     def on_left(participant: rtc.RemoteParticipant) -> None:

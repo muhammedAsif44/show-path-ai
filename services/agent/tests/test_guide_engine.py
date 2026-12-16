@@ -275,3 +275,14 @@ def test_on_the_wrong_page_the_arrow_follows_the_menu() -> None:
     rig.screen([el("e-n", "New Invoice"), *REPORTS], "reports")  # the menu opened
     rig.wait(1.0)
     assert rig.rec.arrows()[-1].target.text == "New Invoice"
+
+
+def test_without_an_arrow_the_real_menu_names_are_said() -> None:
+    rig = Rig()
+    rig.engine.set_page_menus({"invoices-list": ["Money", "Bills"]})
+    rig.screen(DASHBOARD, "dashboard")
+    rig.engine.start(workflow(), "en")
+    rig.screen(INVOICES, "invoices-list")  # step 2 now
+    rig.screen([el("e-x", "Export")], "reports")
+    rig.wait(2.0)
+    assert any("'Money', then 'Bills'" in t for t in rig.rec.said)
