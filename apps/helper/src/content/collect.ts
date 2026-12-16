@@ -56,13 +56,32 @@ export function clean(text: string | null | undefined, max = MAX_TEXT): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
+/** Fields a step can point at ("type the guest name"). Only their label is read, never a value. */
+const FIELDS =
+  'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="password"]), textarea, select';
+
+/** The fixed label of a form field: aria, <label> (without the field inside it) or placeholder. */
+function fieldName(el: Element): string {
+  const label = (el as HTMLInputElement).labels?.[0]?.cloneNode(true) as HTMLElement | undefined;
+  label?.querySelectorAll('input, textarea, select, [contenteditable]').forEach((n) => n.remove());
+  return (
+    clean(el.getAttribute('aria-label')) ||
+    clean(label?.textContent) ||
+    clean(el.getAttribute('placeholder')) ||
+    clean(el.getAttribute('title'))
+  );
+}
+
 export function roleOf(el: Element): string {
   const explicit = el.getAttribute('role')?.trim().split(/\s+/)[0];
   if (explicit) return explicit;
   const tag = el.tagName.toLowerCase();
+  if (tag === 'textarea') return 'textbox';
+  if (tag === 'select') return 'combobox';
   if (tag === 'input') {
     const type = (el.getAttribute('type') ?? 'text').toLowerCase();
-    return type === 'checkbox' ? 'checkbox' : type === 'radio' ? 'radio' : 'button';
+    if (type === 'checkbox' || type === 'radio') return type;
+    return ['button', 'submit', 'reset', 'image'].includes(type) ? 'button' : 'textbox';
   }
   return IMPLICIT_ROLE[tag] ?? 'button';
 }
@@ -167,10 +186,11 @@ export function collect(options: CollectOptions): Found[] {
   const found: Found[] = [];
   const seen = new Map<string, number>();
 
-  for (const el of deepQueryAll(document, CLICKABLE)) {
+  for (const el of deepQueryAll(document, `${CLICKABLE}, ${FIELDS}`)) {
     if (found.length >= limit) break;
     if (skip?.contains(el)) continue;
-    if (el.matches(VALUE_HOLDERS)) continue;
+    const field = el.matches(FIELDS);
+    if (!field && el.matches(VALUE_HOLDERS)) continue;
     if ((el as HTMLButtonElement).disabled) continue;
     if (el.closest('[aria-hidden="true"], [inert]')) continue;
 
@@ -179,8 +199,9 @@ export function collect(options: CollectOptions): Found[] {
     if (!includeOffscreen && !inViewport(rect)) continue;
 
     const role = roleOf(el);
-    const text = textOf(el);
-    const name = accessibleName(el);
+    const text = field ? '' : textOf(el);
+    const name = field ? fieldName(el) : accessibleName(el);
+    if (field && !name) continue;
     const key = keyOf(el, role, text, name);
     const n = seen.get(key) ?? 0;
     seen.set(key, n + 1);
@@ -199,6 +220,7 @@ export function collect(options: CollectOptions): Found[] {
 export function clickableFromPath(path: EventTarget[]): Element | null {
   for (const node of path) {
     if (!(node instanceof Element)) continue;
+    if (node.matches(FIELDS)) return fieldName(node) ? node : null; // by its label only
     if (node.matches(VALUE_HOLDERS) && !node.matches(CLICKABLE)) return null; // typing, not clicking
     if (node.matches(CLICKABLE)) return node;
   }
@@ -208,9 +230,10 @@ export function clickableFromPath(path: EventTarget[]): Element | null {
 /** Describe a clicked element for the "click" message (same id as the snapshot when possible). */
 export function describeClicked(el: Element): { id: string; text: string; role: string } {
   const role = roleOf(el);
-  const text = textOf(el);
+  const field = el.matches(FIELDS);
+  const text = field ? '' : textOf(el);
   const known = idOf.get(el);
-  const id = known ?? `e${keyOf(el, role, text, accessibleName(el))}`;
+  const id = known ?? `e${keyOf(el, role, text, field ? fieldName(el) : accessibleName(el))}`;
   return { id, text, role };
 }
 

@@ -45,6 +45,7 @@ from showpath_agent.messaging import build_arrow_clear, build_arrow_show, build_
 from showpath_agent.video_arrow import Box, VideoMatch, boxes_close
 
 MAX_LABEL = 40
+FIELD_ROLES = {"textbox", "searchbox", "combobox", "spinbutton"}
 # The Helper reports the screen when it changes. No report for this long: we are blind.
 SCREEN_STALE_S = 90.0
 
@@ -213,6 +214,7 @@ class GuideEngine:
             return "That task has no steps, so it cannot be guided."
         if not self.can_point:
             return "No arrow can be shown: the Helper is not connected and no screen is shared."
+        self._hide_arrow()  # an arrow of an earlier task must not stay on the screen
         self._reset_run()
         self._workflow = workflow
         self._language = language
@@ -288,7 +290,7 @@ class GuideEngine:
                 self._record("click", step.id, None)
                 self._hide_arrow(step.id)
                 self._advance()
-            else:
+            elif clicked.role not in FIELD_ROLES:  # filling in other fields is normal
                 self._record("wrong_click", step.id, None)
                 self._state = GuideState.CHECKING
                 self._awaiting_screen = True

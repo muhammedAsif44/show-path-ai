@@ -198,7 +198,7 @@ test.describe.serial('Showpath Helper on the fake accounting app', () => {
     await app.locator('#notes').fill(secrets[2]!);
     await app.locator('#password').fill(secrets[3]!);
     await app.locator('#save').click(); // clicking a button makes the Helper send a fresh snapshot
-    await app.locator('#customer').click(); // clicking into a text box must not be reported at all
+    await app.locator('#customer').click(); // reported by its label only
     await app.getByRole('link', { name: 'Dashboard' }).click();
     await app.getByRole('link', { name: 'Sales' }).click();
     await app.waitForTimeout(1500); // let the debounce (500 ms) send the newest snapshot
@@ -206,11 +206,11 @@ test.describe.serial('Showpath Helper on the fake accounting app', () => {
     const all = JSON.stringify(await events(meet));
     for (const secret of secrets) expect(all).not.toContain(secret);
     expect(all).not.toContain('SECRET');
-    // Text boxes are not elements at all.
+    // Fields are listed by their label only (so the guide can point at them), with no text.
     const lastSnap = (await events(meet)).filter((e) => e.message?.type === 'page.snapshot').at(-1)!.message as {
-      elements: { id: string; role: string }[];
+      elements: { role: string; text: string }[];
     };
-    expect(lastSnap.elements.some((e) => ['textbox', 'searchbox'].includes(e.role))).toBe(false);
+    expect(lastSnap.elements.filter((e) => e.role === 'textbox').every((e) => e.text === '')).toBe(true);
   });
 
   test('ending the meeting removes the arrow and stops reporting', async () => {

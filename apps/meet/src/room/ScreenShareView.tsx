@@ -12,7 +12,7 @@ interface Props {
   video: ReactNode;
   /** The arrow to draw over it, or null between steps. */
   arrow: { box: Box; label: string } | null;
-  /** Shown top left (Maya's status). */
+  /** Maya's status, shown under the picture so it never covers the customer's screen. */
   status?: ReactNode;
   /** A "Connect Helper" button, if the Helper can still be connected. */
   action?: ReactNode;
@@ -39,9 +39,9 @@ export function ScreenShareView({ video, arrow, status, action }: Props) {
       >
         {video}
         {arrow && <VideoArrowOverlay box={arrow.box} label={arrow.label} frame={frame} video={videoSize} />}
-        {status && <div className="absolute left-5 top-5">{status}</div>}
       </div>
       <div className="flex items-center justify-between gap-4 px-6 py-3 text-sm">
+        {status}
         <p role="note" data-testid="video-arrow-tip" className="text-white/85">
           {VIDEO_ARROW_TIP}
         </p>

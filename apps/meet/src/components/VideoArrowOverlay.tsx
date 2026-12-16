@@ -24,7 +24,7 @@ const PLACE: Record<Side, string> = {
  * It ignores the mouse. Coral means "your turn, click".
  */
 export function VideoArrowOverlay({ box, label, frame, video }: Props) {
-  const layout = layoutArrow(box, frame, video);
+  const layout = layoutArrow(box, frame, video, label);
   if (layout === null) return null;
   const { outline, side, anchor } = layout;
   const vertical = side === 'top' || side === 'bottom';

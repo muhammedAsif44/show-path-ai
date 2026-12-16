@@ -151,3 +151,21 @@ describe('merging frames into one snapshot', () => {
     expect(new TextEncoder().encode(JSON.stringify(merged)).byteLength).toBeLessThanOrEqual(MAX_SNAPSHOT_BYTES);
   });
 });
+
+describe('form fields', () => {
+  it('are reported by their label only, never by what is inside; passwords never', () => {
+    document.body.innerHTML = `
+      <label>Guest Name <input type="text" value="SECRET-typed" /></label>
+      <textarea placeholder="Address">SECRET-address</textarea>
+      <label for="s">Room</label><select id="s"><option>SECRET-option</option></select>
+      <label>Password <input type="password" value="SECRET-pw" /></label>`;
+    const data = collect({ offset: OFFSET }).map((f) => f.data);
+    expect(data.map((d) => [d.role, d.aria_label])).toEqual([
+      ['textbox', 'Guest Name'],
+      ['textbox', 'Address'],
+      ['combobox', 'Room'],
+    ]);
+    expect(data.every((d) => d.text === '')).toBe(true);
+    expect(JSON.stringify(data)).not.toContain('SECRET');
+  });
+});

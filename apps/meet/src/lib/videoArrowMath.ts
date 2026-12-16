@@ -71,7 +71,7 @@ export function boxToRect(box: Box, shown: Rect): Rect {
 }
 
 /** The side of the element with the most free room (left is preferred, it reads naturally). */
-export function chooseSide(target: Rect, frame: Size): Side {
+export function chooseSide(target: Rect, frame: Size, sideNeeds = NEEDS_SIDE): Side {
   const room: Record<Side, number> = {
     left: target.x,
     right: frame.width - (target.x + target.width),
@@ -79,8 +79,8 @@ export function chooseSide(target: Rect, frame: Size): Side {
     bottom: frame.height - (target.y + target.height),
   };
   const needs: Record<Side, number> = {
-    left: NEEDS_SIDE,
-    right: NEEDS_SIDE,
+    left: sideNeeds,
+    right: sideNeeds,
     top: NEEDS_VERTICAL,
     bottom: NEEDS_VERTICAL,
   };
@@ -99,7 +99,18 @@ export interface ArrowLayout {
 }
 
 /** Everything the overlay needs to draw, or null if the video's size is not known yet. */
-export function layoutArrow(box: Box, frame: Size, video: Size): ArrowLayout | null {
+/** Room needed beside the element for the arrow and a label of this many letters (px). */
+export function sideNeedsFor(label: string): number {
+  const labelWidth = Math.min(256, label.length * 9 + 24); // the label is cut off at 256 px
+  return Math.max(NEEDS_SIDE, labelWidth + 44 + GAP + EDGE);
+}
+
+export function layoutArrow(
+  box: Box,
+  frame: Size,
+  video: Size,
+  label = '',
+): ArrowLayout | null {
   const shown = containRect(frame, video);
   if (shown === null) return null;
   const target = boxToRect(box, shown);
@@ -109,7 +120,7 @@ export function layoutArrow(box: Box, frame: Size, video: Size): ArrowLayout | n
     width: target.width + 8,
     height: target.height + 8,
   };
-  const side = chooseSide(target, frame);
+  const side = chooseSide(target, frame, sideNeedsFor(label));
   const centreX = clamp(target.x + target.width / 2, EDGE, Math.max(EDGE, frame.width - EDGE));
   const centreY = clamp(target.y + target.height / 2, EDGE, Math.max(EDGE, frame.height - EDGE));
   switch (side) {
