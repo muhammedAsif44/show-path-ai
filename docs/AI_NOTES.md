@@ -635,3 +635,5 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Arrow fix.** If a task's first button is already on the current screen with the same name, the arrow points there at once.
 
 **Tested.** Unit tests, and a live meeting with no avatar or Sarvam keys: it fell back to voice and saved the usage. NOT tested: a real Simli or Anam face, Sarvam speech, a real Malayalam or Hindi conversation, the check page with a real microphone.
+
+**Follow-up test (2026-12-16).** Without new keys: ElevenLabs voice to Groq Whisper understood Hindi well and Malayalam only roughly (words garbled, language still detected); ₹1,250 was heard right in Malayalam, as 1215 in Hindi. The check page showed all green in Chrome with a test microphone. The arrow fix does NOT help on the real Orvyn PMS dashboard: "New Booking" is inside the closed "Front desk" menu, so no arrow is drawn.
