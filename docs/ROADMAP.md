@@ -42,7 +42,7 @@ Done when: new user completes "Create invoice" following arrows only.
 ### Phase 4 — Admin Panel & Teach mode
 - [x] Auth, companies, roles, products, presenter settings (BUILT 2026-12-16; Google sign-in not tried with a real Google id)
 - [x] Document manager; page-card & workflow editors (BUILT 2026-12-16)
-- [ ] Teach mode recording + builder job + review UI
+- [x] Teach mode recording + builder job + review UI (BUILT 2026-12-16)
 - [ ] Test-the-AI score + go-live gate
 ### Phase 5 — Human feel
 - [ ] Avatar interface + 2 providers tested; voice-only fallback
@@ -81,3 +81,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: GuideEngine (P9) built: services/agent guide_engine.py (state machine, no AI), guide_matcher.py (fuzzy ElementMatcher), 5 guide tools, reporter; API migration 0004 (step_alerts, guide_events, RLS) + POST /internal/step-alerts and /internal/guide-events. 29 new agent tests + 4 API tests pass. Not tried: a real live meeting with the Helper (see AI_NOTES 21).
 - 2026-12-16: Video arrow (P10) built: agent video_arrow.py (OCR finds the button, box as 0-1 numbers), GuideEngine video mode (no click: screen-changed checks, auto switch to the Helper), meet ScreenShareView + VideoArrowOverlay + videoArrowMath. 23 agent + 32 meet unit tests + 5 real-browser tests (pixel check on a fake shared screen, letterbox, pillarbox, resize). Not tried: real meeting with real screen share and OCR (see AI_NOTES 22).
 - 2026-12-16: P11 admin panel built: staff login and roles (migration 0005), apps/admin pages (products, presenter, documents, pages with drawn button boxes, workflows with drag and preview, share, meetings, team), agent reads presenter settings. Tests pass; not yet tried in a live meeting.
+- 2026-12-16: P12 first half: teach sessions (quiet recorder), draft builder job, review and publish in admin; migration 0006. Test-the-AI score and go-live gate still to do.

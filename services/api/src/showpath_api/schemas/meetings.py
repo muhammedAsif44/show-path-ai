@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -33,6 +33,8 @@ class MeetingCreated(BaseModel):
     meeting_id: uuid.UUID
     livekit_url: str
     token: str
+    mode: Literal["customer", "teach"] = "customer"  # teach = the session is recorded
+    presenter_name: str = "Maya"
 
 
 class MeetingOut(BaseModel):

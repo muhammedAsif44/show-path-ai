@@ -11,6 +11,7 @@ import { Pages } from '@/pages/Pages';
 import { PresenterPage } from '@/pages/Presenter';
 import { Products } from '@/pages/Products';
 import { Share } from '@/pages/Share';
+import { Teach } from '@/pages/Teach';
 import { Team } from '@/pages/Team';
 import { Workflows } from '@/pages/Workflows';
 
@@ -42,6 +43,7 @@ export function App() {
             <Route path="/p/:productId/documents" element={<Documents />} />
             <Route path="/p/:productId/pages" element={<Pages />} />
             <Route path="/p/:productId/workflows" element={<Workflows />} />
+            <Route path="/p/:productId/teach" element={<Teach />} />
             <Route path="/p/:productId/share" element={<Share />} />
             <Route path="/p/:productId/meetings" element={<Meetings />} />
           </Route>

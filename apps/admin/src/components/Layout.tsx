@@ -24,6 +24,7 @@ const SECTIONS: [path: string, label: string, allowed: (r: Role) => boolean][] =
   ['documents', 'Documents', () => true],
   ['pages', 'Pages', () => true],
   ['workflows', 'Workflows', () => true],
+  ['teach', 'Teach mode', (r) => r !== 'support'],
   ['share', 'Share', isManager],
   ['meetings', 'Meetings', (r) => r !== 'editor'],
 ];

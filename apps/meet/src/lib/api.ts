@@ -19,6 +19,8 @@ const InviteInfoSchema = z.object({
   role: z.enum(ROLES).nullable(),
   language: z.enum(LANGUAGES).nullable(),
   needs_role: z.boolean(),
+  mode: z.enum(['customer', 'teach']).default('customer'),
+  presenter_name: z.string().default('Maya'),
   expires_at: z.string(),
 });
 export type InviteInfo = z.infer<typeof InviteInfoSchema>;
@@ -27,6 +29,8 @@ const MeetingCreatedSchema = z.object({
   meeting_id: z.string().uuid(),
   livekit_url: z.string().min(1),
   token: z.string().min(1),
+  mode: z.enum(['customer', 'teach']).default('customer'),
+  presenter_name: z.string().default('Maya'),
 });
 export type MeetingCreated = z.infer<typeof MeetingCreatedSchema>;
 

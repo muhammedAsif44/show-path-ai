@@ -1,0 +1,9 @@
+[
+  {"kind": "snapshot", "data": {"url": "http://localhost:3000/bookings", "title": "Orvyn PMS", "headings": ["Reservations"], "elements": []}},
+  {"kind": "speech", "data": {"text": "This is the reservations list. To take money, first open the booking."}},
+  {"kind": "click", "data": {"element": {"text": "View booking", "role": "link"}}},
+  {"kind": "click", "data": {"element": {"text": "Ravi Kumar 9876543210 room 204", "role": "link"}}},
+  {"kind": "snapshot", "data": {"url": "http://localhost:3000/bookings/4821", "title": "Orvyn PMS", "headings": ["Booking details"], "elements": []}},
+  {"kind": "speech", "data": {"text": "Click Record Payment to add the money the guest paid. Call me on 9876543210 or ravi@example.com."}},
+  {"kind": "click", "data": {"element": {"text": "Record Payment", "role": "button"}}}
+]

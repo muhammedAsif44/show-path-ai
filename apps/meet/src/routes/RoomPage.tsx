@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { keepsPass, outcomeOf, type Outcome } from '@/lib/disconnect';
+import { PRESENTER_NAME } from '@/lib/config';
+import { PresenterContext } from '@/lib/presenter';
 import { clearMeeting, loadMeeting } from '@/lib/session';
 import { LiveRoom } from '@/room/LiveRoom';
 
@@ -52,13 +54,20 @@ export function RoomPage() {
       }
       className="contents"
     >
-      <LiveRoom
-        meetingId={stored.meetingId}
-        productName={stored.productName}
-        customerName={stored.customerName}
-        notice={notice}
-        onLeave={() => finish('left')}
-      />
+      <PresenterContext.Provider value={stored.presenterName ?? PRESENTER_NAME}>
+        <LiveRoom
+          meetingId={stored.meetingId}
+          productName={stored.productName}
+          customerName={stored.customerName}
+          notice={
+            notice ??
+            (stored.mode === 'teach'
+              ? 'Teach session: what you say, your clicks and page screenshots are being saved.'
+              : null)
+          }
+          onLeave={() => finish('left')}
+        />
+      </PresenterContext.Provider>
       <RoomAudioRenderer />
     </LiveKitRoom>
   );

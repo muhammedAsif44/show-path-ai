@@ -4,6 +4,8 @@ Each request names a product; we find its company and set it, so Row-Level Secur
 that company's knowledge through.
 """
 
+import base64
+import binascii
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
@@ -14,15 +16,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from showpath_api.db.session import get_session, set_company
+from showpath_api.jobs import JobQueue, get_job_queue
 from showpath_api.knowledge.embeddings import EmbeddingProvider, get_embedding_provider
 from showpath_api.knowledge.pages import best_page, find_workflow
 from showpath_api.knowledge.search import search
+from showpath_api.knowledge.storage import Storage, get_storage
 from showpath_api.models import (
     GuideEvent,
     Meeting,
     PageCard,
     Product,
     StepAlert,
+    TeachEvent,
     Workflow,
     WorkflowStep,
 )
@@ -39,7 +44,9 @@ from showpath_api.schemas.internal import (
     SearchResult,
     StepAlertRequest,
 )
+from showpath_api.schemas.teach import TeachEventBody, TeachFinishBody
 from showpath_api.security import require_internal_token
+from showpath_api.teach.grouping import redact
 
 router = APIRouter(
     prefix="/internal", tags=["internal"], dependencies=[Depends(require_internal_token)]
@@ -242,3 +249,55 @@ async def create_guide_event(body: GuideEventRequest, session: Session) -> Creat
     session.add(event)
     await session.commit()
     return CreatedResponse(id=event.id)
+
+
+async def _teach_meeting(
+    session: AsyncSession, product_id: uuid.UUID, meeting_id: uuid.UUID
+) -> Meeting:
+    """Only teach sessions may be recorded."""
+    product = await _scope(session, product_id)
+    meeting = await session.get(Meeting, meeting_id)
+    if meeting is None or meeting.product_id != product.id or meeting.kind != "teach":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Teach session not found")
+    return meeting
+
+
+@router.post("/teach/events", status_code=status.HTTP_204_NO_CONTENT)
+async def teach_event(
+    body: TeachEventBody, session: Session, storage: Annotated[Storage, Depends(get_storage)]
+) -> None:
+    meeting = await _teach_meeting(session, body.product_id, body.meeting_id)
+    data = dict(body.data)
+    if body.kind == "speech":
+        data = {"text": redact(str(data.get("text") or ""))[:1000]}
+    event = TeachEvent(
+        id=uuid.uuid4(),
+        company_id=meeting.company_id,
+        meeting_id=meeting.id,
+        kind=body.kind,
+        data=data,
+    )
+    if body.screenshot_b64 and body.kind == "snapshot":
+        try:
+            picture = base64.b64decode(body.screenshot_b64, validate=True)
+        except binascii.Error:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Bad screenshot") from None
+        if not picture.startswith(b"\xff\xd8\xff"):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Bad screenshot")
+        key = f"{meeting.company_id}/{meeting.product_id}/teach/{meeting.id}/{event.id}.jpg"
+        await storage.put(key, picture, "image/jpeg")
+        event.screenshot_key = key
+    session.add(event)
+    await session.commit()
+
+
+@router.post("/teach/finish", status_code=status.HTTP_202_ACCEPTED)
+async def teach_finish(
+    body: TeachFinishBody, session: Session, queue: Annotated[JobQueue, Depends(get_job_queue)]
+) -> None:
+    """The expert left: write the drafts in the background."""
+    meeting = await _teach_meeting(session, body.product_id, body.meeting_id)
+    meeting.build_status, meeting.build_error = "building", ""
+    company_id = meeting.company_id
+    await session.commit()
+    await queue.enqueue_build(body.meeting_id, company_id)

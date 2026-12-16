@@ -1,4 +1,5 @@
 from showpath_agent.meeting_state import MeetingState
+from showpath_agent.messaging import strip_markdown
 from showpath_agent.presenter import DEFAULT_GREETING, Presenter, greeting_instructions
 from showpath_agent.prompts import build_instructions
 
@@ -16,3 +17,8 @@ def test_name_tone_and_greeting_reach_the_prompt() -> None:
     assert "You are Asha" in text and "formal" in text and "{" not in text.split("\n")[0]
     assert greeting_instructions(Presenter()) == DEFAULT_GREETING
     assert "Namaste" in greeting_instructions(Presenter(greeting="Namaste!"))
+
+
+def test_invisible_junk_is_removed_but_malayalam_joiners_stay() -> None:
+    assert strip_markdown("Let’s ​​​ go") == "Let’s  go"
+    assert "‍" in strip_markdown("അവന്‍")

@@ -1,4 +1,4 @@
-import { PRESENTER_NAME } from '@/lib/config';
+import { usePresenterName } from '@/lib/presenter';
 import type { PresenterState } from '@/room/meetingState';
 import { cn } from '@/lib/utils';
 
@@ -14,12 +14,13 @@ interface Props {
  * and stops completely for people who asked their device to reduce motion.
  */
 export function VoiceRings({ state, className }: Props) {
+  const presenterName = usePresenterName();
   return (
     <div className={cn('rings', className)} data-state={state} aria-hidden="true">
       <span className="rings__ring" />
       <span className="rings__ring" />
       <span className="rings__ring" />
-      <span className="rings__core">{PRESENTER_NAME.charAt(0)}</span>
+      <span className="rings__core">{presenterName.charAt(0)}</span>
     </div>
   );
 }

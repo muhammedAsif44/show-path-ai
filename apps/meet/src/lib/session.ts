@@ -13,6 +13,8 @@ const StoredSchema = z.object({
   token: z.string().min(1),
   customerName: z.string(),
   productName: z.string(),
+  mode: z.enum(['customer', 'teach']).optional(),
+  presenterName: z.string().optional(),
 });
 export type StoredMeeting = z.infer<typeof StoredSchema>;
 

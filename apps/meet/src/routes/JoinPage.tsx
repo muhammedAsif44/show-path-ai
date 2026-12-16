@@ -16,7 +16,6 @@ import {
   type InviteInfo,
   type Language,
 } from '@/lib/api';
-import { PRESENTER_NAME } from '@/lib/config';
 import {
   asRole,
   MAX_NAME_LENGTH,
@@ -180,6 +179,8 @@ function JoinForm({
         token: meeting.token,
         customerName: name.trim(),
         productName: info.product_name,
+        mode: meeting.mode,
+        presenterName: meeting.presenter_name,
       });
       void navigate(`/m/${meeting.meeting_id}`);
     } catch (error) {
@@ -208,7 +209,7 @@ function JoinForm({
             <span className="font-semibold">Showpath</span>
           </div>
           <h1 id="join-title" className="max-w-[16ch] text-5xl font-semibold leading-tight">
-            Hi {firstName}. {PRESENTER_NAME} will walk you through {info.product_name}.
+            Hi {firstName}. {info.presenter_name} will walk you through {info.product_name}.
           </h1>
           <div className="mt-10 flex items-center gap-10">
             <div className="shrink-0 rounded-[2rem] bg-stage p-5">
@@ -216,10 +217,10 @@ function JoinForm({
             </div>
             <div className="max-w-[40ch] space-y-3 text-lg text-muted-foreground">
               <p>
-                You share your {info.product_name} tab. {PRESENTER_NAME} talks you through it and
-                points at what to click.
+                You share your {info.product_name} tab. {info.presenter_name} talks you through it
+                and points at what to click.
               </p>
-              <p>{PRESENTER_NAME} never clicks or types for you.</p>
+              <p>{info.presenter_name} never clicks or types for you.</p>
             </div>
           </div>
         </section>
@@ -289,7 +290,9 @@ function JoinForm({
                 className="mt-1 size-5"
               />
               <Label htmlFor="join-consent" className="text-base font-normal leading-snug">
-                I understand {PRESENTER_NAME} will see the screen I share. Nothing is recorded.
+                {info.mode === 'teach'
+                  ? 'This is a teach session. My words, clicks and screenshots of the pages will be saved. I will use demo data only.'
+                  : `I understand ${info.presenter_name} will see the screen I share. Nothing is recorded.`}
               </Label>
             </div>
             {errors.consent && <ErrorText id="join-consent-error">{errors.consent}</ErrorText>}

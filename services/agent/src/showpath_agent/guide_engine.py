@@ -607,6 +607,7 @@ class GuideEngine:
             f"WRONG_PAGE: the customer is on '{current}' but the next step of '{workflow.name}' "
             f"happens on '{expected}'. How to go back: {way_back}. Say this in one short, "
             "friendly sentence. Do not blame them.",
+            spoken=f"This step is on the {expected} page. To get there, {way_back}.",
         )
 
     def _way_back(self, step: WorkflowStep) -> str:
@@ -738,14 +739,20 @@ class GuideEngine:
     def _record(self, kind: str, step_id: str | None, detail: str | None) -> None:
         self._out.record(kind, self.workflow_key, step_id, detail)
 
-    def _note(self, kind: str, text: str, force: bool = False) -> None:
-        """Give Maya a note, but not the same kind again and again."""
+    def _note(self, kind: str, text: str, force: bool = False, spoken: str = "") -> None:
+        """Give Maya a note, but not the same kind again and again.
+
+        `spoken` is said as it is in English meetings: free models often ignore a note and repeat
+        their last line. Other languages get the note, so the AI translates it."""
         now = self._clock()
         last = self._last_note.get(kind)
         if not force and last is not None and now - last < self._cfg.note_gap_s:
             return
         self._last_note[kind] = now
-        self._out.notify(text)
+        if spoken and self._language == "en":
+            self._out.say(spoken)
+        else:
+            self._out.notify(text)
 
 
 def _arrow_target(element: PageElement) -> ArrowTarget:

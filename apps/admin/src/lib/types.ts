@@ -83,3 +83,35 @@ export interface Meeting {
 export const LANGUAGES = { en: 'English', ml: 'Malayalam', hi: 'Hindi' } as const;
 export const canEditKnowledge = (role: Role): boolean => role !== 'support';
 export const isManager = (role: Role): boolean => role === 'owner' || role === 'admin';
+
+export interface TeachSession {
+  meeting_id: string;
+  expert: string;
+  created_at: string;
+  build_status: '' | 'building' | 'ready' | 'failed';
+  build_error: string;
+  events: number;
+}
+export interface DraftData {
+  title?: string;
+  url_pattern?: string;
+  headings?: string[];
+  description?: string;
+  elements?: PageElement[];
+  name?: string;
+  example_questions?: string[];
+  steps?: {
+    page_url: string;
+    target: { text: string; role: string };
+    narration: { en: string };
+    optional: boolean;
+  }[];
+}
+export interface Draft {
+  id: string;
+  kind: 'page' | 'workflow';
+  status: 'draft' | 'accepted';
+  data: DraftData;
+  note: string;
+  has_screenshot: boolean;
+}

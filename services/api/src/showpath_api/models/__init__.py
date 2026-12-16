@@ -7,12 +7,14 @@ from showpath_api.models.knowledge import Chunk, Document, PageCard, Workflow, W
 from showpath_api.models.meeting import Meeting
 from showpath_api.models.presenter import PresenterSettings
 from showpath_api.models.product import Product
+from showpath_api.models.teach import Draft, TeachEvent
 from showpath_api.models.user import Membership, TeamInvite, User, UserSession
 
 __all__ = [
     "Chunk",
     "Company",
     "Document",
+    "Draft",
     "GuideEvent",
     "Invite",
     "Meeting",
@@ -21,6 +23,7 @@ __all__ = [
     "PresenterSettings",
     "Product",
     "StepAlert",
+    "TeachEvent",
     "TeamInvite",
     "User",
     "UserSession",

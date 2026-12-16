@@ -22,7 +22,7 @@ async def test_join_creates_meeting_token_and_dispatch(
     response = await client.post("/meetings", json={"invite_code": invite.code})
     assert response.status_code == 201
     body = response.json()
-    assert set(body) == {"meeting_id", "livekit_url", "token"}
+    assert set(body) == {"meeting_id", "livekit_url", "token", "mode", "presenter_name"}
     assert body["livekit_url"] == "wss://fake.livekit.example"
     assert body["token"].startswith("fake-token-for-meeting-")
 

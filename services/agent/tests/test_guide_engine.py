@@ -105,11 +105,13 @@ def test_wrong_page_gives_a_note_and_points_back_then_recovers() -> None:
     assert state_of(engine) is GuideState.WAITING_CLICK
 
     rig.screen(REPORTS, "reports")  # the customer went to Reports
-    assert not any(n.startswith("WRONG_PAGE") for n in rec.notes)  # not at once: wait to be sure
+    assert not any(
+        t.startswith("This step is on") for t in rec.said
+    )  # not at once: wait to be sure
     rig.wait(2.0)
     assert state_of(engine) is GuideState.WRONG_PAGE
-    note = next(n for n in rec.notes if n.startswith("WRONG_PAGE"))
-    assert "'Reports'" in note and "'Invoices'" in note and "click 'Sales'" in note
+    said = next(t for t in rec.said if t.startswith("This step is on"))
+    assert "Invoices" in said and "click 'Sales'" in said
     assert rec.arrows()[-1].step_id == "s2-back" and rec.arrows()[-1].target.text == "Sales"
     assert "wrong_page" in rec.kinds()
 
@@ -127,7 +129,7 @@ def test_a_short_wrong_page_that_fixes_itself_says_nothing() -> None:
     rig.screen(INVOICES, "invoices-list")
     rig.wait(3)
     assert state_of(rig.engine) is GuideState.WAITING_CLICK
-    assert not any(n.startswith("WRONG_PAGE") for n in rig.rec.notes)
+    assert not any(t.startswith("This step is on") for t in rig.rec.said)
 
 
 def test_reaching_the_next_page_by_another_route_skips_the_step() -> None:

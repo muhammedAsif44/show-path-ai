@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PRESENTER_NAME } from '@/lib/config';
+import { usePresenterName } from '@/lib/presenter';
 import { cn } from '@/lib/utils';
 import type { ChatItem, MeetingState } from '@/room/meetingState';
 
@@ -41,6 +41,7 @@ export function SidePanel({ chat, plan, onSendChat }: Props) {
 }
 
 function ChatTab({ chat, onSendChat }: Pick<Props, 'chat' | 'onSendChat'>) {
+  const presenterName = usePresenterName();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -72,7 +73,7 @@ function ChatTab({ chat, onSendChat }: Pick<Props, 'chat' | 'onSendChat'>) {
       >
         {chat.length === 0 ? (
           <p className="text-muted-foreground">
-            Ask {PRESENTER_NAME} anything here, or just speak. She can hear you.
+            Ask {presenterName} anything here, or just speak. She can hear you.
           </p>
         ) : (
           chat.map((item) => (
@@ -84,7 +85,7 @@ function ChatTab({ chat, onSendChat }: Pick<Props, 'chat' | 'onSendChat'>) {
               )}
             >
               <p className="text-sm font-semibold">
-                {item.from === 'maya' ? PRESENTER_NAME : 'You'}
+                {item.from === 'maya' ? presenterName : 'You'}
               </p>
               <p className="whitespace-pre-wrap break-words">{item.text}</p>
             </div>
@@ -125,10 +126,11 @@ function ChatTab({ chat, onSendChat }: Pick<Props, 'chat' | 'onSendChat'>) {
 }
 
 function PlanTab({ plan }: { plan: MeetingState['plan'] }) {
+  const presenterName = usePresenterName();
   if (!plan || plan.items.length === 0) {
     return (
       <p className="text-muted-foreground">
-        Your learning plan will appear here once {PRESENTER_NAME} starts.
+        Your learning plan will appear here once {presenterName} starts.
       </p>
     );
   }

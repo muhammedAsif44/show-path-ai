@@ -1,13 +1,15 @@
 """The real work of creating and reading meetings. No HTTP code in here."""
 
 import uuid
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from showpath_api.db.session import set_company
 from showpath_api.livekit import LiveKitGateway
 from showpath_api.logging import get_logger
-from showpath_api.models import Invite, Meeting, Product
+from showpath_api.models import Invite, Meeting, PresenterSettings, Product
 from showpath_api.schemas.meetings import MeetingCreate, MeetingCreated, MeetingOut
 from showpath_api.services.invites import find_valid_invite
 
@@ -44,6 +46,12 @@ async def _open_meeting_for(session: AsyncSession, invite: Invite) -> Meeting | 
     )
 
 
+async def _presenter_name(session: AsyncSession, invite: Invite) -> str:
+    await set_company(session, invite.company_id)
+    row = await session.get(PresenterSettings, invite.product_id)
+    return row.name if row else "Maya"
+
+
 async def create_meeting(
     session: AsyncSession, gateway: LiveKitGateway, data: MeetingCreate
 ) -> MeetingCreated:
@@ -56,10 +64,18 @@ async def create_meeting(
     invite = await find_valid_invite(session, data.invite_code)
 
     existing = await _open_meeting_for(session, invite)
+    name = await _presenter_name(session, invite)
+    mode: Literal["customer", "teach"] = "teach" if invite.kind == "teach" else "customer"
     if existing is not None:
         token = _token_for(gateway, existing)
         log.info("meeting_rejoined", meeting_id=str(existing.id), company_id=str(invite.company_id))
-        return MeetingCreated(meeting_id=existing.id, livekit_url=gateway.url, token=token)
+        return MeetingCreated(
+            meeting_id=existing.id,
+            livekit_url=gateway.url,
+            token=token,
+            mode=mode,
+            presenter_name=name,
+        )
 
     language = data.language or invite.language
     if language is None:
@@ -74,6 +90,7 @@ async def create_meeting(
         company_id=invite.company_id,
         product_id=invite.product_id,
         invite_id=invite.id,
+        kind=mode,
         customer_name=data.customer_name or invite.customer_name,
         customer_email=invite.customer_email,  # always from the invite, never from the browser
         role=role,
@@ -93,6 +110,7 @@ async def create_meeting(
                 "company_id": str(invite.company_id),
                 "language": language,
                 "role": role,
+                **({"mode": mode} if mode == "teach" else {}),
             },
         )
     except Exception:
@@ -101,7 +119,13 @@ async def create_meeting(
 
     await session.commit()
     log.info("meeting_created", meeting_id=str(meeting_id), company_id=str(invite.company_id))
-    return MeetingCreated(meeting_id=meeting_id, livekit_url=gateway.url, token=token)
+    return MeetingCreated(
+        meeting_id=meeting_id,
+        livekit_url=gateway.url,
+        token=token,
+        mode=mode,
+        presenter_name=name,
+    )
 
 
 async def get_meeting(session: AsyncSession, meeting_id: uuid.UUID) -> MeetingOut:

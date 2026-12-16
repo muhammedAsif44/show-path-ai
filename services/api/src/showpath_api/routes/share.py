@@ -44,7 +44,11 @@ async def list_meetings(product_id: uuid.UUID, member: Viewer, session: Db) -> l
     await owned_product(session, product_id, member)
     rows = await session.scalars(
         select(Meeting)
-        .where(Meeting.product_id == product_id, Meeting.company_id == member.company_id)
+        .where(
+            Meeting.product_id == product_id,
+            Meeting.company_id == member.company_id,
+            Meeting.kind == "customer",
+        )
         .order_by(Meeting.created_at.desc())
         .limit(100)
     )

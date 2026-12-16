@@ -27,11 +27,16 @@ from livekit.agents import (
     ModelSettings,
     TurnHandlingOptions,
     inference,
+    llm,
     room_io,
 )
-from livekit.agents.llm import ChatMessage
+from livekit.agents.llm import ChatMessage, LLMError
 from livekit.agents.metrics import LLMMetrics
-from livekit.agents.voice.events import AgentStateChangedEvent, ConversationItemAddedEvent
+from livekit.agents.voice.events import (
+    AgentStateChangedEvent,
+    ConversationItemAddedEvent,
+    ErrorEvent,
+)
 from livekit.plugins import noise_cancellation, silero
 from showpath_protocol import (
     AnyMessage,
@@ -66,6 +71,7 @@ from showpath_agent.prompts import build_instructions
 from showpath_agent.providers.factory import build_providers
 from showpath_agent.providers.vision import build_vision
 from showpath_agent.publisher import Publisher
+from showpath_agent.teach import run_teach
 from showpath_agent.telemetry import setup_langfuse
 from showpath_agent.timing import TimingTracker, summary
 from showpath_agent.tools import build_tools
@@ -76,6 +82,9 @@ settings = get_settings()
 
 # How often (seconds) to update the live caption while Maya speaks.
 CAPTION_INTERVAL = 0.25
+HISTORY_ITEMS = 12  # recent messages and tool results sent to the AI
+BUSY_MESSAGE = "Sorry, I am a bit busy right now. Please ask me again in a moment."
+BUSY_REPEAT_S = 20.0
 # How often the GuideEngine checks its timers (missing button, wrong page, settling).
 GUIDE_TICK_S = 0.5
 
@@ -98,6 +107,15 @@ class Maya(Agent):
     ) -> None:
         super().__init__(instructions=instructions, tools=tools)
         self._on_live_caption = on_live_caption
+
+    async def llm_node(
+        self, chat_ctx: llm.ChatContext, tools: list[Any], model_settings: ModelSettings
+    ) -> AsyncIterable[Any]:
+        """Send only the recent talk to the AI: a long history costs tokens on every turn and
+        hits the provider's per-minute limit."""
+        recent = chat_ctx.copy().truncate(max_items=HISTORY_ITEMS)
+        async for chunk in Agent.default.llm_node(self, recent, tools, model_settings):
+            yield chunk
 
     async def transcription_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
@@ -148,7 +166,8 @@ async def meeting(ctx: JobContext) -> None:
     pending: set[asyncio.Task[bool]] = set()
 
     knowledge = KnowledgeClient(settings.api_base_url, settings.internal_token, state.product_id)
-    ctx.add_shutdown_callback(knowledge.aclose)
+    if state.mode != "teach":  # teach closes it itself, after its last request
+        ctx.add_shutdown_callback(knowledge.aclose)
     try:
         presenter = Presenter.from_api(await knowledge.presenter())
     except KnowledgeError:
@@ -161,6 +180,14 @@ async def meeting(ctx: JobContext) -> None:
         task = asyncio.create_task(publisher.send(message))
         pending.add(task)
         task.add_done_callback(pending.discard)
+
+    if state.mode == "teach":  # an expert is teaching: listen and record, never answer
+        voice = build_providers(settings)
+        listener: AgentSession[None] = AgentSession(
+            stt=voice.stt, tts=voice.tts, vad=ctx.proc.userdata["vad"]
+        )
+        await run_teach(ctx, knowledge, state.meeting_id, listener)
+        return
 
     providers = build_providers(
         settings.model_copy(update={"tts_voice": presenter.voice}) if presenter.voice else settings
@@ -358,6 +385,19 @@ async def meeting(ctx: JobContext) -> None:
             status = "waiting_click"  # the customer is meant to click: keep saying so
         if status is not None:
             send(build_status(status))
+
+    last_busy = 0.0
+
+    @session.on("error")
+    def on_error(event: ErrorEvent) -> None:
+        """The AI could not answer (for example the free limit): say so, never stay silent."""
+        nonlocal last_busy
+        error = event.error
+        if not isinstance(error, LLMError) or error.recoverable:
+            return
+        if time.monotonic() - last_busy > BUSY_REPEAT_S:
+            last_busy = time.monotonic()
+            session.say(BUSY_MESSAGE)
 
     @session.on("conversation_item_added")
     def on_item(event: ConversationItemAddedEvent) -> None:

@@ -47,9 +47,15 @@ _MD_MARKS = re.compile(r"(\*{1,3}|_{2,3}|`+)")
 _MD_LINE_START = re.compile(r"^\s*(?:#{1,6}\s+|[-*+]\s+|\d+\.\s+)", re.MULTILINE)
 
 
+# Free models sometimes send long runs of invisible characters. The zero-width joiner (U+200D)
+# is kept: Malayalam and Hindi need it.
+_INVISIBLE = re.compile("[\u200b\u2060\ufeff]+")
+
+
 def strip_markdown(text: str) -> str:
     """Plain text for captions. The AI sometimes writes **bold** even though the prompt says not to.
     (LiveKit already removes markdown before the voice; this is for the words shown on screen.)"""
+    text = _INVISIBLE.sub("", text)
     text = _MD_LINK.sub(r"\1", text)
     text = _MD_LINE_START.sub("", text)
     return _MD_MARKS.sub("", text).strip()

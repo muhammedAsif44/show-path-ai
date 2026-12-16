@@ -137,6 +137,10 @@ class FakeQueue:
 
     def __init__(self) -> None:
         self.jobs: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.builds: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def enqueue_build(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        self.builds.append((meeting_id, company_id))
 
     async def enqueue_ingest(self, document_id: uuid.UUID, company_id: uuid.UUID) -> None:
         self.jobs.append((document_id, company_id))

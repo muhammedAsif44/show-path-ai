@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
@@ -49,4 +49,6 @@ class InviteInfo(BaseModel):
     role: Role | None
     language: Language | None
     needs_role: bool
+    mode: Literal["customer", "teach"] = "customer"
+    presenter_name: str = "Maya"
     expires_at: datetime

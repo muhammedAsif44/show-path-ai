@@ -29,6 +29,7 @@ class JobMetadata(BaseModel):
     company_id: uuid.UUID | None = None
     language: Language = "en"
     role: str | None = None
+    mode: Literal["customer", "teach"] = "customer"  # teach = only listen and record
 
 
 class BadMetadataError(ValueError):
@@ -55,6 +56,7 @@ class MeetingState:
     current_page: str | None = None
     recent_turns: list[Turn] = field(default_factory=list)
     handoff_state: HandoffState = "none"
+    mode: Literal["customer", "teach"] = "customer"
 
     @classmethod
     def from_metadata(cls, raw: str) -> "MeetingState":
@@ -70,6 +72,7 @@ class MeetingState:
             product_id=str(meta.product_id),
             language=meta.language,
             role=meta.role,
+            mode=meta.mode,
             company_id=str(meta.company_id) if meta.company_id else None,
         )
 

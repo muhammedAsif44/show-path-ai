@@ -575,3 +575,30 @@ Run by Claude with a test browser: real LiveKit Cloud, real agent, real OCR and 
 **Limits.** The voice id must belong to the voice provider set for the agent. The chosen languages are saved but the agent does not enforce them yet. Screenshot button boxes are only used for the admin preview, not by the live meeting.
 
 **Tested.** Unit tests, and one live meeting (real LiveKit and agent, typed test browser, 2026-12-16): the greeting used the new name "Asha". The meeting page still shows the label "Maya". NOT tested: voice id and arrow colour in a live meeting.
+
+## 25. Live test fixes (2026-12-16) - BUILT
+
+Found in a live meeting on the free Groq limit (8000 tokens a minute):
+- Long runs of invisible characters in an answer: now removed from captions.
+- The limit was hit and the AI went silent: only the last 12 history items are sent to the AI, and if it still cannot answer, a fixed "I am a bit busy" sentence is said.
+- On the wrong page the AI ignored the guide's note and repeated "Let's start": in English meetings the app now says the sentence itself.
+
+Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
+
+## 26. Teach mode: recorded session to drafts (P12) - PARTLY BUILT
+
+**Idea.** An expert shows the product once. Showpath records, then writes draft pages and tasks. A person reviews and publishes.
+
+**Recording (no AI).** The teach meeting runs no language model. Speech-to-text writes down what is said; the Helper sends pages and clicks; one screenshot per new page is saved. The AI voice only says "Got it".
+
+**Building (background job).**
+1. Plain code (`teach/grouping.py`) groups events by page, numbers every click, hides emails and numbers, and drops clicks on data rows (long or numbered names).
+2. The AI (`teach/llm.py`: free Groq by default, Claude by setting) gets only this numbered text, never the screenshots. It writes descriptions, purposes, task names and step sentences, and points at clicks by number.
+3. Plain code (`teach/builder.py`) puts the real button names back by number. A number that does not exist is ignored, so the AI cannot invent a button.
+4. Each draft is compared with existing pages and tasks and marked duplicate or conflict.
+
+**Publishing.** Only accepted drafts. Nothing is published by itself.
+
+**Tested (2026-12-16).** Unit tests with a recorded sample, and one live run: real LiveKit, real agent, worker and Groq; a script played the expert (2 pages, 2 clicks, typed words). It made 2 page drafts and 2 task drafts in 3 seconds and they published. NOT tested: a real voice, a real person, the real Helper.
+
+**Limits.** English only. The free Groq limit means very long sessions can fail: press Build again or use Claude. Buttons the expert did not click are not listed.

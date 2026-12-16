@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { VoiceRings } from '@/components/VoiceRings';
-import { PRESENTER_NAME } from '@/lib/config';
+import { usePresenterName } from '@/lib/presenter';
 import { StatusChip } from '@/room/StatusChip';
 import type { PresenterState } from '@/room/meetingState';
 
@@ -16,9 +16,10 @@ interface Props {
 
 /** The big dark stage. Maya is the one expressive thing on the page. */
 export function Stage({ state, agentJoined, video, selfTile }: Props) {
+  const presenterName = usePresenterName();
   return (
     <section
-      aria-label={`${PRESENTER_NAME}, your AI presenter`}
+      aria-label={`${presenterName}, your AI presenter`}
       className="relative grid min-h-0 flex-1 place-items-center overflow-hidden rounded-[2rem] bg-stage text-white"
     >
       <div className="absolute left-5 top-5">
@@ -35,7 +36,7 @@ export function Stage({ state, agentJoined, video, selfTile }: Props) {
       )}
 
       <div className="absolute bottom-5 left-6">
-        <p className="text-lg font-semibold leading-tight">{PRESENTER_NAME}</p>
+        <p className="text-lg font-semibold leading-tight">{presenterName}</p>
         <p className="text-sm text-white/75">AI presenter</p>
       </div>
 

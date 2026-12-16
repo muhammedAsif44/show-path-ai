@@ -70,3 +70,9 @@
 - Google sign-in only works for people who are already on a team.
 - Arrow preview uses boxes drawn by hand on the screenshot.
 - `pnpm run seed:knowledge` replaces pages and tasks with the seed files: do not run it after editing them in the admin panel.
+
+## Teach mode decisions (2026-12-16)
+- Screenshots and speech text ARE saved in a teach session (company demo data only, with consent on the join page). This is the only exception to "never store screen frames".
+- The AI only picks click numbers; button names always come from the recording.
+- Builder model: Groq `openai/gpt-oss-120b` by default, Claude as a setting.
+- "Test the AI" and "go live" (second half of P12) are not built yet.

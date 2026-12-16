@@ -31,6 +31,9 @@ class Meeting(Base):
         nullable=True,
         index=True,
     )
+    kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="customer")
+    build_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    build_error: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     language: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="created")
     room_name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)

@@ -1,4 +1,4 @@
-import { PRESENTER_NAME } from '@/lib/config';
+import { usePresenterName } from '@/lib/presenter';
 
 interface Props {
   /** What Maya is saying right now, or the last thing she said. */
@@ -10,6 +10,7 @@ interface Props {
  * when words appear. Screen readers hear new captions politely (they do not interrupt).
  */
 export function Captions({ text }: Props) {
+  const presenterName = usePresenterName();
   return (
     <div
       data-testid="captions"
@@ -19,11 +20,11 @@ export function Captions({ text }: Props) {
     >
       {text ? (
         <p className="max-w-[62ch] text-lg leading-snug">
-          <span className="font-semibold">{PRESENTER_NAME}: </span>
+          <span className="font-semibold">{presenterName}: </span>
           {text}
         </p>
       ) : (
-        <p className="text-muted-foreground">Captions appear here when {PRESENTER_NAME} speaks.</p>
+        <p className="text-muted-foreground">Captions appear here when {presenterName} speaks.</p>
       )}
     </div>
   );

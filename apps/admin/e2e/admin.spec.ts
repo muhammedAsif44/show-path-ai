@@ -10,6 +10,19 @@ const page1 = {
   elements: [{ name: 'New booking', role: 'button', purpose: '' }],
   has_screenshot: false,
 };
+const draft = {
+  id: 'dr1',
+  kind: 'page',
+  status: 'draft',
+  note: '',
+  has_screenshot: false,
+  data: {
+    title: 'Housekeeping',
+    url_pattern: '/housekeeping',
+    description: '',
+    elements: [{ name: 'Mark as Clean', role: 'button', purpose: '' }],
+  },
+};
 const step = {
   page_id: 'p1',
   target: { text: 'New booking', role: 'button' },
@@ -19,7 +32,12 @@ const step = {
 
 /** A tiny in-memory API. */
 async function fakeApi(page: Page) {
-  const state = { products: [] as object[], docs: [] as object[], saved: null as unknown };
+  const state = {
+    products: [] as object[],
+    docs: [] as object[],
+    saved: null as unknown,
+    drafts: [draft] as object[],
+  };
   await page.route('http://localhost:8000/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -64,6 +82,18 @@ async function fakeApi(page: Page) {
       });
     if (path.endsWith('/workflows'))
       return json([{ id: 'w1', name: 'Create booking', description: '' }]);
+    if (path.endsWith('/teach') && method === 'POST')
+      return json({ join_url: 'http://meet.test/join/abc' }, 201);
+    if (path.endsWith('/teach')) return json([]);
+    if (path.endsWith('/drafts')) return json(state.drafts);
+    if (path.endsWith('/drafts/dr1') && method === 'PUT') {
+      state.drafts = [{ ...draft, status: 'accepted' }];
+      return json(state.drafts[0]);
+    }
+    if (path.endsWith('/publish')) {
+      state.drafts = [];
+      return json({ pages: 1, workflows: 0, skipped: [] });
+    }
     return json({ detail: 'Not found' }, 404);
   });
   return state;
@@ -94,4 +124,25 @@ test('log in, create a product, upload a document, edit a task', async ({ page }
   await page.getByRole('button', { name: 'Save task' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   expect(state.saved).toMatchObject({ steps: [{ narration: { en: 'Press New booking.' } }] });
+});
+
+test('start a teach session, accept a draft, publish', async ({ page }) => {
+  const state = await fakeApi(page);
+  state.products.push({
+    id: 'x1',
+    name: 'Orvyn PMS',
+    slug: 'orvynpms',
+    domains: [],
+    has_logo: false,
+  });
+  await page.goto('/p/x1/teach');
+  await page.getByRole('button', { name: 'Start teach session' }).click();
+  await expect(page.getByLabel('Your teach link (shown only once)')).toHaveValue(
+    'http://meet.test/join/abc',
+  );
+  await page.getByLabel('What "Mark as Clean" does').fill('Marks the room clean.');
+  await page.getByRole('button', { name: 'Accept', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish 1 accepted' }).click();
+  await expect(page.getByText('Published 1 pages and 0 tasks.')).toBeVisible();
+  await expect(page.getByText('No drafts')).toBeVisible();
 });

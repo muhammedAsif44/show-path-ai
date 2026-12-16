@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from showpath_api.config import Settings, get_settings
-from showpath_api.db.session import get_session
-from showpath_api.models import Product
+from showpath_api.db.session import get_session, set_company
+from showpath_api.models import PresenterSettings, Product
 from showpath_api.schemas.invites import InviteCreate, InviteCreated, InviteInfo, InviteLookup
 from showpath_api.security import require_admin_key
 from showpath_api.services import invites as invites_service
@@ -43,6 +43,8 @@ async def lookup_invite(body: InviteLookup, session: Session) -> InviteInfo:
     product = (
         await session.execute(select(Product).where(Product.id == invite.product_id))
     ).scalar_one()
+    await set_company(session, invite.company_id)
+    presenter = await session.get(PresenterSettings, invite.product_id)
     return InviteInfo.model_validate(
         {
             "product_name": product.name,
@@ -51,6 +53,8 @@ async def lookup_invite(body: InviteLookup, session: Session) -> InviteInfo:
             "role": invite.role,
             "language": invite.language,
             "needs_role": invite.role is None,
+            "mode": invite.kind,
+            "presenter_name": presenter.name if presenter else "Maya",
             "expires_at": invite.expires_at,
         }
     )

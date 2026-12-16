@@ -50,6 +50,26 @@ class KnowledgeClient:
         settings: dict[str, Any] = response.json()
         return settings
 
+    async def teach_event(
+        self, meeting_id: str, kind: str, data: dict[str, Any], screenshot_b64: str | None
+    ) -> None:
+        body = {
+            "product_id": self._product_id,
+            "meeting_id": meeting_id,
+            "kind": kind,
+            "data": data,
+            "screenshot_b64": screenshot_b64,
+        }
+        response = await self._call("POST", "/internal/teach/events", json=body)
+        if response.status_code != 204:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
+    async def teach_finish(self, meeting_id: str) -> None:
+        body = {"product_id": self._product_id, "meeting_id": meeting_id}
+        response = await self._call("POST", "/internal/teach/finish", json=body)
+        if response.status_code != 202:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
     async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
         response = await self._call(
             "POST",

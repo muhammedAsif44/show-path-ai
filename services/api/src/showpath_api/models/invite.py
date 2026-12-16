@@ -23,6 +23,7 @@ class Invite(Base):
     product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("products.id"), nullable=False, index=True
     )
+    kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="customer")
     # SHA-256 of the code in the link. The code itself is never stored.
     code_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     customer_name: Mapped[str] = mapped_column(Text, nullable=False)

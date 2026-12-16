@@ -33,7 +33,7 @@ def new_code() -> str:
 
 
 async def create_invite(
-    session: AsyncSession, settings: Settings, data: InviteCreate
+    session: AsyncSession, settings: Settings, data: InviteCreate, kind: str = "customer"
 ) -> InviteCreated:
     product = await session.scalar(select(Product).where(Product.slug == data.product_slug))
     if product is None:
@@ -44,6 +44,7 @@ async def create_invite(
     invite = Invite(
         company_id=product.company_id,
         product_id=product.id,
+        kind=kind,
         code_hash=hash_code(code),
         customer_name=data.customer_name,
         customer_email=str(data.customer_email),
