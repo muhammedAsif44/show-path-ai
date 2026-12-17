@@ -5,5 +5,5 @@ AGENT_TO_CLIENT_TYPES: frozenset[str] = frozenset(
     {"arrow.show", "arrow.clear", "status", "plan.update", "caption", "handoff"}
 )
 CLIENT_TO_AGENT_TYPES: frozenset[str] = frozenset(
-    {"page.snapshot", "page.changed", "click", "helper.status", "chat"}
+    {"page.snapshot", "page.changed", "click", "helper.status", "chat", "staff.release"}
 )

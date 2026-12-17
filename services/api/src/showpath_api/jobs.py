@@ -15,6 +15,8 @@ from arq.connections import ArqRedis, RedisSettings
 
 from showpath_api.config import get_settings
 from showpath_api.db.session import get_sessionmaker
+from showpath_api.handoff.alert import send_handoff_alert
+from showpath_api.handoff.channels import build_channels
 from showpath_api.knowledge.embeddings import get_embedding_provider
 from showpath_api.knowledge.ingest import ingest_document
 from showpath_api.knowledge.storage import get_storage
@@ -22,6 +24,7 @@ from showpath_api.logging import configure_logging
 from showpath_api.mailer.provider import get_email_provider
 from showpath_api.recap.build import send_recap
 from showpath_api.services.booking import send_due_reminders
+from showpath_api.services.transcripts import delete_old_transcripts
 from showpath_api.teach.builder import build_drafts
 from showpath_api.teach.llm import get_drafter
 
@@ -62,14 +65,34 @@ async def reminders_job(ctx: dict[str, Any]) -> int:
     return await send_due_reminders(get_sessionmaker(), get_email_provider(), datetime.now(UTC))
 
 
+async def handoff_alert_job(ctx: dict[str, Any], handoff_id: str, company_id: str) -> str:
+    """Tell the team a customer needs a person (AI summary + email/Slack)."""
+    return await send_handoff_alert(
+        get_sessionmaker(),
+        get_storage(),
+        build_channels(get_settings(), get_email_provider()),
+        get_drafter,
+        uuid.UUID(handoff_id),
+        uuid.UUID(company_id),
+    )
+
+
+async def transcripts_cleanup_job(ctx: dict[str, Any]) -> int:
+    """Runs every hour (cron): deletes transcripts older than each company's retention days."""
+    return await delete_old_transcripts(get_sessionmaker(), datetime.now(UTC))
+
+
 async def _startup(ctx: dict[str, Any]) -> None:
     configure_logging(get_settings().log_level)
 
 
 class WorkerSettings:
-    functions = [ingest_document_job, build_drafts_job, send_recap_job]
+    functions = [ingest_document_job, build_drafts_job, send_recap_job, handoff_alert_job]
     # A cron job is a timer: ARQ runs it at these seconds of every minute (here: second 0).
-    cron_jobs = [cron(reminders_job, second=0, run_at_startup=True)]
+    cron_jobs = [
+        cron(reminders_job, second=0, run_at_startup=True),
+        cron(transcripts_cleanup_job, minute=5, second=30, run_at_startup=True),
+    ]
     on_startup = _startup
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     max_jobs = 2  # embeddings use the CPU; a few at a time is enough
@@ -81,6 +104,8 @@ class JobQueue(Protocol):
     async def enqueue_build(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
 
     async def enqueue_recap(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
+
+    async def enqueue_handoff(self, handoff_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
 
 
 class ArqQueue:
@@ -98,6 +123,13 @@ class ArqQueue:
         # The job id makes a second "meeting ended" for the same meeting a no-op.
         await self._pool.enqueue_job(
             "send_recap_job", str(meeting_id), str(company_id), _job_id=f"recap-{meeting_id}"
+        )
+
+    async def enqueue_handoff(self, handoff_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        if self._pool is None:
+            self._pool = await create_pool(RedisSettings.from_dsn(get_settings().redis_url))
+        await self._pool.enqueue_job(
+            "handoff_alert_job", str(handoff_id), str(company_id), _job_id=f"handoff-{handoff_id}"
         )
 
     async def enqueue_ingest(self, document_id: uuid.UUID, company_id: uuid.UUID) -> None:

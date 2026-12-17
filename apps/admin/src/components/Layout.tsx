@@ -29,7 +29,9 @@ const SECTIONS: [path: string, label: string, allowed: (r: Role) => boolean][] =
   ['test', 'Test the AI', () => true],
   ['share', 'Share', isManager],
   ['booking', 'Booking', (r) => r !== 'editor'],
+  ['live', 'Live meetings', (r) => r !== 'editor'],
   ['meetings', 'Meetings', (r) => r !== 'editor'],
+  ['suggestions', 'Knowledge suggestions', () => true],
 ];
 
 const link = ({ isActive }: { isActive: boolean }) =>

@@ -35,6 +35,9 @@
     },
     {
       "$ref": "#/$defs/ChatMessage"
+    },
+    {
+      "$ref": "#/$defs/StaffReleaseMessage"
     }
   ],
   "discriminator": {
@@ -332,6 +335,14 @@
         "final": {
           "type": "boolean",
           "description": "false while the sentence is still being spoken."
+        },
+        "speaker": {
+          "enum": [
+            "presenter",
+            "customer",
+            "staff"
+          ],
+          "description": "Who said it. Missing means the AI presenter."
         }
       }
     },
@@ -600,6 +611,33 @@
           "items": {
             "$ref": "#/$defs/PlanItem"
           }
+        }
+      }
+    },
+    "StaffReleaseMessage": {
+      "title": "StaffReleaseMessage",
+      "description": "A staff member in the meeting hands the conversation back to the AI presenter. Accepted only from a staff participant.",
+      "x-direction": "client_to_agent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "type"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "type": {
+          "const": "staff.release"
         }
       }
     },

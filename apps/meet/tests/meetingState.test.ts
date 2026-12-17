@@ -84,8 +84,50 @@ describe('meetingReducer', () => {
     expect(state.handoff).toBeNull();
   });
 
+  it('puts staff and customer captions in the chat, never under the tile', () => {
+    let state = fromAgent(initialMeetingState, {
+      ...envelope(),
+      type: 'handoff',
+      state: 'joined',
+      staff_name: 'Anu',
+    });
+    state = fromAgent(state, {
+      ...envelope(),
+      type: 'caption',
+      text: 'Refunds are under Bill',
+      lang: 'en',
+      final: false,
+      speaker: 'staff',
+    });
+    expect(state.chat).toHaveLength(0);
+    expect(state.liveCaption).toBeNull();
+    state = fromAgent(state, {
+      ...envelope(),
+      type: 'caption',
+      text: 'Refunds are under Billing.',
+      lang: 'en',
+      final: true,
+      speaker: 'staff',
+    });
+    state = fromAgent(state, {
+      ...envelope(),
+      type: 'caption',
+      text: 'Thank you',
+      lang: 'en',
+      final: true,
+      speaker: 'customer',
+    });
+    expect(state.chat.map((c) => [c.from, c.name, c.text])).toEqual([
+      ['staff', 'Anu', 'Refunds are under Billing.'],
+      ['you', undefined, 'Thank you'],
+    ]);
+  });
+
   describe('arrows', () => {
-    const videoArrow = (stepId: string, box: number[] = [0.5, 0.5, 0.1, 0.05]): AgentToClientMessage => ({
+    const videoArrow = (
+      stepId: string,
+      box: number[] = [0.5, 0.5, 0.1, 0.05],
+    ): AgentToClientMessage => ({
       ...envelope(),
       type: 'arrow.show',
       step_id: stepId,
@@ -96,7 +138,11 @@ describe('meetingReducer', () => {
 
     it('keeps a "video" arrow with its 0-1 box and starts the video guide', () => {
       const state = fromAgent(initialMeetingState, videoArrow('s1'));
-      expect(state.arrow).toEqual({ stepId: 's1', label: 'Click here', box: [0.5, 0.5, 0.1, 0.05] });
+      expect(state.arrow).toEqual({
+        stepId: 's1',
+        label: 'Click here',
+        box: [0.5, 0.5, 0.1, 0.05],
+      });
       expect(state.videoGuide).toBe(true);
     });
 

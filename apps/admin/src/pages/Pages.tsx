@@ -18,7 +18,14 @@ import { api, API_URL, fileForm } from '@/lib/api';
 import { lines, pageForm, problem } from '@/lib/forms';
 import { canEditKnowledge, type PageBody, type PageCard, type PageElement } from '@/lib/types';
 
-const BLANK: PageBody = { title: '', url_pattern: '', headings: [], description: '', menu_path: [], elements: [] };
+const BLANK: PageBody = {
+  title: '',
+  url_pattern: '',
+  headings: [],
+  description: '',
+  menu_path: [],
+  elements: [],
+};
 
 const bodyOf = (p: PageCard): PageBody => ({
   title: p.title,

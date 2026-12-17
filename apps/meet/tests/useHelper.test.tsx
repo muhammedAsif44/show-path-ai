@@ -91,14 +91,23 @@ describe('useHelper', () => {
     const { result } = renderHook(() => useHelper({ meetingId: MEETING_ID, send }));
     act(() => result.current.connect());
     expect(result.current.phase).toBe('connecting');
-    expect(ports[0]!.sent[0]).toEqual({ kind: 'hello', meeting_id: MEETING_ID, product_domain: 'localhost:3000' });
+    expect(ports[0]!.sent[0]).toEqual({
+      kind: 'hello',
+      meeting_id: MEETING_ID,
+      product_domain: 'localhost:3000',
+    });
 
     act(() => ports[0]!.fromExtension({ kind: 'state', state }));
     expect(result.current.phase).toBe('connected');
     expect(result.current.state).toEqual(state);
     // The agent is told about the Helper.
     expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'helper.status', installed: true, permitted: true, product_tab_found: true }),
+      expect.objectContaining({
+        type: 'helper.status',
+        installed: true,
+        permitted: true,
+        product_tab_found: true,
+      }),
     );
   });
 
@@ -110,7 +119,9 @@ describe('useHelper', () => {
     expect(send).toHaveBeenCalledWith(snapshot);
 
     send.mockClear();
-    act(() => ports[0]!.fromExtension({ kind: 'event', message: { ...snapshot, elements: 'nope' } }));
+    act(() =>
+      ports[0]!.fromExtension({ kind: 'event', message: { ...snapshot, elements: 'nope' } }),
+    );
     act(() => ports[0]!.fromExtension({ kind: 'run', code: 'alert(1)' }));
     expect(send).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -130,7 +141,9 @@ describe('useHelper', () => {
     act(() => result.current.connect());
     act(() => ports[0]!.drop());
     expect(result.current.phase).toBe('not_installed');
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'helper.status', installed: false }));
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'helper.status', installed: false }),
+    );
   });
 
   it('reconnects by itself when the extension drops a working port', () => {
@@ -172,8 +185,15 @@ describe('describeHelper', () => {
   it('tells the customer the next step', () => {
     expect(describeHelper({ phase: 'idle', state: null }).text).toBe('Helper not connected');
     expect(describeHelper({ phase: 'not_installed', state: null }).hint).toMatch(/Install/);
-    expect(describeHelper({ phase: 'connected', state: { ...state, permitted: false } }).hint).toMatch(/Allow/);
-    expect(describeHelper({ phase: 'connected', state: { ...state, product_tab_found: false } }).hint).toMatch(/Open localhost:3000/);
-    expect(describeHelper({ phase: 'connected', state })).toMatchObject({ text: 'Helper ready', ready: true });
+    expect(
+      describeHelper({ phase: 'connected', state: { ...state, permitted: false } }).hint,
+    ).toMatch(/Allow/);
+    expect(
+      describeHelper({ phase: 'connected', state: { ...state, product_tab_found: false } }).hint,
+    ).toMatch(/Open localhost:3000/);
+    expect(describeHelper({ phase: 'connected', state })).toMatchObject({
+      text: 'Helper ready',
+      ready: true,
+    });
   });
 });

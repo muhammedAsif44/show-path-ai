@@ -6,6 +6,7 @@ the code (and the tests) never depend on LiveKit directly. Tests plug in a fake 
 SDK names used here were checked against livekit-api 2.0.1 and the LiveKit docs:
 - api.AccessToken(key, secret) with .with_identity(), .with_name(), .with_ttl(),
   .with_grants(api.VideoGrants(...)) and .to_jwt()
+- .with_attributes({...}) (participant attributes the agent can read; livekit-api 2.0.1)
 - api.LiveKitAPI(url, key, secret).agent_dispatch.create_dispatch(
       api.CreateAgentDispatchRequest(...))
 """
@@ -19,6 +20,9 @@ from livekit import api
 
 from showpath_api.config import Settings, get_settings
 
+# The agent reads this participant attribute to know a team member (not the customer) joined.
+STAFF_ATTRIBUTE = "showpath.role"
+
 
 class LiveKitError(Exception):
     """LiveKit could not do what we asked (not configured, or the call failed)."""
@@ -27,6 +31,10 @@ class LiveKitError(Exception):
 class LiveKitGateway(Protocol):
     def create_join_token(self, *, identity: str, name: str, room_name: str) -> str:
         """A signed pass that lets ONE person join ONE room."""
+        ...
+
+    def create_staff_token(self, *, identity: str, name: str, room_name: str) -> str:
+        """A short pass for a team member to join a customer's room (attribute showpath.role)."""
         ...
 
     async def dispatch_agent(self, *, room_name: str, metadata: dict[str, Any]) -> None:
@@ -69,6 +77,27 @@ class RealLiveKitGateway:
             .with_identity(identity)
             .with_name(name)
             .with_ttl(datetime.timedelta(minutes=self._settings.livekit_token_ttl_minutes))
+            .with_grants(grants)
+            .to_jwt()
+        )
+
+    def create_staff_token(self, *, identity: str, name: str, room_name: str) -> str:
+        key, secret = self._credentials()
+        grants = api.VideoGrants(
+            room_join=True,
+            room=room_name,
+            can_publish=True,
+            can_subscribe=True,
+            can_publish_data=True,
+            # Staff talk and may show their camera; they never share a screen into the meeting.
+            can_publish_sources=["camera", "microphone"],
+        )
+        return (
+            api.AccessToken(key, secret)
+            .with_identity(identity)
+            .with_name(name)
+            .with_attributes({STAFF_ATTRIBUTE: "staff"})
+            .with_ttl(datetime.timedelta(minutes=self._settings.staff_token_ttl_minutes))
             .with_grants(grants)
             .to_jwt()
         )

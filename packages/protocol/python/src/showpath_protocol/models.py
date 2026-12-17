@@ -174,6 +174,10 @@ class CaptionMessage(BaseModel):
         str, Field(description="Language code, e.g. en, ml, hi.", pattern="^[a-z]{2}(-[A-Z]{2})?$")
     ]
     final: Annotated[bool, Field(description="false while the sentence is still being spoken.")]
+    speaker: Annotated[
+        Literal["presenter", "customer", "staff"] | None,
+        Field(description="Who said it. Missing means the AI presenter."),
+    ] = None
 
 
 class ChatMessage(BaseModel):
@@ -345,6 +349,28 @@ class PlanUpdateMessage(BaseModel):
     items: list[PlanItem]
 
 
+class StaffReleaseMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    v: Annotated[
+        Literal[1],
+        Field(
+            description="Protocol version. Bump only for breaking changes.", title="ProtocolVersion"
+        ),
+    ]
+    id: Annotated[UUID, Field(description="Unique id of this message (UUID).", title="MessageId")]
+    ts: Annotated[
+        int,
+        Field(
+            description="When the message was created, in milliseconds since 1970 (Date.now()).",
+            ge=0,
+            title="Timestamp",
+        ),
+    ]
+    type: Literal["staff.release"]
+
+
 class StatusMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -466,6 +492,7 @@ class Message(
         | ClickMessage
         | HelperStatusMessage
         | ChatMessage
+        | StaffReleaseMessage
     ]
 ):
     root: Annotated[
@@ -479,7 +506,8 @@ class Message(
         | PageChangedMessage
         | ClickMessage
         | HelperStatusMessage
-        | ChatMessage,
+        | ChatMessage
+        | StaffReleaseMessage,
         Field(
             description='Any data-channel message. The "type" field says which one.',
             discriminator="type",

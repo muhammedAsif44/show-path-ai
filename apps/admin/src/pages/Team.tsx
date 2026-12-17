@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
 import { useCtx } from '@/components/Layout';
+import { RetentionSetting } from '@/components/RetentionSetting';
 import { Button, ErrorText, Input, Loaded, Panel, Select, Title } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Member, Role } from '@/lib/types';
@@ -28,6 +29,7 @@ export function Team() {
   return (
     <>
       <Title text="Team" />
+      <RetentionSetting />
       <Panel>
         <form onSubmit={submit} className="flex flex-col gap-3">
           <Input

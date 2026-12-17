@@ -10,8 +10,10 @@ from showpath_api.routes import (
     booking,
     documents,
     evals,
+    handoffs,
     health,
     internal,
+    internal_handoff,
     invites,
     meetings,
     pages,
@@ -52,6 +54,9 @@ def create_app() -> FastAPI:
     app.include_router(plans.agent)
     app.include_router(booking.public)
     app.include_router(booking.admin)
+    app.include_router(internal_handoff.router)
+    app.include_router(handoffs.router)
+    app.include_router(handoffs.company)
     return app
 
 

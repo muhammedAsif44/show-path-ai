@@ -53,8 +53,8 @@ Done when: new user completes "Create invoice" following arrows only.
 - [x] Now-you-try + hints + stuck detection (BUILT 2026-12-16; not tried in a spoken meeting)
 - [x] Recap email/PDF; booking page
 ### Phase 7 — Support & insights
-- [ ] Handoff triggers + alerts; live view; staff join
-- [ ] Transcripts; add-to-knowledge
+- [x] Handoff triggers + alerts; live view; staff join
+- [x] Transcripts; add-to-knowledge
 - [ ] Outdated step alerts; insights dashboards
 ### Phase 8 — Production & launch
 - [ ] Security & privacy review; Terraform AWS; CI/CD; monitoring; load test
@@ -87,3 +87,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: menu paths on page cards (migration 0009): the arrow now leads through closed menus; Helper reads unconnected form labels.
 - 2026-12-16: P14 built: roles, plans, customers and progress (migration 0010), admin Learning plans page with AI draft, Plan tab fed by the agent, "Now you try" practice with 3 hint levels, help offers after silence or wrong clicks.
 - 2026-12-17: P15 built: meeting summary email + PDF after each meeting (jobs worker), public booking page with email code, .ics invite, 24 h and 15 min reminders, links that open only near the booked time, admin Booking page; migration 0011; Mailpit for local email.
+- 2026-12-17: P16 built: human join-in. Rules + `call_team` tool call a person, alert by email/Slack with AI summary, Admin "Live meetings" + Join into the same room (meet `/staff`), Maya quiet while staff present, transcripts with retention, "Add to knowledge" with review; migration 0012.

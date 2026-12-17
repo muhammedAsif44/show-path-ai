@@ -54,6 +54,10 @@ class FakeLiveKit:
         self.tokens.append({"identity": identity, "name": name, "room_name": room_name})
         return f"fake-token-for-{room_name}"
 
+    def create_staff_token(self, *, identity: str, name: str, room_name: str) -> str:
+        self.tokens.append({"identity": identity, "name": name, "room_name": room_name})
+        return f"fake-staff-token-for-{room_name}"
+
     async def dispatch_agent(self, *, room_name: str, metadata: dict[str, Any]) -> None:
         if self.fail:
             raise LiveKitError("fake outage")
@@ -140,6 +144,10 @@ class FakeQueue:
         self.jobs: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.builds: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.recaps: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.handoffs: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def enqueue_handoff(self, handoff_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        self.handoffs.append((handoff_id, company_id))
 
     async def enqueue_recap(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None:
         self.recaps.append((meeting_id, company_id))

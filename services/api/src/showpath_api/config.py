@@ -85,10 +85,18 @@ class Settings(BaseSettings):
     booking_days_ahead: int = 14  # how far ahead customers can book
     booking_code_minutes: int = 15  # how long the email code is valid
 
+    # Human join-in (handoff). Where the "please join this meeting" alert goes: a comma list of
+    # "email" and/or "slack". Email goes to handoff_email, or (when empty) to every owner, admin
+    # and support member of the company. The Slack webhook URL is a SECRET: .env only.
+    handoff_channels: Annotated[list[str], NoDecode] = ["email"]
+    handoff_email: str = ""
+    slack_webhook_url: SecretStr = SecretStr("")
+    staff_token_ttl_minutes: int = 10  # how long a staff "Join" pass can be used to enter
+
     # Demo data created by `python -m showpath_api.seed`
     seed_product_domain: str = "localhost:3000"
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "handoff_channels", mode="before")
     @classmethod
     def split_origins(cls, value: object) -> object:
         """Allow "a,b" in .env as well as a real list."""

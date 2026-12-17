@@ -43,7 +43,9 @@ export default function RoomPreview() {
   const [shareOn, setShareOn] = useState(false);
   const [notice, setNotice] = useState(false);
   const [messages, setMessages] = useState(chat);
-  const [helperPhase, setHelperPhase] = useState<'idle' | 'connecting' | 'connected' | 'not_installed'>('idle');
+  const [helperPhase, setHelperPhase] = useState<
+    'idle' | 'connecting' | 'connected' | 'not_installed'
+  >('idle');
   const [helperPermitted, setHelperPermitted] = useState(false);
 
   return (
@@ -74,7 +76,10 @@ export default function RoomPreview() {
         onLeave={() => undefined}
         helper={{
           phase: helperPhase,
-          state: helperPhase === 'connected' ? { active: true, permitted: helperPermitted, product_tab_found: helperPermitted } : null,
+          state:
+            helperPhase === 'connected'
+              ? { active: true, permitted: helperPermitted, product_tab_found: helperPermitted }
+              : null,
           connect: () => {
             setHelperPhase('connected');
             setHelperPermitted(false);

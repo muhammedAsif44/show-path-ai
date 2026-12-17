@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -32,3 +34,34 @@ async def test_network_failure_is_an_error() -> None:
     client = KnowledgeClient("http://api", "t", "p", transport=httpx.MockTransport(boom))
     with pytest.raises(KnowledgeError):
         await client.list_pages(5)
+
+
+async def test_handoff_and_transcript_calls() -> None:
+    seen: list[tuple[str, dict[str, object]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append((request.url.path, body))
+        if request.url.path.endswith("/handoffs"):
+            return httpx.Response(201, json={"handoff_id": "h1", "already_open": False})
+        return httpx.Response(204)
+
+    client = KnowledgeClient("http://api", "t", "p", transport=httpx.MockTransport(handler))
+    await client.meeting_live("m")
+    recent = [{"speaker": "customer", "text": "x" * 3000}]
+    assert await client.create_handoff("m", "frustrated", "why?", "invoices", recent) == "h1"
+    await client.handoff_state("m", "joined", "staff-1")
+    await client.save_transcript(
+        "m", [{"speaker": "staff", "name": "Anu", "text": "hi", "at_ms": 1}]
+    )
+    await client.aclose()
+    paths = [path for path, _ in seen]
+    assert paths == [
+        "/internal/meetings/m/live",
+        "/internal/meetings/m/handoffs",
+        "/internal/meetings/m/handoff-state",
+        "/internal/meetings/m/transcript",
+    ]
+    sent_recent = seen[1][1]["recent"]
+    assert isinstance(sent_recent, list) and len(sent_recent[0]["text"]) == 2000
+    assert seen[2][1] == {"product_id": "p", "state": "joined", "staff_identity": "staff-1"}

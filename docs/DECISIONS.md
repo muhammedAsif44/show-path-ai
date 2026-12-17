@@ -98,3 +98,13 @@
 - A booked meeting link opens 10 minutes before the start and stops working 30 minutes after the end (`SHOWPATH_API_BOOKING_OPEN_BEFORE_MIN`, `..._AFTER_MIN`).
 - Reminder emails do not contain the join link: we store only a hash of the invite code. The link is in the booking email and the calendar invite.
 - Booking needs a 6-digit email code (15 minutes, 5 tries, 3 codes per email per hour), so nobody can book in someone else's name.
+
+## Handoff decisions (2026-12-17)
+- Handoff triggers are plain-code rules first; the LLM tool `call_team` is only a backup. Rules are free, fast and predictable.
+- The billing/refund rule is narrow: questions about doing refunds or billing inside the PMS stay with Maya. Only the customer's own subscription, refund, cancellation or contract with us goes to a person.
+- Staff join from the meet app (`/staff`), not from Admin, so the room code lives in one place. The token is in the URL fragment (`#token=...`), which browsers never send to servers, and the page removes it from history.
+- Staff are marked by the LiveKit token attribute `showpath.role=staff` and identity `staff-<user_id>`. Staff tokens live 10 minutes (`SHOWPATH_API_STAFF_TOKEN_TTL_MINUTES`) and can only use camera and microphone.
+- One open handoff per meeting. If staff join with no request, a handoff with reason `staff_joined` is created, so every staff visit is recorded.
+- Transcripts are kept 90 days by default; a company can pick 0 (never save) up to 3650 days.
+- Staff answers become knowledge only after a person approves them.
+- Alerts go through a `HandoffChannel` interface (email, Slack webhook). `SHOWPATH_API_HANDOFF_CHANNELS` picks them.

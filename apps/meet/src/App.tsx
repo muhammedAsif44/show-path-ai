@@ -10,6 +10,8 @@ import { BookPage } from '@/routes/BookPage';
 
 // The room pulls in LiveKit (a large library), so it is loaded only when someone enters a room.
 const RoomPage = lazy(() => import('@/routes/RoomPage').then((m) => ({ default: m.RoomPage })));
+// A team member joining a customer's meeting from the admin panel (also needs LiveKit).
+const StaffPage = lazy(() => import('@/routes/StaffPage').then((m) => ({ default: m.StaffPage })));
 
 // Only exists in development (npm run dev). It is left out of the production build.
 const RoomPreview = import.meta.env.DEV ? lazy(() => import('@/dev/RoomPreview')) : null;
@@ -29,6 +31,14 @@ export function App() {
           element={
             <Suspense fallback={null}>
               <RoomPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/staff"
+          element={
+            <Suspense fallback={null}>
+              <StaffPage />
             </Suspense>
           }
         />

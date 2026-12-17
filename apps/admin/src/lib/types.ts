@@ -167,3 +167,52 @@ export interface Booking {
   starts_at: string;
   status: string;
 }
+
+/** A request for a person from the team (human join-in). */
+export interface Handoff {
+  id: string;
+  reason: string;
+  reason_text: string;
+  summary: string;
+  last_question: string;
+  page_key: string | null;
+  status: 'requested' | 'joined' | 'ended';
+  staff_name: string | null;
+  alert_error: string;
+  created_at: string;
+}
+
+export interface LiveMeeting {
+  id: string;
+  customer_name: string;
+  role: string | null;
+  language: string;
+  created_at: string;
+  handoff: Handoff | null;
+}
+
+export type Speaker = 'customer' | 'presenter' | 'staff';
+
+export interface TranscriptLine {
+  id: string;
+  speaker: Speaker;
+  speaker_name: string;
+  text: string;
+  spoken_at: string;
+}
+
+export interface Transcript {
+  meeting_id: string;
+  customer_name: string;
+  retention_days: number;
+  lines: TranscriptLine[];
+}
+
+export interface Suggestion {
+  id: string;
+  meeting_id: string | null;
+  question: string;
+  answer: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+}

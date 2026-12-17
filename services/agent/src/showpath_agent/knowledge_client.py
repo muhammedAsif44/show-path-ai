@@ -112,6 +112,48 @@ class KnowledgeClient:
         if response.status_code != 202:
             raise KnowledgeError(f"HTTP {response.status_code}")
 
+    async def meeting_live(self, meeting_id: str) -> None:
+        """The customer is here: the meeting shows on the admin Live meetings page."""
+        body = {"product_id": self._product_id}
+        response = await self._call("POST", f"/internal/meetings/{meeting_id}/live", json=body)
+        if response.status_code != 204:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
+    async def create_handoff(
+        self,
+        meeting_id: str,
+        reason: str,
+        last_question: str,
+        page_key: str | None,
+        recent: list[dict[str, str]],
+    ) -> str:
+        """Ask for a person from the team. Returns the handoff id."""
+        body = {
+            "product_id": self._product_id,
+            "reason": reason,
+            "last_question": last_question[:1000],
+            "page_key": page_key,
+            "recent": [{**line, "text": line["text"][:2000]} for line in recent[-12:]],
+        }
+        response = await self._call("POST", f"/internal/meetings/{meeting_id}/handoffs", json=body)
+        if response.status_code not in (200, 201):
+            raise KnowledgeError(f"HTTP {response.status_code}")
+        return str(response.json()["handoff_id"])
+
+    async def handoff_state(self, meeting_id: str, state: str, staff_identity: str | None) -> None:
+        body = {"product_id": self._product_id, "state": state, "staff_identity": staff_identity}
+        url = f"/internal/meetings/{meeting_id}/handoff-state"
+        response = await self._call("POST", url, json=body)
+        if response.status_code != 204:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
+    async def save_transcript(self, meeting_id: str, lines: list[dict[str, object]]) -> None:
+        body = {"product_id": self._product_id, "lines": lines}
+        url = f"/internal/meetings/{meeting_id}/transcript"
+        response = await self._call("POST", url, json=body)
+        if response.status_code != 204:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
     async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
         response = await self._call(
             "POST",

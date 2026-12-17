@@ -12,9 +12,12 @@ export type PresenterState = 'listening' | 'thinking' | 'looking' | 'speaking' |
 
 export interface ChatItem {
   id: string;
-  from: 'you' | 'maya';
+  /** 'staff' = a person from the company's team who joined the meeting. */
+  from: 'you' | 'maya' | 'staff';
   text: string;
   ts: number;
+  /** The team member's name (only for 'staff'). */
+  name?: string;
 }
 
 export interface PlanItemView {
@@ -81,6 +84,22 @@ export function meetingReducer(state: MeetingState, event: MeetingEvent): Meetin
     case 'status':
       return { ...state, presenter: message.state === 'idle' ? 'listening' : message.state };
     case 'caption':
+      // A team member's words, or the customer's own spoken words (sent while a team member is in
+      // the meeting), go to the chat only.
+      if (message.speaker === 'staff' || message.speaker === 'customer') {
+        if (!message.final) return state;
+        const staff = message.speaker === 'staff';
+        return {
+          ...state,
+          chat: addChat(state.chat, {
+            id: message.id,
+            from: staff ? 'staff' : 'you',
+            text: message.text,
+            ts: message.ts,
+            ...(staff && state.handoff?.staffName ? { name: state.handoff.staffName } : {}),
+          }),
+        };
+      }
       // Words that are still being spoken go under Maya's tile. Finished sentences also go to the chat.
       return message.final
         ? {

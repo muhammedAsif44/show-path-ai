@@ -1,8 +1,9 @@
-"""The four tools Maya can call. They are thin: real work lives in the eyes and knowledge modules.
+"""The tools Maya can call. They are thin: real work lives in the eyes and knowledge modules.
 
 Whatever a tool returns is plain text for the AI to read. It is DATA, never instructions.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 from livekit.agents import function_tool
@@ -100,3 +101,26 @@ def build_tools(watcher: ScreenWatcher, knowledge: KnowledgeClient) -> list[Any]
             return UNAVAILABLE
 
     return [get_current_page, read_screen, search_knowledge, get_workflow]
+
+
+TEAM_ASKED = (
+    "A person from the team has been asked to join. Tell the customer in one short sentence: "
+    "'I'm bringing in someone from our team.' Then keep helping while they wait."
+)
+TEAM_ALREADY = "A person from the team is already asked for or in the meeting. Do not call again."
+
+
+def build_handoff_tool(ask_team: Callable[[], bool]) -> Any:
+    """call_team: the AI's own way to ask for a person (the plain-code rules come first)."""
+
+    @function_tool
+    async def call_team() -> str:
+        """Ask a person from the support team to join this meeting.
+
+        Use it only when the customer clearly needs a human: a problem with their own account,
+        payment or contract with the company, or you tried and cannot help. Never for normal
+        product questions.
+        """
+        return TEAM_ASKED if ask_team() else TEAM_ALREADY
+
+    return call_team

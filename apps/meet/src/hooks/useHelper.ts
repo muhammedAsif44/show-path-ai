@@ -54,7 +54,11 @@ interface Options {
 export function useHelper({ meetingId, send }: Options): UseHelper {
   const configured = HELPER_EXTENSION_ID !== '' && PRODUCT_DOMAIN !== '' && browserSupportsHelper();
   const [phase, setPhase] = useState<HelperPhase>(() =>
-    !configured ? 'unavailable' : sessionStorage.getItem(STORAGE_KEY) === meetingId ? 'connecting' : 'idle',
+    !configured
+      ? 'unavailable'
+      : sessionStorage.getItem(STORAGE_KEY) === meetingId
+        ? 'connecting'
+        : 'idle',
   );
   const [state, setState] = useState<HelperState | null>(null);
   const [retry, setRetry] = useState(0);

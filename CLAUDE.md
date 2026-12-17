@@ -46,7 +46,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
   `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent` (Maya worker; needs services/agent/.env keys)
 - Browser tests (Playwright, real Chromium, API faked): `pnpm run test:e2e` (first time: `pnpm --filter @showpath/meet exec playwright install chromium`)
 - See the meeting screen without LiveKit or an AI: run `pnpm run dev:meet`, open http://localhost:5173/dev/room (development only)
-- Knowledge: `pnpm run dev:jobs` (background worker: uploaded documents, meeting summary emails, booking reminders every minute; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/orvynpms/*.json`).
+- Knowledge: `pnpm run dev:jobs` (background worker: uploaded documents, meeting summary emails, booking reminders every minute, team alerts when a customer asks for a person, hourly transcript cleanup; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/orvynpms/*.json`).
   Real embedding-model test (downloads ~67 MB once): `cd services/api && RUN_MODEL_TESTS=1 uv run pytest tests/test_embeddings.py`
 - Tests started from the admin panel need the worker: `pnpm run dev:evals`
 - Exam (pages, questions, workflows; needs API running + keys, uses many Groq requests): `pnpm run eval` (`-- --only questions`); scores must meet `evals/thresholds.yaml`, report in `evals/reports/`

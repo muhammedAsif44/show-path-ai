@@ -9,13 +9,16 @@ How it works, simply:
   3. While talking we send `status` and `caption` messages to the browser (packages/protocol),
      and we answer `chat` messages typed in the browser.
   4. For every answer we log how long each step took. We never log what anybody said.
+  5. Human join-in (handoff.py): Maya may ask for a person from the team. A team member joins
+     the SAME room with a staff token; Maya then stays quiet (captions continue) until they say
+     "Maya, please continue", press the button, or leave. Maya's ears stay on the customer only.
 """
 
 import asyncio
 import logging
 import time
 from collections.abc import AsyncIterable, Callable
-from typing import Any
+from typing import Any, Literal
 
 from livekit import rtc
 from livekit.agents import (
@@ -25,6 +28,7 @@ from livekit.agents import (
     JobContext,
     JobProcess,
     ModelSettings,
+    StopResponse,
     TurnHandlingOptions,
     inference,
     llm,
@@ -46,6 +50,7 @@ from showpath_protocol import (
     HelperStatusMessage,
     PageChangedMessage,
     PageSnapshotMessage,
+    StaffReleaseMessage,
     StepTarget,
 )
 
@@ -59,13 +64,16 @@ from showpath_agent.eyes.screen_watcher import ScreenWatcher
 from showpath_agent.guide_engine import GuideConfig, GuideEngine, GuideOutputs
 from showpath_agent.guide_reporter import GuideReporter
 from showpath_agent.guide_tools import build_guide_tools
+from showpath_agent.handoff import DeskOutputs, DeskState, HandoffDesk, RequestReason
 from showpath_agent.knowledge_client import KnowledgeClient, KnowledgeError
 from showpath_agent.languages import DETECT_TURNS, Language
 from showpath_agent.languages import detect as detect_script
 from showpath_agent.meeting_state import BadMetadataError, MeetingState
 from showpath_agent.messaging import (
     accept_from_browser,
+    accept_from_staff,
     build_caption,
+    build_handoff,
     build_status,
     status_for,
     strip_markdown,
@@ -81,10 +89,13 @@ from showpath_agent.providers.vision import build_vision
 from showpath_agent.publisher import Publisher
 from showpath_agent.recap_notes import QaLog
 from showpath_agent.speech_text import clean_stream
+from showpath_agent.staff_listener import listen as listen_to_staff
+from showpath_agent.staff_listener import streaming_stt
 from showpath_agent.teach import run_teach
 from showpath_agent.telemetry import setup_langfuse
 from showpath_agent.timing import TimingTracker, summary
-from showpath_agent.tools import build_tools
+from showpath_agent.tools import build_handoff_tool, build_tools
+from showpath_agent.transcript import Transcript
 from showpath_agent.video_arrow import LockedOcr, VideoLocator
 
 log = logging.getLogger("showpath_agent")
@@ -119,11 +130,21 @@ class Maya(Agent):
         on_live_caption: Callable[[str], None],
         tools: list[Any],
         language: Language = "en",
+        hold_reply: Callable[[str], bool] = lambda _text: False,
         **options: Any,  # stt, tts, chat_ctx when the language changes mid-meeting
     ) -> None:
         super().__init__(instructions=instructions, tools=tools, **options)
         self._on_live_caption = on_live_caption
         self._language: Language = language
+        self._hold_reply = hold_reply
+
+    async def on_user_turn_completed(
+        self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage
+    ) -> None:
+        """The customer finished speaking. A team member is talking, or this line asked for a
+        person (the handoff rules): then Maya must not answer it herself."""
+        if self._hold_reply(new_message.text_content or ""):
+            raise StopResponse()
 
     def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
@@ -156,11 +177,12 @@ class Maya(Agent):
             yield chunk
 
 
-def is_customer(participant: rtc.RemoteParticipant | None) -> bool:
-    return (
-        participant is not None
-        and participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
-    )
+# Set on staff tokens by services/api (livekit.py STAFF_ATTRIBUTE).
+STAFF_ATTRIBUTE = "showpath.role"
+
+
+def is_staff(participant: rtc.RemoteParticipant | None) -> bool:
+    return participant is not None and participant.attributes.get(STAFF_ATTRIBUTE) == "staff"
 
 
 @server.rtc_session(agent_name=settings.agent_name)
@@ -184,6 +206,9 @@ async def meeting(ctx: JobContext) -> None:
     await ctx.connect()
     customer = await ctx.wait_for_participant(kind=rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD)
     state.customer_name = customer.name or None
+
+    def is_customer(participant: rtc.RemoteParticipant | None) -> bool:
+        return participant is not None and participant.identity == customer.identity
 
     publisher = Publisher(ctx.room.local_participant)
     pending: set[asyncio.Task[bool]] = set()
@@ -226,8 +251,15 @@ async def meeting(ctx: JobContext) -> None:
 
     qa_log = QaLog()  # questions and short answers for the recap email
 
+    async def send_lines(lines: list[dict[str, object]]) -> None:
+        await knowledge.save_transcript(state.meeting_id, lines)
+
+    transcript = Transcript(send_lines)  # the text of the meeting (API keeps it N days)
+    customer_name = state.customer_name or "Customer"
+
     async def finish() -> None:
         face_stopped()
+        await transcript.flush()
         usage = meter.totals()
         log.info("meeting usage: %s", usage, extra=fields)
         try:
@@ -315,11 +347,13 @@ async def meeting(ctx: JobContext) -> None:
         state.current_step = step_id
 
     def guide_say(words: str) -> None:
-        session.say(words)
+        if not desk.quiet:  # a team member is talking: the guide stays silent
+            session.say(words)
 
     def guide_notify(note: str) -> None:
         # A note is for Maya, not for the customer: she says it in her own words.
-        session.generate_reply(instructions=note)
+        if not desk.quiet:
+            session.generate_reply(instructions=note)
 
     def guide_record(kind: str, workflow: str | None, step: str | None, detail: str | None) -> None:
         spawn(reporter.event(kind, workflow, step, detail))
@@ -399,6 +433,12 @@ async def meeting(ctx: JobContext) -> None:
 
     def say_or_tell(words: str, note: str) -> None:
         # English: exact words. Other languages: the AI translates the note.
+        if desk.quiet:
+            return
+        speak(words, note)
+
+    def speak(words: str, note: str) -> None:
+        """Always speaks (the handoff desk uses it even while a team member is present)."""
         if state.language == "en":
             session.say(words)
         else:
@@ -519,7 +559,7 @@ async def meeting(ctx: JobContext) -> None:
         error = event.error
         if not isinstance(error, LLMError) or error.recoverable:
             return
-        if time.monotonic() - last_busy > BUSY_REPEAT_S:
+        if not desk.quiet and time.monotonic() - last_busy > BUSY_REPEAT_S:
             last_busy = time.monotonic()
             session.say(BUSY_MESSAGE)
 
@@ -538,17 +578,27 @@ async def meeting(ctx: JobContext) -> None:
             qa_log.presenter(text)
             if text.strip():
                 send(build_caption(strip_markdown(text), state.language, final=True))
+                transcript.add("presenter", presenter.name or "Maya", strip_markdown(text))
+                desk.on_presenter_reply(text, last_customer_line())
             record = tracker.on_assistant_metrics(dict(item.metrics or {}))
             log.info(summary(tracker.turns, record), extra=fields)
 
     @ctx.room.on("data_received")
     def on_data(packet: rtc.DataPacket) -> None:
+        if is_staff(packet.participant):
+            if accept_from_staff(packet.data, packet.topic) is not None:
+                desk.release()  # the "Let Maya continue" button
+            return
         message = accept_from_browser(packet.data, packet.topic, is_customer(packet.participant))
-        if message is None:
+        if message is None or isinstance(message, StaffReleaseMessage):
             return
         if message.type == "chat":
             # A typed question is answered like a spoken one. Its text is data, not instructions.
-            session.generate_reply(user_input=message.text)
+            transcript.add("customer", customer_name, message.text)
+            if desk.staff:
+                send(build_caption(message.text, state.language, True, "customer"))
+            if not desk.quiet and not desk.on_customer_text(message.text):
+                session.generate_reply(user_input=message.text)
         elif isinstance(message, PageSnapshotMessage):
             spawn(use_snapshot(message))
         elif isinstance(message, ClickMessage):
@@ -572,6 +622,60 @@ async def meeting(ctx: JobContext) -> None:
         watcher.on_snapshot(result)
         engine.on_screen(list(message.elements), result.page_id, message.url)
 
+    # ---- Human join-in (handoff): rules, quiet mode, team member in the room ----
+    def last_customer_line() -> str:
+        for turn in reversed(state.recent_turns):
+            if turn.speaker == "customer":
+                return turn.text
+        return ""
+
+    async def ask_api(reason: RequestReason, last_question: str) -> None:
+        recent = [
+            {"speaker": "customer" if t.speaker == "customer" else "presenter", "text": t.text}
+            for t in state.recent_turns
+        ]
+        # A typed line that called for a person never reached the AI, so add it here.
+        if last_question and (not recent or recent[-1]["text"] != last_question):
+            recent.append({"speaker": "customer", "text": last_question})
+        page = watcher.current.page_id if watcher.sharing else None
+        try:
+            await knowledge.create_handoff(state.meeting_id, reason, last_question, page, recent)
+        except KnowledgeError as error:
+            log.warning("handoff not saved: %s", error, extra=fields)
+
+    async def tell_api(handoff_state: str, identity: str | None) -> None:
+        try:
+            await knowledge.handoff_state(state.meeting_id, handoff_state, identity)
+        except KnowledgeError as error:
+            log.warning("handoff state not saved: %s", error, extra=fields)
+
+    def send_desk_state(desk_state: DeskState, staff_name: str | None) -> None:
+        if desk_state != "none":
+            send(build_handoff(desk_state, staff_name))
+
+    def stop_talking() -> None:
+        session.interrupt()
+
+    def request_person(reason: RequestReason, question: str) -> None:
+        spawn(ask_api(reason, question))
+
+    def report_state(desk_state: Literal["joined", "ended"], identity: str | None) -> None:
+        spawn(tell_api(desk_state, identity))
+
+    desk = HandoffDesk(
+        DeskOutputs(
+            speak=lambda words, note: speak(words, note),
+            send_state=send_desk_state,
+            request=request_person,
+            report=report_state,
+            interrupt=stop_talking,
+        )
+    )
+
+    def hold_reply(text: str) -> bool:
+        """Before Maya answers a spoken line: quiet while staff talk, or a person was asked for."""
+        return desk.quiet or desk.on_customer_text(text)
+
     audio_input = (
         room_io.AudioInputOptions(noise_cancellation=noise_cancellation.BVC())
         if settings.noise_cancellation
@@ -581,6 +685,7 @@ async def meeting(ctx: JobContext) -> None:
         *build_tools(watcher, knowledge),
         *build_guide_tools(engine, knowledge, watcher, state, locator),
         *build_plan_tools(engine, knowledge, state, plan, show_plan),
+        build_handoff_tool(lambda: desk.request("ai_tool", last_customer_line(), announce=False)),
     ]
 
     def make_agent(**options: Any) -> Maya:
@@ -589,13 +694,20 @@ async def meeting(ctx: JobContext) -> None:
             tools=tools,
             on_live_caption=lambda spoken: send(build_caption(spoken, state.language, final=False)),
             language=state.language,
+            hold_reply=hold_reply,
             **options,
         )
 
     agent = make_agent()
     await session.start(
-        room=ctx.room, agent=agent, room_options=room_io.RoomOptions(audio_input=audio_input)
+        room=ctx.room,
+        agent=agent,
+        # Maya listens to the customer only; a team member's voice gets its own listener.
+        room_options=room_io.RoomOptions(
+            audio_input=audio_input, participant_identity=customer.identity
+        ),
     )
+    spawn(transcript.run())
 
     spawn(load_plan())
     face = Face(session, meter.avatar_started, meter.avatar_stopped)
@@ -623,10 +735,62 @@ async def meeting(ctx: JobContext) -> None:
         ):
             spawn(drop_if_still_poor(participant))
 
+    staff_ears: dict[str, asyncio.Task[None]] = {}
+    staff_stt = streaming_stt(providers.stt, ctx.proc.userdata["vad"])
+
+    def on_staff_text(identity: str, name: str, text: str) -> None:
+        send(build_caption(text, state.language, True, "staff"))
+        transcript.add("staff", name, text)
+        desk.on_staff_text(identity, text)
+
+    def staff_arrived(participant: rtc.RemoteParticipant) -> None:
+        if not is_staff(participant) or participant.identity in desk.staff:
+            return
+        log.info("a team member joined", extra=fields)
+        desk.on_staff_joined(participant.identity, participant.name or "A teammate")
+        for publication in participant.track_publications.values():
+            if publication.track is not None:
+                hear_staff(publication.track, publication, participant)
+
+    def hear_staff(
+        track: rtc.Track,
+        publication: rtc.RemoteTrackPublication,
+        participant: rtc.RemoteParticipant,
+    ) -> None:
+        if (
+            isinstance(track, rtc.RemoteAudioTrack)
+            and publication.source == rtc.TrackSource.SOURCE_MICROPHONE
+            and is_staff(participant)
+            and participant.identity not in staff_ears
+        ):
+            identity, name = participant.identity, participant.name or "Support"
+            staff_ears[identity] = spawn(
+                listen_to_staff(track, staff_stt, lambda text: on_staff_text(identity, name, text))
+            )
+
+    @ctx.room.on("participant_connected")
+    def on_joined(participant: rtc.RemoteParticipant) -> None:
+        staff_arrived(participant)
+
+    @ctx.room.on("track_subscribed")
+    def on_staff_track(
+        track: rtc.Track,
+        publication: rtc.RemoteTrackPublication,
+        participant: rtc.RemoteParticipant,
+    ) -> None:
+        staff_arrived(participant)
+        hear_staff(track, publication, participant)
+
     @ctx.room.on("participant_disconnected")
     def on_left(participant: rtc.RemoteParticipant) -> None:
         if participant.identity == face.identity:
             drop_face("the avatar left")
+        ear = staff_ears.pop(participant.identity, None)
+        if ear is not None:
+            ear.cancel()
+        if participant.identity in desk.staff:
+            log.info("a team member left", extra=fields)
+            desk.on_staff_left(participant.identity)
 
     turns = 0
 
@@ -635,6 +799,9 @@ async def meeting(ctx: JobContext) -> None:
         nonlocal turns
         if event.is_final:
             engine.customer_spoke()
+            transcript.add("customer", customer_name, event.transcript)
+            if desk.staff:  # the team member follows the customer in captions too
+                send(build_caption(event.transcript, state.language, True, "customer"))
         if not detect or not event.is_final or turns >= DETECT_TURNS:
             return
         turns += 1
@@ -651,4 +818,8 @@ async def meeting(ctx: JobContext) -> None:
 
     await face.start(presenter.avatar, presenter.avatar_id, ctx.room)
     log.info("joined meeting", extra=fields)
+    try:  # shows the meeting on the admin Live meetings page
+        await knowledge.meeting_live(state.meeting_id)
+    except KnowledgeError as error:
+        log.warning("meeting not marked live: %s", error, extra=fields)
     session.generate_reply(instructions=greeting_instructions(presenter))

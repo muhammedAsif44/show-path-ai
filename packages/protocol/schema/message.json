@@ -36,6 +36,9 @@
     },
     {
       "$ref": "messages/chat.json"
+    },
+    {
+      "$ref": "messages/staff.release.json"
     }
   ],
   "discriminator": {

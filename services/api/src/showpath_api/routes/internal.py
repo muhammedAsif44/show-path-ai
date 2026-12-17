@@ -12,7 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from showpath_protocol import Workflow as WorkflowSchema
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from showpath_api.db.session import get_session, set_company
@@ -23,6 +23,7 @@ from showpath_api.knowledge.search import search
 from showpath_api.knowledge.storage import Storage, get_storage
 from showpath_api.models import (
     GuideEvent,
+    Handoff,
     Meeting,
     MeetingRecap,
     PageCard,
@@ -321,6 +322,12 @@ async def end_meeting(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
     if meeting.status != "ended":
         meeting.status, meeting.ended_at = "ended", datetime.now(UTC)
+    # A person was asked for (or joined) and the meeting is over: the handoff is over too.
+    await session.execute(
+        update(Handoff)
+        .where(Handoff.meeting_id == meeting.id, Handoff.status.in_(("requested", "joined")))
+        .values(status="ended", ended_at=datetime.now(UTC))
+    )
     if meeting.kind == "teach":
         await session.commit()
         return

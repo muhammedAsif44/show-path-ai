@@ -10,7 +10,7 @@ Every message: `{ "v": 1, "id": "<uuid>", "ts": <epoch_ms>, "type": "<type>", ..
 | arrow.clear | step_id? |
 | status | state: thinking / looking / speaking / waiting_click / idle |
 | plan.update | plan_id, items[{id, title, state: todo/active/done}] |
-| caption | text, lang, final (bool) |
+| caption | text, lang, final (bool), speaker? ("presenter" / "customer" / "staff"; missing = presenter) |
 | handoff | state: requested / joined / ended, staff_name? |
 
 ## Client → agent
@@ -21,6 +21,7 @@ Every message: `{ "v": 1, "id": "<uuid>", "ts": <epoch_ms>, "type": "<type>", ..
 | click | element {id, text, role} |
 | helper.status | installed, permitted, product_tab_found |
 | chat | text |
+| staff.release | (none). A staff member hands the talk back to the AI. The agent accepts it only from a participant whose token says `showpath.role = staff` |
 
 ## Page card (JSON)
 { id, product_id, url_pattern, title, headings[], description, elements[{name, role, purpose}], screenshot_key }

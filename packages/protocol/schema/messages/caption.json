@@ -39,6 +39,14 @@
     "final": {
       "type": "boolean",
       "description": "false while the sentence is still being spoken."
+    },
+    "speaker": {
+      "enum": [
+        "presenter",
+        "customer",
+        "staff"
+      ],
+      "description": "Who said it. Missing means the AI presenter."
     }
   }
 }

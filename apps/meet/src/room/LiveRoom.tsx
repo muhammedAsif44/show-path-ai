@@ -45,7 +45,8 @@ export function LiveRoom({ meetingId, productName, customerName, notice, onLeave
   // Arrow commands from the agent go on to the Helper extension (set below, once the Helper hook exists).
   const arrowToHelper = useRef<((m: ArrowShowMessage | ArrowClearMessage) => void) | null>(null);
   const { send, sendChat } = useProtocol((message) => {
-    if (message.type === 'arrow.show' || message.type === 'arrow.clear') arrowToHelper.current?.(message);
+    if (message.type === 'arrow.show' || message.type === 'arrow.clear')
+      arrowToHelper.current?.(message);
     dispatch({ kind: 'agent_message', message });
   });
   const helper = useHelper({ meetingId, send });
@@ -169,7 +170,7 @@ export function LiveRoom({ meetingId, productName, customerName, notice, onLeave
 }
 
 /** The last thing Maya said, so the caption area is not empty between sentences. */
-function lastMayaLine(chat: { from: 'you' | 'maya'; text: string }[]): string | null {
+function lastMayaLine(chat: { from: 'you' | 'maya' | 'staff'; text: string }[]): string | null {
   for (let i = chat.length - 1; i >= 0; i -= 1) {
     const item = chat[i];
     if (item?.from === 'maya') return item.text;

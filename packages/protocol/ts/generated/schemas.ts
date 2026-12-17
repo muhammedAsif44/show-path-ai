@@ -147,6 +147,10 @@ export const CaptionMessageSchema = z
       .regex(new RegExp('^[a-z]{2}(-[A-Z]{2})?$'))
       .describe('Language code, e.g. en, ml, hi.'),
     final: z.boolean().describe('false while the sentence is still being spoken.'),
+    speaker: z
+      .enum(['presenter', 'customer', 'staff'])
+      .describe('Who said it. Missing means the AI presenter.')
+      .optional(),
   })
   .strict()
   .describe('Live caption of what the AI says.');
@@ -251,6 +255,20 @@ export const PlanUpdateMessageSchema = z
   .describe('The current learning plan and the state of each item.');
 export type PlanUpdateMessage = z.infer<typeof PlanUpdateMessageSchema>;
 
+/** A staff member in the meeting hands the conversation back to the AI presenter. Accepted only from a staff participant. */
+export const StaffReleaseMessageSchema = z
+  .object({
+    v: ProtocolVersionSchema,
+    id: MessageIdSchema,
+    ts: TimestampSchema,
+    type: z.literal('staff.release'),
+  })
+  .strict()
+  .describe(
+    'A staff member in the meeting hands the conversation back to the AI presenter. Accepted only from a staff participant.',
+  );
+export type StaffReleaseMessage = z.infer<typeof StaffReleaseMessageSchema>;
+
 /** What the AI is doing right now. */
 export const StatusMessageSchema = z
   .object({
@@ -354,6 +372,7 @@ export const MessageSchema = z.discriminatedUnion('type', [
   ClickMessageSchema,
   HelperStatusMessageSchema,
   ChatMessageSchema,
+  StaffReleaseMessageSchema,
 ]);
 export type Message = z.infer<typeof MessageSchema>;
 
@@ -370,6 +389,7 @@ export const MESSAGE_TYPES = [
   'click',
   'helper.status',
   'chat',
+  'staff.release',
 ] as const;
 export type MessageType = (typeof MESSAGE_TYPES)[number];
 
@@ -390,4 +410,5 @@ export const CLIENT_TO_AGENT_TYPES = [
   'click',
   'helper.status',
   'chat',
+  'staff.release',
 ] as const;

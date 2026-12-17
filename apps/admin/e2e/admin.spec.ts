@@ -39,6 +39,8 @@ async function fakeApi(page: Page) {
     drafts: [draft] as object[],
     plan: null as unknown,
     hours: null as unknown,
+    joined: [] as string[],
+    suggestions: [] as { id: string; question: string; answer: string; status: string }[],
   };
   await page.route('http://localhost:8000/**', async (route) => {
     const request = route.request();
@@ -72,7 +74,7 @@ async function fakeApi(page: Page) {
       return json([
         { id: 'r1', status: 'done', passed: true, scores: [], failures: [], error: '' },
       ]);
-    if (path.endsWith('/live')) {
+    if (path.endsWith('/live') && method !== 'GET') {
       state.products = state.products.map((p) => ({ ...p, is_live: true }));
       return route.fulfill({ status: 204, headers });
     }
@@ -137,6 +139,95 @@ async function fakeApi(page: Page) {
     if (path.endsWith('/publish')) {
       state.drafts = [];
       return json({ pages: 1, workflows: 0, skipped: [] });
+    }
+    if (path.endsWith('/live'))
+      return json([
+        {
+          id: 'm1',
+          customer_name: 'Ravi Kumar',
+          role: 'accountant',
+          language: 'en',
+          created_at: new Date().toISOString(),
+          handoff: {
+            id: 'h1',
+            reason: 'sensitive_topic',
+            reason_text: 'Billing, refund, cancellation or contract question',
+            summary: 'Customer wants a refund for their subscription.',
+            last_question: 'Can I get my money back?',
+            page_key: 'invoices',
+            status: 'requested',
+            staff_name: null,
+            alert_error: '',
+            created_at: new Date().toISOString(),
+          },
+        },
+      ]);
+    if (path.endsWith('/meetings/m1/join') && method === 'POST') {
+      state.joined.push('m1');
+      return json({ join_url: 'about:blank#token=fake' });
+    }
+    if (path.endsWith('/meetings'))
+      return json([
+        {
+          id: 'm1',
+          customer_name: 'Ravi Kumar',
+          role: 'accountant',
+          language: 'en',
+          status: 'ended',
+          usage: null,
+          created_at: '2026-12-17T05:00:00Z',
+        },
+      ]);
+    if (path.endsWith('/meetings/m1/transcript'))
+      return json({
+        meeting_id: 'm1',
+        customer_name: 'Ravi Kumar',
+        retention_days: 90,
+        lines: [
+          {
+            id: 'l1',
+            speaker: 'customer',
+            speaker_name: 'Ravi',
+            text: 'How do I get a refund?',
+            spoken_at: '2026-12-17T05:00:00Z',
+          },
+          {
+            id: 'l2',
+            speaker: 'presenter',
+            speaker_name: 'Maya',
+            text: "I'm not sure.",
+            spoken_at: '2026-12-17T05:00:05Z',
+          },
+          {
+            id: 'l3',
+            speaker: 'staff',
+            speaker_name: 'Anu',
+            text: 'Open Billing and press Refund.',
+            spoken_at: '2026-12-17T05:01:00Z',
+          },
+        ],
+      });
+    if (path.endsWith('/suggestions') && method === 'POST') {
+      const body = request.postDataJSON() as { question: string; answer: string };
+      const item = {
+        id: 's1',
+        meeting_id: 'm1',
+        ...body,
+        status: 'pending',
+        created_at: '2026-12-17T05:02:00Z',
+      };
+      state.suggestions.push(item);
+      return json(item, 201);
+    }
+    if (path.endsWith('/suggestions'))
+      return json(
+        state.suggestions.filter(
+          (x) => x.status === (new URL(request.url()).searchParams.get('state') ?? 'pending'),
+        ),
+      );
+    if (path.endsWith('/suggestions/s1/approve')) {
+      state.suggestions = state.suggestions.map((x) => ({ ...x, status: 'approved' }));
+      return json(state.suggestions[0]);
     }
     return json({ detail: 'Not found' }, 404);
   });
@@ -262,4 +353,44 @@ test('set weekly booking hours and see upcoming bookings', async ({ page }) => {
     weekly: { mon: [['10:00', '13:00']], tue: [['10:00', '17:00']] },
   });
   await expect(page.getByText('Customers can pick a free time here.')).toBeVisible();
+});
+
+test('see a meeting that needs a person, join it, and teach the AI the answer', async ({
+  page,
+}) => {
+  const state = await fakeApi(page);
+  state.products.push({
+    id: 'x1',
+    name: 'Orvyn PMS',
+    slug: 'orvynpms',
+    domains: [],
+    has_logo: false,
+  });
+  await page.goto('/p/x1/live');
+  await expect(page.getByRole('heading', { name: 'Ravi Kumar' })).toBeVisible();
+  await expect(page.getByText('Needs a person')).toBeVisible();
+  await expect(page.getByText('Customer wants a refund for their subscription.')).toBeVisible();
+  const popup = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Join the meeting with Ravi Kumar' }).click();
+  await popup;
+  await expect.poll(() => state.joined).toEqual(['m1']);
+
+  await page.goto('/p/x1/meetings');
+  await page.getByRole('button', { name: 'Show transcript' }).click();
+  await expect(page.getByText('Open Billing and press Refund.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add to knowledge' }).click();
+  await expect(page.getByLabel('Customer question')).toHaveValue('How do I get a refund?');
+  await expect(page.getByLabel('Answer for the AI to learn')).toHaveValue(
+    'Open Billing and press Refund.',
+  );
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await expect(page.getByText('Sent for review.')).toBeVisible();
+
+  await page.goto('/p/x1/suggestions');
+  await expect(page.getByLabel('Answer the AI will learn')).toHaveValue(
+    'Open Billing and press Refund.',
+  );
+  await page.getByRole('button', { name: 'Approve: add to knowledge' }).click();
+  await expect(page.getByText('Nothing here')).toBeVisible();
+  expect(state.suggestions[0]?.status).toBe('approved');
 });

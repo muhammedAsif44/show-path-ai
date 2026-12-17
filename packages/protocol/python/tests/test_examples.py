@@ -72,4 +72,4 @@ def test_directions_cover_every_message_once() -> None:
     assert not AGENT_TO_CLIENT_TYPES & CLIENT_TO_AGENT_TYPES
     assert "arrow.show" in AGENT_TO_CLIENT_TYPES
     assert "page.snapshot" in CLIENT_TO_AGENT_TYPES
-    assert len(AGENT_TO_CLIENT_TYPES | CLIENT_TO_AGENT_TYPES) == 11
+    assert len(AGENT_TO_CLIENT_TYPES | CLIENT_TO_AGENT_TYPES) == 12

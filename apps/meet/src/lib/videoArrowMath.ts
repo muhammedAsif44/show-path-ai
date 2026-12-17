@@ -105,12 +105,7 @@ export function sideNeedsFor(label: string): number {
   return Math.max(NEEDS_SIDE, labelWidth + 44 + GAP + EDGE);
 }
 
-export function layoutArrow(
-  box: Box,
-  frame: Size,
-  video: Size,
-  label = '',
-): ArrowLayout | null {
+export function layoutArrow(box: Box, frame: Size, video: Size, label = ''): ArrowLayout | null {
   const shown = containRect(frame, video);
   if (shown === null) return null;
   const target = boxToRect(box, shown);

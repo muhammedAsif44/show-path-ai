@@ -141,7 +141,9 @@ class Chunk(Base):
 
     __tablename__ = "chunks"
     __table_args__ = (
-        CheckConstraint("kind IN ('document', 'page_card', 'workflow')", name="ck_chunks_kind"),
+        CheckConstraint(
+            "kind IN ('document', 'page_card', 'workflow', 'answer')", name="ck_chunks_kind"
+        ),
     )
 
     id: Mapped[uuid.UUID] = _id()

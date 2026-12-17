@@ -4,6 +4,7 @@ from showpath_api.models.booking import Availability, Booking, MeetingRecap
 from showpath_api.models.company import Company
 from showpath_api.models.evals import EvalQuestion, EvalRun
 from showpath_api.models.guide import GuideEvent, StepAlert
+from showpath_api.models.handoff import Handoff, KnowledgeSuggestion, TranscriptLine
 from showpath_api.models.invite import Invite
 from showpath_api.models.knowledge import Chunk, Document, PageCard, Workflow, WorkflowStep
 from showpath_api.models.meeting import Meeting
@@ -25,7 +26,9 @@ __all__ = [
     "EvalQuestion",
     "EvalRun",
     "GuideEvent",
+    "Handoff",
     "Invite",
+    "KnowledgeSuggestion",
     "Meeting",
     "MeetingRecap",
     "Membership",
@@ -38,6 +41,7 @@ __all__ = [
     "StepAlert",
     "TeachEvent",
     "TeamInvite",
+    "TranscriptLine",
     "User",
     "UserSession",
     "Workflow",

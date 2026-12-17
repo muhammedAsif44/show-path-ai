@@ -1,7 +1,7 @@
 """Protocol messages between the agent and the browser (packages/protocol).
 
 Pure functions only (no LiveKit inside), so they are easy to test.
-  - build `status` and `caption` messages for the browser
+  - build `status`, `caption` and `handoff` messages for the browser
   - check messages that arrive from the browser
 """
 
@@ -18,6 +18,8 @@ from showpath_protocol import (
     ArrowShowMessage,
     ArrowTarget,
     CaptionMessage,
+    HandoffMessage,
+    StaffReleaseMessage,
     StatusMessage,
     dump_message,
     parse_message,
@@ -104,11 +106,34 @@ def build_arrow_clear(step_id: str | None = None) -> ArrowClearMessage:
     return message
 
 
-def build_caption(text: str, language: Language, final: bool) -> CaptionMessage:
-    message = parse_message(
-        {**_envelope(), "type": "caption", "text": text, "lang": language, "final": final}
-    )
+CaptionSpeaker = Literal["presenter", "customer", "staff"]
+
+
+def build_caption(
+    text: str, language: Language, final: bool, speaker: CaptionSpeaker | None = None
+) -> CaptionMessage:
+    data: dict[str, object] = {
+        **_envelope(),
+        "type": "caption",
+        "text": text,
+        "lang": language,
+        "final": final,
+    }
+    if speaker is not None:  # missing = the AI presenter (older browsers expect that)
+        data["speaker"] = speaker
+    message = parse_message(data)
     assert isinstance(message, CaptionMessage)
+    return message
+
+
+def build_handoff(
+    state: Literal["requested", "joined", "ended"], staff_name: str | None = None
+) -> HandoffMessage:
+    data: dict[str, object] = {**_envelope(), "type": "handoff", "state": state}
+    if staff_name:
+        data["staff_name"] = staff_name[:80]
+    message = parse_message(data)
+    assert isinstance(message, HandoffMessage)
     return message
 
 
@@ -135,3 +160,14 @@ def accept_from_browser(data: bytes, topic: str | None, from_customer: bool) -> 
     if message.type not in CLIENT_TO_AGENT_TYPES:
         return None
     return message
+
+
+def accept_from_staff(data: bytes, topic: str | None) -> StaffReleaseMessage | None:
+    """A team member's browser may send only one thing: "let Maya continue"."""
+    if topic != PROTOCOL_TOPIC:
+        return None
+    try:
+        message = parse_message(data)
+    except (ValidationError, ValueError):
+        return None
+    return message if isinstance(message, StaffReleaseMessage) else None

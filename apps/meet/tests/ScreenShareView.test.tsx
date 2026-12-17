@@ -10,8 +10,14 @@ import { vi } from 'vitest';
 beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, value: 800 });
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 600 });
-  Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { configurable: true, value: 1920 });
-  Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', { configurable: true, value: 1080 });
+  Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', {
+    configurable: true,
+    value: 1920,
+  });
+  Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', {
+    configurable: true,
+    value: 1080,
+  });
 });
 afterEach(() => {
   // @ts-expect-error remove the fake sizes again
@@ -47,7 +53,9 @@ describe('ScreenShareView', () => {
   });
 
   it('shows the Connect Helper button when given one', () => {
-    render(<ScreenShareView video={<video />} arrow={null} action={<button>Connect Helper</button>} />);
+    render(
+      <ScreenShareView video={<video />} arrow={null} action={<button>Connect Helper</button>} />,
+    );
     expect(screen.getByRole('button', { name: 'Connect Helper' })).toBeInTheDocument();
   });
 });

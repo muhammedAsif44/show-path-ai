@@ -81,11 +81,19 @@ function ChatTab({ chat, onSendChat }: Pick<Props, 'chat' | 'onSendChat'>) {
               key={item.id}
               className={cn(
                 'border-l-4 pl-3',
-                item.from === 'maya' ? 'border-primary' : 'border-border',
+                item.from === 'maya'
+                  ? 'border-primary'
+                  : item.from === 'staff'
+                    ? 'border-mint'
+                    : 'border-border',
               )}
             >
               <p className="text-sm font-semibold">
-                {item.from === 'maya' ? presenterName : 'You'}
+                {item.from === 'maya'
+                  ? presenterName
+                  : item.from === 'staff'
+                    ? (item.name ?? 'Support team')
+                    : 'You'}
               </p>
               <p className="whitespace-pre-wrap break-words">{item.text}</p>
             </div>
