@@ -90,3 +90,11 @@
 - Reaching hint level 3 (full guidance) still counts as done.
 - Customers are matched by email per company. Roles are per product; "other" means "not sure" and the AI asks.
 - Practice needs the Helper. Without it the guided task simply ends.
+
+## Recap and booking decisions (2026-12-17)
+- Email goes through an `EmailProvider` interface. Local: `console` (writes .eml files to `services/api/outbox/`) or `smtp` to Mailpit (web inbox at http://localhost:8025). Production: Amazon SES through its SMTP endpoint, so no AWS SDK is needed.
+- The recap uses only our own page-card screenshots, never the customer's screen.
+- The recap Q&A is taken from the meeting transcript by plain code (no extra LLM call), blurred twice.
+- A booked meeting link opens 10 minutes before the start and stops working 30 minutes after the end (`SHOWPATH_API_BOOKING_OPEN_BEFORE_MIN`, `..._AFTER_MIN`).
+- Reminder emails do not contain the join link: we store only a hash of the invite code. The link is in the booking email and the calendar invite.
+- Booking needs a 6-digit email code (15 minutes, 5 tries, 3 codes per email per hour), so nobody can book in someone else's name.

@@ -27,6 +27,8 @@ dependencies = [
     "google-auth[requests]>=2.63.7",
     "anthropic>=2.21.0",
     "httpx>=0.29.0",
+    "fpdf2>=2.9.0",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]

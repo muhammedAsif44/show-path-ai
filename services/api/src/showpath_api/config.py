@@ -68,6 +68,23 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     upload_max_mb: int = 20
 
+    # Email. console = save each email as a .eml file in email_outbox_dir (nothing is sent).
+    # smtp = send through an SMTP server: Mailpit locally (localhost:1025), Amazon SES in prod.
+    email_provider: Literal["console", "smtp"] = "console"
+    email_from: str = "Showpath <no-reply@showpath.local>"
+    email_outbox_dir: str = "outbox"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_starttls: bool = False  # True for Amazon SES (port 587)
+
+    # Booking: the personal link opens this many minutes before the start and closes after the end.
+    booking_open_before_min: int = 10
+    booking_open_after_min: int = 30
+    booking_days_ahead: int = 14  # how far ahead customers can book
+    booking_code_minutes: int = 15  # how long the email code is valid
+
     # Demo data created by `python -m showpath_api.seed`
     seed_product_domain: str = "localhost:3000"
 

@@ -79,6 +79,7 @@ from showpath_agent.providers.factory import build_providers
 from showpath_agent.providers.speech import build_speech
 from showpath_agent.providers.vision import build_vision
 from showpath_agent.publisher import Publisher
+from showpath_agent.recap_notes import QaLog
 from showpath_agent.speech_text import clean_stream
 from showpath_agent.teach import run_teach
 from showpath_agent.telemetry import setup_langfuse
@@ -223,6 +224,8 @@ async def meeting(ctx: JobContext) -> None:
     for provider in (providers.stt, providers.llm, providers.tts):
         count_usage(provider)
 
+    qa_log = QaLog()  # questions and short answers for the recap email
+
     async def finish() -> None:
         face_stopped()
         usage = meter.totals()
@@ -231,6 +234,10 @@ async def meeting(ctx: JobContext) -> None:
             await knowledge.save_usage(state.meeting_id, usage)
         except KnowledgeError as error:
             log.warning("usage not saved: %s", error, extra=fields)
+        try:  # marks the meeting ended; the API then sends the recap email
+            await knowledge.end_meeting(state.meeting_id, qa_log.payload())
+        except KnowledgeError as error:
+            log.warning("meeting end not saved: %s", error, extra=fields)
         finally:
             await knowledge.aclose()  # after the last request
 
@@ -524,9 +531,11 @@ async def meeting(ctx: JobContext) -> None:
         text = item.text_content or ""
         if item.role == "user":
             state.add_turn("customer", text)
+            qa_log.customer(text)
             tracker.on_user_metrics(dict(item.metrics or {}))
         elif item.role == "assistant":
             state.add_turn("maya", text)
+            qa_log.presenter(text)
             if text.strip():
                 send(build_caption(strip_markdown(text), state.language, final=True))
             record = tracker.on_assistant_metrics(dict(item.metrics or {}))

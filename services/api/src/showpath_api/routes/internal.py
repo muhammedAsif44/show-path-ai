@@ -24,6 +24,7 @@ from showpath_api.knowledge.storage import Storage, get_storage
 from showpath_api.models import (
     GuideEvent,
     Meeting,
+    MeetingRecap,
     PageCard,
     Product,
     StepAlert,
@@ -33,6 +34,7 @@ from showpath_api.models import (
 )
 from showpath_api.routes.presenter import presenter_for
 from showpath_api.schemas.admin import PresenterBody
+from showpath_api.schemas.booking import MeetingEndBody
 from showpath_api.schemas.internal import (
     CreatedResponse,
     GuideEventRequest,
@@ -303,6 +305,36 @@ async def teach_finish(
     company_id = meeting.company_id
     await session.commit()
     await queue.enqueue_build(body.meeting_id, company_id)
+
+
+@router.post("/meetings/{meeting_id}/end", status_code=status.HTTP_202_ACCEPTED)
+async def end_meeting(
+    meeting_id: uuid.UUID,
+    body: MeetingEndBody,
+    session: Session,
+    queue: Annotated[JobQueue, Depends(get_job_queue)],
+) -> None:
+    """The meeting is over: mark it ended, keep the questions (blurred) and queue the recap."""
+    product = await _scope(session, body.product_id)
+    meeting = await session.get(Meeting, meeting_id)
+    if meeting is None or meeting.product_id != product.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
+    if meeting.status != "ended":
+        meeting.status, meeting.ended_at = "ended", datetime.now(UTC)
+    if meeting.kind == "teach":
+        await session.commit()
+        return
+    recap = await session.get(MeetingRecap, meeting.id)
+    if recap is None:
+        recap = MeetingRecap(meeting_id=meeting.id, company_id=meeting.company_id)
+        session.add(recap)
+    recap.questions = [
+        {"question": redact(q.question)[:500], "answer": redact(q.answer)[:1000]}
+        for q in body.questions
+    ]
+    company_id = meeting.company_id
+    await session.commit()
+    await queue.enqueue_recap(meeting_id, company_id)
 
 
 @router.post("/meetings/{meeting_id}/usage", status_code=status.HTTP_204_NO_CONTENT)

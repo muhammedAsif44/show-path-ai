@@ -11,7 +11,7 @@ from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gatew
 from showpath_api.logging import get_logger
 from showpath_api.schemas.meetings import MeetingCreate, MeetingCreated, MeetingOut
 from showpath_api.services import meetings as meetings_service
-from showpath_api.services.invites import InviteInvalidError
+from showpath_api.services.invites import InviteInvalidError, InviteNotOpenError
 from showpath_api.services.progress import UnknownRoleError
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
@@ -32,6 +32,11 @@ async def create_meeting(body: MeetingCreate, session: Session, gateway: Gateway
     except meetings_service.MissingChoiceError as error:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"{error.field} is required"
+        ) from None
+    except InviteNotOpenError as error:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"This meeting link opens at {error.opens_at.isoformat()}.",
         ) from None
     except UnknownRoleError:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown role") from None

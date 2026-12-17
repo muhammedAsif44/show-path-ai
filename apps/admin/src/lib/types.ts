@@ -149,3 +149,21 @@ export interface PlanItem {
   workflow_key: string;
   title: string;
 }
+
+export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type Day = (typeof DAYS)[number];
+/** When customers can book: weekly hours in the company's time zone. */
+export interface Availability {
+  timezone: string;
+  slot_minutes: number;
+  weekly: Partial<Record<Day, [start: string, end: string][]>>;
+  book_url: string; // the public booking page (set by the API)
+}
+/** A confirmed booking that has not ended yet. */
+export interface Booking {
+  id: string;
+  name: string;
+  email: string;
+  starts_at: string;
+  status: string;
+}

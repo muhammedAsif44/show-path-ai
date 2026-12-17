@@ -186,4 +186,21 @@ describe('JoinPage', () => {
       await screen.findByRole('heading', { name: 'This invite link does not work' }),
     ).toBeInTheDocument();
   });
+
+  it('a booked meeting says when the link opens, and explains the 409', async () => {
+    const opensAt = new Date(Date.now() + 3 * 3600_000).toISOString();
+    fakeApi({
+      lookup: { status: 200, body: info({ opens_at: opensAt }) },
+      meetings: { status: 409, body: { detail: `This meeting link opens at ${opensAt}.` } },
+    });
+    const user = userEvent.setup();
+    renderJoin();
+    expect(await screen.findByText(/Your meeting is booked\. You can join from/)).toBeVisible();
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Join meeting' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /This link opens at .+\. Please come back then\./,
+    );
+    expect(sessionStorage.length).toBe(0);
+  });
 });

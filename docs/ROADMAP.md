@@ -51,7 +51,7 @@ Done when: new user completes "Create invoice" following arrows only.
 ### Phase 6 — Learning experience
 - [x] Roles & plans; continue next time (BUILT 2026-12-16; not tried in a spoken meeting)
 - [x] Now-you-try + hints + stuck detection (BUILT 2026-12-16; not tried in a spoken meeting)
-- [ ] Recap email/PDF; booking page
+- [x] Recap email/PDF; booking page
 ### Phase 7 — Support & insights
 - [ ] Handoff triggers + alerts; live view; staff join
 - [ ] Transcripts; add-to-knowledge
@@ -86,3 +86,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-16: P13 built: Simli/Anam avatar with voice fallback, Sarvam for ml/hi with auto-detect, speakable numbers, /check page, usage per meeting (migration 0008), first-step arrow fix.
 - 2026-12-16: menu paths on page cards (migration 0009): the arrow now leads through closed menus; Helper reads unconnected form labels.
 - 2026-12-16: P14 built: roles, plans, customers and progress (migration 0010), admin Learning plans page with AI draft, Plan tab fed by the agent, "Now you try" practice with 3 hint levels, help offers after silence or wrong clicks.
+- 2026-12-17: P15 built: meeting summary email + PDF after each meeting (jobs worker), public booking page with email code, .ics invite, 24 h and 15 min reminders, links that open only near the booked time, admin Booking page; migration 0011; Mailpit for local email.

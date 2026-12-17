@@ -6,6 +6,7 @@ import { JoinPage } from '@/routes/JoinPage';
 import { CheckPage } from '@/routes/CheckPage';
 import { NotFoundPage } from '@/routes/NotFoundPage';
 import { LeftPage } from '@/routes/LeftPage';
+import { BookPage } from '@/routes/BookPage';
 
 // The room pulls in LiveKit (a large library), so it is loaded only when someone enters a room.
 const RoomPage = lazy(() => import('@/routes/RoomPage').then((m) => ({ default: m.RoomPage })));
@@ -22,6 +23,7 @@ export function App() {
       <Routes>
         <Route path="/join/:code" element={<JoinPage />} />
         <Route path="/check" element={<CheckPage />} />
+        <Route path="/book/:slug" element={<BookPage />} />
         <Route
           path="/m/:meetingId"
           element={

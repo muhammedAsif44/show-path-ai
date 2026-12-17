@@ -24,6 +24,7 @@ import {
   type JoinErrors,
   type JoinField,
 } from '@/lib/joinValidation';
+import { longLabel } from '@/lib/booking';
 import { saveMeeting } from '@/lib/session';
 
 type Lookup =
@@ -159,6 +160,10 @@ function JoinForm({
   const [submitting, setSubmitting] = useState(false);
 
   const firstName = info.customer_name.trim().split(/\s+/)[0] ?? '';
+  // A booked meeting: the link only works from opens_at. Checked once, when the form opens.
+  const [opensLater] = useState(
+    () => info.opens_at !== null && new Date(info.opens_at).getTime() > Date.now(),
+  );
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -193,6 +198,8 @@ function JoinForm({
       void navigate(`/m/${meeting.meeting_id}`);
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'invite_invalid') onInvalid();
+      else if (error instanceof ApiError && error.kind === 'conflict' && info.opens_at)
+        setSubmitError(`This link opens at ${longLabel(info.opens_at)}. Please come back then.`);
       else setSubmitError(messageFor(error));
       setSubmitting(false);
     }
@@ -308,6 +315,12 @@ function JoinForm({
             </div>
             {errors.consent && <ErrorText id="join-consent-error">{errors.consent}</ErrorText>}
           </div>
+
+          {opensLater && info.opens_at && (
+            <p className="rounded-xl bg-violet-tint px-4 py-3 text-sm font-medium">
+              Your meeting is booked. You can join from {longLabel(info.opens_at)}.
+            </p>
+          )}
 
           {submitError && (
             <p

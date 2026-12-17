@@ -7,6 +7,7 @@ from showpath_api.config import get_settings
 from showpath_api.logging import configure_logging, request_id_middleware
 from showpath_api.routes import (
     auth,
+    booking,
     documents,
     evals,
     health,
@@ -49,6 +50,8 @@ def create_app() -> FastAPI:
     app.include_router(evals.worker)
     app.include_router(plans.router)
     app.include_router(plans.agent)
+    app.include_router(booking.public)
+    app.include_router(booking.admin)
     return app
 
 

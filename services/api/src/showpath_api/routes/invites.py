@@ -42,7 +42,7 @@ async def lookup_invite(body: InviteLookup, session: Session) -> InviteInfo:
     written into access logs.
     """
     try:
-        invite = await invites_service.find_valid_invite(session, body.code)
+        invite = await invites_service.find_valid_invite(session, body.code, check_open=False)
     except InviteInvalidError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Invite not found or expired") from None
     product = (
@@ -64,5 +64,6 @@ async def lookup_invite(body: InviteLookup, session: Session) -> InviteInfo:
             "mode": invite.kind,
             "presenter_name": presenter.name if presenter else "Maya",
             "expires_at": invite.expires_at,
+            "opens_at": invites_service.opens_at(invite),
         }
     )

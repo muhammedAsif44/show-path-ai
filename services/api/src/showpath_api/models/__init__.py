@@ -1,5 +1,6 @@
 """Importing all models here lets Alembic see every table."""
 
+from showpath_api.models.booking import Availability, Booking, MeetingRecap
 from showpath_api.models.company import Company
 from showpath_api.models.evals import EvalQuestion, EvalRun
 from showpath_api.models.guide import GuideEvent, StepAlert
@@ -13,6 +14,8 @@ from showpath_api.models.teach import Draft, TeachEvent
 from showpath_api.models.user import Membership, TeamInvite, User, UserSession
 
 __all__ = [
+    "Availability",
+    "Booking",
     "Chunk",
     "Company",
     "Customer",
@@ -24,6 +27,7 @@ __all__ = [
     "GuideEvent",
     "Invite",
     "Meeting",
+    "MeetingRecap",
     "Membership",
     "PageCard",
     "Plan",

@@ -27,6 +27,8 @@ const InviteInfoSchema = z.object({
   mode: z.enum(['customer', 'teach']).default('customer'),
   presenter_name: z.string().default('Maya'),
   expires_at: z.string(),
+  /** Set for a booked meeting: the link works only from this time. */
+  opens_at: z.string().nullable().default(null),
 });
 export type InviteInfo = z.infer<typeof InviteInfoSchema>;
 
@@ -41,6 +43,8 @@ export type MeetingCreated = z.infer<typeof MeetingCreatedSchema>;
 
 export type ApiErrorKind =
   | 'invite_invalid' // 404: unknown, changed or expired link
+  | 'not_found' // 404 on a booking page: no such page, or no free hours set
+  | 'conflict' // 409: the server said no, with a message to show (e.g. "That code is not right")
   | 'invalid_input' // 422: a form value was rejected
   | 'server' // 502 / 5xx: try again
   | 'network' // no connection to the API
@@ -56,19 +60,32 @@ export class ApiError extends Error {
   }
 }
 
-async function post<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+function post<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+  return send('POST', path, body, schema, 'invite_invalid');
+}
+
+/** One API call. `notFound` is the error kind a 404 becomes on this page. */
+async function send<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+  notFound: ApiErrorKind,
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    response = await fetch(
+      `${API_URL}${path}`,
+      method === 'GET'
+        ? { method }
+        : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    );
   } catch {
     throw new ApiError('network', 'Could not reach the Showpath server.');
   }
 
-  if (response.status === 404) throw new ApiError('invite_invalid', 'Invite not found or expired');
+  if (response.status === 404) throw new ApiError(notFound, 'Not found or expired');
+  if (response.status === 409) throw new ApiError('conflict', await detailOf(response));
   if (response.status === 422) throw new ApiError('invalid_input', await detailOf(response));
   if (response.status >= 500)
     throw new ApiError('server', 'The server could not start the meeting.');
@@ -109,5 +126,57 @@ export function createMeeting(code: string, choices: JoinChoices): Promise<Meeti
       ...(choices.role ? { role: choices.role } : {}),
     },
     MeetingCreatedSchema,
+  );
+}
+
+// ---- Booking a meeting time (public page, no login) ----
+
+const BookingPageSchema = z.object({
+  product_name: z.string(),
+  timezone: z.string(),
+  slot_minutes: z.number().int().positive(),
+  slots: z.array(z.string()), // free start times, in UTC (ISO text)
+});
+export type BookingPage = z.infer<typeof BookingPageSchema>;
+
+const BookingStartedSchema = z.object({ booking_id: z.string().uuid() });
+
+const BookingDoneSchema = z.object({
+  starts_at: z.string(),
+  ends_at: z.string(),
+  join_url: z.string().url(),
+});
+export type BookingDone = z.infer<typeof BookingDoneSchema>;
+
+const bookPath = (slug: string) => `/book/${encodeURIComponent(slug)}`;
+
+/** Free times for a product's booking page. 404 (`not_found`) if the page is off. */
+export function getBookingPage(slug: string): Promise<BookingPage> {
+  return send('GET', bookPath(slug), null, BookingPageSchema, 'not_found');
+}
+
+/** Hold a time and email a 6-digit code. Returns the booking id for the code step. */
+export async function startBooking(
+  slug: string,
+  choice: { name: string; email: string; startsAt: string },
+): Promise<string> {
+  const started = await send(
+    'POST',
+    `${bookPath(slug)}/start`,
+    { name: choice.name, email: choice.email, starts_at: choice.startsAt },
+    BookingStartedSchema,
+    'not_found',
+  );
+  return started.booking_id;
+}
+
+/** Check the emailed code. On success the booking is confirmed and the invite is emailed. */
+export function verifyBooking(slug: string, bookingId: string, code: string): Promise<BookingDone> {
+  return send(
+    'POST',
+    `${bookPath(slug)}/verify`,
+    { booking_id: bookingId, code },
+    BookingDoneSchema,
+    'not_found',
   );
 }

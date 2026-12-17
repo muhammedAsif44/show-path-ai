@@ -6,10 +6,11 @@ job up and does the slow work (reading the file, making embeddings).
 
 import sys
 import uuid
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any, Protocol
 
-from arq import create_pool
+from arq import create_pool, cron
 from arq.connections import ArqRedis, RedisSettings
 
 from showpath_api.config import get_settings
@@ -18,6 +19,9 @@ from showpath_api.knowledge.embeddings import get_embedding_provider
 from showpath_api.knowledge.ingest import ingest_document
 from showpath_api.knowledge.storage import get_storage
 from showpath_api.logging import configure_logging
+from showpath_api.mailer.provider import get_email_provider
+from showpath_api.recap.build import send_recap
+from showpath_api.services.booking import send_due_reminders
 from showpath_api.teach.builder import build_drafts
 from showpath_api.teach.llm import get_drafter
 
@@ -43,12 +47,29 @@ async def build_drafts_job(ctx: dict[str, Any], meeting_id: str, company_id: str
     )
 
 
+async def send_recap_job(ctx: dict[str, Any], meeting_id: str, company_id: str) -> str:
+    return await send_recap(
+        get_sessionmaker(),
+        get_storage(),
+        get_email_provider(),
+        uuid.UUID(meeting_id),
+        uuid.UUID(company_id),
+    )
+
+
+async def reminders_job(ctx: dict[str, Any]) -> int:
+    """Runs every minute (cron): sends booking reminders that are due."""
+    return await send_due_reminders(get_sessionmaker(), get_email_provider(), datetime.now(UTC))
+
+
 async def _startup(ctx: dict[str, Any]) -> None:
     configure_logging(get_settings().log_level)
 
 
 class WorkerSettings:
-    functions = [ingest_document_job, build_drafts_job]
+    functions = [ingest_document_job, build_drafts_job, send_recap_job]
+    # A cron job is a timer: ARQ runs it at these seconds of every minute (here: second 0).
+    cron_jobs = [cron(reminders_job, second=0, run_at_startup=True)]
     on_startup = _startup
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     max_jobs = 2  # embeddings use the CPU; a few at a time is enough
@@ -59,6 +80,8 @@ class JobQueue(Protocol):
 
     async def enqueue_build(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
 
+    async def enqueue_recap(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
+
 
 class ArqQueue:
     def __init__(self) -> None:
@@ -68,6 +91,14 @@ class ArqQueue:
         if self._pool is None:
             self._pool = await create_pool(RedisSettings.from_dsn(get_settings().redis_url))
         await self._pool.enqueue_job("build_drafts_job", str(meeting_id), str(company_id))
+
+    async def enqueue_recap(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        if self._pool is None:
+            self._pool = await create_pool(RedisSettings.from_dsn(get_settings().redis_url))
+        # The job id makes a second "meeting ended" for the same meeting a no-op.
+        await self._pool.enqueue_job(
+            "send_recap_job", str(meeting_id), str(company_id), _job_id=f"recap-{meeting_id}"
+        )
 
     async def enqueue_ingest(self, document_id: uuid.UUID, company_id: uuid.UUID) -> None:
         if self._pool is None:

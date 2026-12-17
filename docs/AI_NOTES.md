@@ -683,3 +683,17 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Limits.** Practice needs the Helper (only it reports clicks); video mode refuses practice. English hints are spoken exactly; other languages get a note the AI translates.
 
 **Tested.** Unit tests (hint levels, practice run, help offers, plan tracker) and API tests (save, continue in the next meeting with the same email, reorder keeps progress, unknown role). NOT tested: a real spoken meeting with the plan, the AI draft with a real model, the role question with a real model.
+
+## 34. Meeting summary email and booking (P15, 2026-12-17) - BUILT (no new AI)
+
+**What it is.** When a customer meeting ends, the customer gets an email (and a PDF copy) with: the tasks they learned (with the steps and our own page pictures), the questions they asked with short answers, their learning-plan progress and next topics, and a "Book your next session" button. A public booking page lets a customer pick a time, confirm their email with a 6-digit code, and get a calendar invite plus reminders.
+
+**Where AI is, and is not.**
+- *Questions and answers.* The agent already has the transcript in memory. `recap_notes.py` (`QaLog`) keeps up to 20 customer questions and the first two sentences of Maya's spoken answer. It is plain code: no extra LLM call. Numbers, emails and phone numbers are blurred in the agent, and blurred again in the API before saving (`[number]`, `[email]`).
+- *Tasks learned.* Read from the meeting's guide events (`workflow_done`, `practice_done`), which come from the deterministic GuideEngine, not from the LLM. The steps are the written workflow steps, not words the AI made up.
+- *Next topics.* The first tasks of the role's learning plan that are not done (same data as P14). No AI.
+- *Pictures.* Only the screenshot saved on our own page card (from teach mode), one per page, at most 6. Never a picture of the customer's screen: the agent does not keep frames, and the recap code has no way to reach them.
+
+**How it runs.** The agent calls `POST /internal/meetings/{id}/end` when the meeting closes. The API marks the meeting ended, saves the questions, and puts a "send recap" job in the Redis queue. The jobs worker (`pnpm run dev:jobs`) builds the email and PDF and sends it. The job id is `recap-{meeting_id}`, and the saved row has `sent_at`, so a recap is never sent twice.
+
+**Tested.** Unit tests (question log, recap has only our pictures, blurring, PDF builds, sent once) and a live run: ending a test meeting through the real endpoint delivered the email with the PDF to Mailpit, and the phone number was blurred. NOT tested: a recap after a real spoken meeting, pictures in the live run (the dev database has no saved page screenshots), Amazon SES.

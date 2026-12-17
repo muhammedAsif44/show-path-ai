@@ -105,6 +105,13 @@ class KnowledgeClient:
             raise KnowledgeError(f"HTTP {response.status_code}")
         return str(response.json()["state"])
 
+    async def end_meeting(self, meeting_id: str, questions: list[dict[str, str]]) -> None:
+        """The meeting is over: the API marks it ended and sends the recap email."""
+        body = {"product_id": self._product_id, "questions": questions}
+        response = await self._call("POST", f"/internal/meetings/{meeting_id}/end", json=body)
+        if response.status_code != 202:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
     async def search(self, question: str, limit: int = 5) -> list[dict[str, Any]]:
         response = await self._call(
             "POST",

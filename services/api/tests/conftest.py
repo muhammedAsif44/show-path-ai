@@ -33,6 +33,7 @@ from showpath_api.jobs import get_job_queue
 from showpath_api.knowledge.embeddings import FakeEmbeddingProvider, get_embedding_provider
 from showpath_api.knowledge.storage import MemoryStorage, get_storage
 from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gateway
+from showpath_api.mailer.provider import MemoryEmail, get_email_provider
 from showpath_api.main import create_app
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -138,6 +139,10 @@ class FakeQueue:
     def __init__(self) -> None:
         self.jobs: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.builds: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.recaps: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def enqueue_recap(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        self.recaps.append((meeting_id, company_id))
 
     async def enqueue_build(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None:
         self.builds.append((meeting_id, company_id))
@@ -154,6 +159,11 @@ def storage() -> MemoryStorage:
 @pytest.fixture
 def queue() -> FakeQueue:
     return FakeQueue()
+
+
+@pytest.fixture
+def mailbox() -> MemoryEmail:
+    return MemoryEmail()
 
 
 @pytest.fixture
@@ -174,6 +184,7 @@ def app(
     storage: MemoryStorage,
     queue: FakeQueue,
     embedder: FakeEmbeddingProvider,
+    mailbox: MemoryEmail,
 ) -> FastAPI:
     """The real app, with the database pointed at showpath_test and LiveKit faked."""
     application = create_app()
@@ -200,6 +211,7 @@ def app(
     application.dependency_overrides[get_storage] = lambda: storage
     application.dependency_overrides[get_job_queue] = lambda: queue
     application.dependency_overrides[get_embedding_provider] = lambda: embedder
+    application.dependency_overrides[get_email_provider] = lambda: mailbox
     return application
 
 

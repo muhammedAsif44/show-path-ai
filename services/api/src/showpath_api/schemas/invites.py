@@ -54,3 +54,4 @@ class InviteInfo(BaseModel):
     mode: Literal["customer", "teach"] = "customer"
     presenter_name: str = "Maya"
     expires_at: datetime
+    opens_at: datetime | None = None  # booked meeting: the link works only from this time

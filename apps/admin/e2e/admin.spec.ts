@@ -38,6 +38,7 @@ async function fakeApi(page: Page) {
     saved: null as unknown,
     drafts: [draft] as object[],
     plan: null as unknown,
+    hours: null as unknown,
   };
   await page.route('http://localhost:8000/**', async (route) => {
     const request = route.request();
@@ -104,6 +105,27 @@ async function fakeApi(page: Page) {
       return json([]);
     }
     if (path.endsWith('/roles/r1/plan')) return json([]);
+    if (path.endsWith('/availability') && method === 'PUT') {
+      state.hours = request.postDataJSON();
+      return json({ ...(state.hours as object), book_url: 'http://meet.test/book/orvynpms' });
+    }
+    if (path.endsWith('/availability'))
+      return json({
+        timezone: 'Asia/Kolkata',
+        slot_minutes: 30,
+        weekly: {},
+        book_url: 'http://meet.test/book/orvynpms',
+      });
+    if (path.endsWith('/bookings'))
+      return json([
+        {
+          id: 'b1',
+          name: 'Ravi Kumar',
+          email: 'ravi@example.com',
+          starts_at: '2026-12-18T05:00:00Z',
+          status: 'confirmed',
+        },
+      ]);
     if (path.endsWith('/teach') && method === 'POST')
       return json({ join_url: 'http://meet.test/join/abc' }, 201);
     if (path.endsWith('/teach')) return json([]);
@@ -202,4 +224,42 @@ test('build a learning plan with the AI draft', async ({ page }) => {
   await page.getByRole('button', { name: 'Save plan' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   expect(state.plan).toEqual({ workflow_ids: ['w2', 'w1'] });
+});
+
+test('set weekly booking hours and see upcoming bookings', async ({ page }) => {
+  const state = await fakeApi(page);
+  state.products.push({
+    id: 'x1',
+    name: 'Orvyn PMS',
+    slug: 'orvynpms',
+    domains: [],
+    has_logo: false,
+  });
+  await page.goto('/p/x1/booking');
+  await expect(page.getByLabel('Booking page address')).toHaveValue(
+    'http://meet.test/book/orvynpms',
+  );
+  await expect(page.getByText('Closed. Add weekly hours below')).toBeVisible();
+  // The upcoming booking, shown in the company time zone (05:00 UTC is 10:30 in India).
+  await expect(page.getByRole('cell', { name: 'Ravi Kumar' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /10:30/ })).toBeVisible();
+
+  // A wrong range is caught before saving.
+  await page.getByRole('button', { name: 'Add hours on Monday' }).click();
+  await page.getByLabel('Monday to').fill('09:00');
+  await page.getByRole('button', { name: 'Save hours' }).click();
+  await expect(page.getByText('Monday: the start must be before the end.')).toBeVisible();
+  expect(state.hours).toBeNull();
+
+  await page.getByLabel('Monday to').fill('13:00');
+  await page.getByRole('button', { name: 'Add hours on Tuesday' }).click();
+  await page.getByLabel('Meeting length').selectOption('45');
+  await page.getByRole('button', { name: 'Save hours' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  expect(state.hours).toEqual({
+    timezone: 'Asia/Kolkata',
+    slot_minutes: 45,
+    weekly: { mon: [['10:00', '13:00']], tue: [['10:00', '17:00']] },
+  });
+  await expect(page.getByText('Customers can pick a free time here.')).toBeVisible();
 });

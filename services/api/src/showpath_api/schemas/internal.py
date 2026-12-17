@@ -58,6 +58,8 @@ GuideEventKind = Literal[
     "step_skipped",
     "button_missing",
     "workflow_done",
+    "practice_done",  # "Now you try" finished alone
+    "hint",  # a practice hint was given (detail: the level)
 ]
 
 

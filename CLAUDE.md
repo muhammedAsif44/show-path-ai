@@ -46,7 +46,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
   `pnpm run dev:api` (http://localhost:8000, docs at /docs), `pnpm run dev:agent` (Maya worker; needs services/agent/.env keys)
 - Browser tests (Playwright, real Chromium, API faked): `pnpm run test:e2e` (first time: `pnpm --filter @showpath/meet exec playwright install chromium`)
 - See the meeting screen without LiveKit or an AI: run `pnpm run dev:meet`, open http://localhost:5173/dev/room (development only)
-- Knowledge: `pnpm run dev:jobs` (background worker for uploaded documents; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/orvynpms/*.json`).
+- Knowledge: `pnpm run dev:jobs` (background worker: uploaded documents, meeting summary emails, booking reminders every minute; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/orvynpms/*.json`).
   Real embedding-model test (downloads ~67 MB once): `cd services/api && RUN_MODEL_TESTS=1 uv run pytest tests/test_embeddings.py`
 - Tests started from the admin panel need the worker: `pnpm run dev:evals`
 - Exam (pages, questions, workflows; needs API running + keys, uses many Groq requests): `pnpm run eval` (`-- --only questions`); scores must meet `evals/thresholds.yaml`, report in `evals/reports/`
@@ -57,7 +57,9 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - Helper extension: `pnpm run build:helper` (load `apps/helper/dist` in chrome://extensions, see apps/helper/README.md), `pnpm run dev:test-app` (fake app on :5180), `pnpm run test:e2e:helper` (real Chromium + extension)
 - Local stack: `pnpm run infra:up` / `pnpm run infra:down`
   (= `docker compose -f infra/docker-compose.yml up -d` / `down`).
-  Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001.
+  Host ports: Postgres 5434, Redis 6380, MinIO API 9000, MinIO console 9001, Mailpit SMTP 1025.
+  Test emails (recaps, booking codes, reminders): set `SHOWPATH_API_EMAIL_PROVIDER=smtp` in
+  services/api/.env, then read them at http://localhost:8025 (Mailpit).
 - Inside one Python service: `uv run pytest`, `uv run ruff check .`, `uv run mypy .`
 - Inside one app: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`
 - Invite a customer (prints a one-time join link): `pnpm run invite:create --product orvynpms --name "Ravi Kumar" --email ravi@example.com --role accountant --language en`
