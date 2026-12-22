@@ -57,7 +57,7 @@ export function Booking() {
   });
   return (
     <>
-      <Title text="Booking" />
+      <Title text="Booking" description="When customers can book an onboarding meeting." />
       <Loaded query={availability}>
         {(data) => <Hours key={productId} productId={productId} saved={data} />}
       </Loaded>

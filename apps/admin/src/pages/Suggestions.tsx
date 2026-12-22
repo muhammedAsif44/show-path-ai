@@ -91,7 +91,10 @@ export function Suggestions() {
   const review = canEditKnowledge(me.role);
   return (
     <>
-      <Title text="Knowledge suggestions">
+      <Title
+        text="Knowledge suggestions"
+        description="Answers from your team, waiting to become knowledge."
+      >
         <p className="text-sm text-ink/70">
           {review
             ? 'Check each answer, fix the words if needed, then approve it.'

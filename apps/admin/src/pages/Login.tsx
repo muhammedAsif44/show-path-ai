@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { MousePointer2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button, ErrorText, Input } from '@/components/ui';
@@ -51,12 +52,49 @@ function GoogleButton({ clientId, onToken }: { clientId: string; onToken: (t: st
   return <div ref={box} />;
 }
 
+const Logo = ({ dark = false }: { dark?: boolean }) => (
+  <div className="flex items-center gap-2.5">
+    <span
+      className={`grid size-8 place-items-center rounded-lg ${dark ? 'bg-white/10' : 'bg-ink'}`}
+    >
+      <MousePointer2 aria-hidden className="size-4 fill-coral text-coral" />
+    </span>
+    <span className="font-semibold tracking-[-0.01em]">Showpath</span>
+  </div>
+);
+
+/** Sign-in frame: on wide screens a dark panel shows what Showpath does (the arrow on a button). */
 const Box = ({ title, children }: { title: string; children: ReactNode }) => (
-  <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
-    <p className="text-sm font-semibold text-primary">Showpath Admin</p>
-    <h1 className="text-2xl font-semibold">{title}</h1>
-    {children}
-  </main>
+  <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <aside className="hidden flex-col justify-between bg-ink p-12 text-white lg:flex">
+      <Logo dark />
+      <div>
+        <div aria-hidden className="relative inline-block">
+          <span className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium">
+            New booking
+          </span>
+          <MousePointer2 className="absolute -right-7 -bottom-7 size-9 fill-coral text-coral" />
+        </div>
+        <p className="mt-14 max-w-sm text-2xl leading-snug font-semibold">
+          Maya shows your customers where to click, on their own screen.
+        </p>
+        <p className="mt-3 max-w-sm text-sm text-white/70">
+          Teach her your product here. She runs the onboarding meetings.
+        </p>
+      </div>
+      <p className="text-xs text-white/60">Point only: Maya never clicks for the customer.</p>
+    </aside>
+    <main className="flex flex-col justify-center p-6">
+      <div className="mx-auto w-full max-w-sm">
+        <div className="mb-10 lg:hidden">
+          <Logo />
+        </div>
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.01em]">{title}</h1>
+        <p className="mt-1.5 mb-7 text-sm text-muted">Showpath admin</p>
+        <div className="flex flex-col gap-4">{children}</div>
+      </div>
+    </main>
+  </div>
 );
 
 export function Login() {
@@ -76,7 +114,7 @@ export function Login() {
   };
   return (
     <Box title="Sign in">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Input
           label="Email"
           type="email"

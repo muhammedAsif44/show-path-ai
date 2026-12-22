@@ -7,6 +7,7 @@ import { ShotPreview } from '@/components/ShotPreview';
 import { StepList } from '@/components/StepList';
 import {
   Button,
+  ConfirmButton,
   Empty,
   ErrorText,
   Input,
@@ -275,7 +276,10 @@ export function Workflows() {
   const close = () => setOpen(null);
   return (
     <>
-      <Title text="Workflows">
+      <Title
+        text="Workflows"
+        description="Step-by-step tasks Maya guides customers through with arrows."
+      >
         {edit && <Button onClick={() => setOpen('new')}>New task</Button>}
       </Title>
       {open && (
@@ -315,13 +319,13 @@ export function Workflows() {
                     {edit ? 'Edit' : 'View'}
                   </Button>
                   {edit && (
-                    <Button
-                      variant="danger"
-                      aria-label={`Delete ${f.name}`}
-                      onClick={() => confirm(`Delete task "${f.name}"?`) && remove.mutate(f.id)}
-                    >
-                      Delete
-                    </Button>
+                    <ConfirmButton
+                      label="Delete"
+                      ariaLabel={`Delete ${f.name}`}
+                      title={`Delete task "${f.name}"?`}
+                      description="Maya can no longer guide customers through it. This cannot be undone."
+                      onConfirm={() => remove.mutate(f.id)}
+                    />
                   )}
                 </div>
               </Panel>

@@ -91,7 +91,10 @@ export function Live() {
 
   return (
     <>
-      <Title text="Live meetings">
+      <Title
+        text="Live meetings"
+        description="Meetings happening now. Join when a customer asks for a person."
+      >
         <p className="text-sm text-ink/70">Updates every 5 seconds.</p>
       </Title>
       <ErrorText error={join.error} />

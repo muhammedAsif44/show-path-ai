@@ -47,7 +47,10 @@ export function Teach() {
 
   return (
     <>
-      <Title text="Teach mode">
+      <Title
+        text="Teach mode"
+        description="Show and explain your product once. AI writes the drafts."
+      >
         <Button onClick={() => start.mutate()} disabled={start.isPending}>
           Start teach session
         </Button>

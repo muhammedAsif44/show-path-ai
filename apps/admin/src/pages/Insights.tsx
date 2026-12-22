@@ -403,7 +403,10 @@ export function Insights() {
   const range = tab !== 'outdated';
   return (
     <>
-      <Title text="Insights" />
+      <Title
+        text="Insights"
+        description="What customers ask, where they get stuck, and time saved."
+      />
       <nav aria-label="Insights sections" className="mb-4 flex flex-wrap gap-2">
         {TABS.map(([key, label]) => (
           <button
