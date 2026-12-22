@@ -92,6 +92,7 @@ command: the "Commands" section of [CLAUDE.md](CLAUDE.md).
 - [Product](docs/PRODUCT.md), [Architecture](docs/ARCHITECTURE.md), [Protocol](docs/PROTOCOL.md)
 - [Security and privacy](docs/SECURITY.md), [Decisions](docs/DECISIONS.md), [Roadmap](docs/ROADMAP.md)
 - [AI notes](docs/AI_NOTES.md): every AI part explained in plain English
+- [Manual test guide](docs/MANUAL_TEST_GUIDE.md): every feature and how to check it by hand
 
 ## License
 
