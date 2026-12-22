@@ -65,7 +65,7 @@ Quick look without any AI or LiveKit: open http://localhost:5173/dev/room (fake 
 | 6 | Documents | Documents, "Upload a help article" (PDF, Word, HTML or Markdown). Needs terminal 2 | Status turns ready. Maya can answer from it in a meeting | Auto tested |
 | 7 | Pages | Pages, open a page card, look at "Buttons and what each does" | 14 Orvyn PMS pages from the seed | Auto tested |
 | 8 | Workflows (tasks) | Workflows, **New task**, add steps (page + button + what to say) | The task is saved; Maya can start it | Auto tested, exam 100% task chosen |
-| 9 | Learning plans | Learning plans, make a plan for one role (for example reception) | Customer with that role sees the plan in the meeting chat panel | Auto tested |
+| 9 | Learning plans | Learning plans, make a plan for one role (for example accountant) | Customer with that role sees the plan in the meeting chat panel | Auto tested |
 | 10 | Teach mode | Teach mode, "Start a session and open the link". Share Orvyn PMS and explain a task by voice. Then "Review drafts" and publish | Draft page cards and tasks made from your session | Auto tested |
 | 11 | Test the AI | Test the AI, add "Test questions" (question, a good answer, words that must appear, or a task it must open). Run it. Needs terminal 3 and AI quota | "Latest result" with a score and "What went wrong". Low score blocks go-live | Auto tested |
 | 12 | Knowledge suggestions | After a staff member answers in a meeting (feature 27), press "Add to knowledge" in Meetings. Then approve it here | After approval, Maya knows that answer next time | Live tested once |
@@ -74,7 +74,7 @@ Quick look without any AI or LiveKit: open http://localhost:5173/dev/room (fake 
 
 | # | Feature | How to check | You should see | Status |
 |---|---|---|---|---|
-| 13 | Invite link (command) | `pnpm run invite:create --product orvynpms --name "Test One" --email test1@example.com --role reception --language en` | A one-time join link is printed | Live tested |
+| 13 | Invite link (command) | `pnpm run invite:create --product orvynpms --name "Test One" --email test1@example.com --role other --language en` | A one-time join link is printed | Live tested |
 | 14 | Invite link (admin) | Share page, "Personal meeting link": customer name and email | "Meeting link (shown only once)" | Auto tested |
 | 15 | Booking page | Booking, set "Weekly hours". Open "Your booking page" address. Pick a day and time | Booking code email in Mailpit, reminder email before the time, booking in "Upcoming bookings" | Auto tested |
 | 16 | Book button for websites | Share page, "Book onboarding" button, "Copy this code into your website" | A code snippet that shows the button | Auto tested |
