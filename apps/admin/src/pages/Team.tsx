@@ -28,7 +28,10 @@ export function Team() {
   };
   return (
     <>
-      <Title text="Team" />
+      <Title
+        text="Team"
+        description="People who run Showpath, their roles, and company settings."
+      />
       <RetentionSetting />
       <Panel>
         <form onSubmit={submit} className="flex flex-col gap-3">

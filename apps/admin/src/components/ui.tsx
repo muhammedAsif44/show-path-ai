@@ -208,6 +208,8 @@ export function ConfirmButton({
   confirmLabel = 'Delete',
   onConfirm,
   disabled,
+  ariaLabel,
+  className,
 }: {
   label: string;
   title: string;
@@ -215,11 +217,13 @@ export function ConfirmButton({
   confirmLabel?: string;
   onConfirm: () => void;
   disabled?: boolean;
+  ariaLabel?: string;
+  className?: string;
 }) {
   return (
     <AlertDialog.Root>
       <AlertDialog.Trigger asChild>
-        <Button variant="danger" size="sm" disabled={disabled}>
+        <Button variant="danger" disabled={disabled} aria-label={ariaLabel} className={className}>
           {label}
         </Button>
       </AlertDialog.Trigger>

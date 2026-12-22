@@ -5,6 +5,7 @@ import { useCtx } from '@/components/Layout';
 import { ShotPreview } from '@/components/ShotPreview';
 import {
   Button,
+  ConfirmButton,
   Empty,
   ErrorText,
   Input,
@@ -225,7 +226,9 @@ export function Pages() {
   const edit = canEditKnowledge(me.role);
   return (
     <>
-      <Title text="Pages">{edit && <Button onClick={() => setOpen('new')}>New page</Button>}</Title>
+      <Title text="Pages" description="Each screen of your product and what its buttons do.">
+        {edit && <Button onClick={() => setOpen('new')}>New page</Button>}
+      </Title>
       {open && (
         <Editor
           key={open === 'new' ? 'new' : open.id}
@@ -259,17 +262,13 @@ export function Pages() {
                       {edit ? 'Edit' : 'View'}
                     </Button>
                     {edit && (
-                      <Button
-                        variant="danger"
-                        aria-label={`Delete ${p.title}`}
-                        onClick={() =>
-                          confirm(
-                            `Delete page "${p.title}"? Steps that use it are removed from tasks.`,
-                          ) && remove.mutate(p.id)
-                        }
-                      >
-                        Delete
-                      </Button>
+                      <ConfirmButton
+                        label="Delete"
+                        ariaLabel={`Delete ${p.title}`}
+                        title={`Delete page "${p.title}"?`}
+                        description="Steps that use it are removed from tasks. This cannot be undone."
+                        onConfirm={() => remove.mutate(p.id)}
+                      />
                     )}
                   </div>
                 </li>

@@ -92,7 +92,10 @@ export function TestPage() {
 
   return (
     <>
-      <Title text="Test the AI">
+      <Title
+        text="Test the AI"
+        description="An exam with your questions. Pass it before going live."
+      >
         {edit && (
           <Button onClick={() => run.mutate()} disabled={busy || run.isPending}>
             {busy ? 'Testing…' : 'Run test'}

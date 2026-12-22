@@ -1,9 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCtx } from '@/components/Layout';
-import { Button, Empty, ErrorText, Input, Loaded, Panel, Title } from '@/components/ui';
+import {
+  Button,
+  Badge,
+  ConfirmButton,
+  Empty,
+  ErrorText,
+  Input,
+  Loaded,
+  Panel,
+  Title,
+} from '@/components/ui';
 import { api, fileForm } from '@/lib/api';
 import { canEditKnowledge, type Doc } from '@/lib/types';
+
+/** Colour of each document status: ready is done, failed needs action, the rest are waiting. */
+const DOC_TONE: Record<Doc['status'], 'success' | 'danger' | 'warning'> = {
+  ready: 'success',
+  failed: 'danger',
+  uploaded: 'warning',
+  processing: 'warning',
+};
 
 export function Documents() {
   const { me, productId } = useCtx();
@@ -26,7 +44,7 @@ export function Documents() {
   const edit = canEditKnowledge(me.role);
   return (
     <>
-      <Title text="Documents" />
+      <Title text="Documents" description="Help articles Maya reads to answer questions." />
       {edit && (
         <Panel>
           <Input
@@ -56,8 +74,8 @@ export function Documents() {
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="mr-auto">
                         <p className="font-medium">{d.filename}</p>
-                        <p className="text-sm text-ink/70">
-                          <span className="font-semibold">{d.status}</span> ·{' '}
+                        <p className="mt-1 flex items-center gap-2 text-sm text-muted">
+                          <Badge tone={DOC_TONE[d.status]}>{d.status}</Badge>
                           {Math.ceil(d.size_bytes / 1024)} KB
                         </p>
                         <ErrorText error={d.error} />
@@ -70,15 +88,12 @@ export function Documents() {
                           >
                             Re-process
                           </Button>
-                          <Button
-                            variant="danger"
-                            onClick={() =>
-                              confirm(`Delete ${d.filename}?`) &&
-                              act.mutate([`${base}/${d.id}`, 'DELETE'])
-                            }
-                          >
-                            Delete
-                          </Button>
+                          <ConfirmButton
+                            label="Delete"
+                            title={`Delete ${d.filename}?`}
+                            description="Maya stops using this article. This cannot be undone."
+                            onConfirm={() => act.mutate([`${base}/${d.id}`, 'DELETE'])}
+                          />
                         </>
                       )}
                     </div>

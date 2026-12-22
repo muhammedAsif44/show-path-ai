@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useCtx } from '@/components/Layout';
 import { TranscriptView } from '@/components/TranscriptView';
-import { Button, Empty, Loaded, Panel, Title } from '@/components/ui';
+import { Badge, Button, Empty, Loaded, Panel, Title } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Meeting } from '@/lib/types';
 
@@ -16,7 +16,7 @@ export function Meetings() {
   });
   return (
     <>
-      <Title text="Meetings" />
+      <Title text="Meetings" description="Past meetings with transcripts, length and cost." />
       <Loaded query={query}>
         {(meetings) =>
           meetings.length === 0 ? (
@@ -24,9 +24,12 @@ export function Meetings() {
           ) : (
             meetings.map((m) => (
               <Panel key={m.id}>
-                <p className="font-medium">{m.customer_name}</p>
-                <p className="text-sm text-ink/70">
-                  {new Date(m.created_at).toLocaleString()} · {m.status} · {m.language} ·{' '}
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium">{m.customer_name}</p>
+                  <Badge tone={m.status === 'ended' ? 'neutral' : 'success'}>{m.status}</Badge>
+                </div>
+                <p className="mt-1 text-sm text-muted">
+                  {new Date(m.created_at).toLocaleString()}, {m.language.toUpperCase()},{' '}
                   {m.role ?? 'no role'}
                 </p>
                 {m.usage && (

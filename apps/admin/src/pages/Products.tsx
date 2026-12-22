@@ -77,7 +77,10 @@ export function Products() {
   const manage = isManager(me.role);
   return (
     <>
-      <Title text="Products">
+      <Title
+        text="Products"
+        description="Each app Maya teaches. Pick one in the menu to set it up."
+      >
         {manage && <Button onClick={() => setEditing('new')}>New product</Button>}
       </Title>
       {editing && (

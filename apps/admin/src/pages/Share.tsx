@@ -67,7 +67,7 @@ export function Share() {
   };
   return (
     <>
-      <Title text="Share" />
+      <Title text="Share" description="Send meeting links or add a booking button to your site." />
       <Panel>
         <form onSubmit={submit} className="flex flex-col gap-3">
           <h2 className="font-semibold">Personal meeting link</h2>

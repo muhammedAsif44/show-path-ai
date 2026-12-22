@@ -135,7 +135,10 @@ export function PresenterPage() {
   });
   return (
     <>
-      <Title text="Presenter settings" />
+      <Title
+        text="Presenter settings"
+        description="How Maya looks, sounds and greets your customers."
+      />
       <Loaded query={query}>
         {(data) => <Form initial={data} productId={productId} edit={isManager(me.role)} />}
       </Loaded>

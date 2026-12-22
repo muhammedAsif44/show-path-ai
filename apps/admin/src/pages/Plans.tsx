@@ -6,6 +6,7 @@ import { useCtx } from '@/components/Layout';
 import { StepList } from '@/components/StepList';
 import {
   Button,
+  ConfirmButton,
   Empty,
   ErrorText,
   Input,
@@ -127,7 +128,7 @@ export function Plans() {
 
   return (
     <>
-      <Title text="Learning plans" />
+      <Title text="Learning plans" description="What each role learns, in order." />
       <p className="mb-4 max-w-2xl text-sm text-ink/80">
         Each type of customer gets a checklist of tasks. The AI teaches one task, then the customer
         tries it alone. Progress is saved, so the next meeting continues where they stopped.
@@ -250,17 +251,14 @@ export function Plans() {
                 >
                   Add
                 </Button>
-                <Button
-                  variant="danger"
+                <ConfirmButton
+                  label="Delete role"
                   className="ml-auto"
                   disabled={removeRole.isPending}
-                  onClick={() => {
-                    if (window.confirm(`Delete the role ${role.name} and its plan?`))
-                      removeRole.mutate();
-                  }}
-                >
-                  Delete role
-                </Button>
+                  title={`Delete the role ${role.name} and its plan?`}
+                  description="Customers with this role no longer get a plan. This cannot be undone."
+                  onConfirm={() => removeRole.mutate()}
+                />
               </div>
             </Panel>
           )}
