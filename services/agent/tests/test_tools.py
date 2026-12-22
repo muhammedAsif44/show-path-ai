@@ -25,6 +25,15 @@ def test_formatting_search_results() -> None:
     assert text == "[document] Invoices: Press New."
 
 
+def test_a_task_result_names_the_task_to_start() -> None:
+    """So the brain opens the stored task instead of retelling the search text."""
+    text = format_results(
+        [{"kind": "workflow", "heading": "Cancel a booking", "text": "Open Reservations."}]
+    )
+    assert text.startswith("[task] Cancel a booking: Open Reservations.")
+    assert 'call start_workflow with name "Cancel a booking"' in text
+
+
 async def test_formatting_workflows() -> None:
     api = fake_api()
     text = format_workflow(await api.workflow("create invoice"))

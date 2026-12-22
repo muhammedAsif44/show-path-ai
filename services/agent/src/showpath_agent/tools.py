@@ -35,7 +35,15 @@ def format_results(results: list[dict[str, Any]]) -> str:
     parts = []
     for item in results[:5]:
         heading = f"{item['heading']}: " if item.get("heading") else ""
-        parts.append(f"[{item['kind']}] {heading}{str(item['text'])[:MAX_RESULT_CHARS]}")
+        text = str(item["text"])[:MAX_RESULT_CHARS]
+        if item["kind"] == "workflow" and item.get("heading"):
+            # A stored task: name it exactly, so the brain opens it instead of retelling the text.
+            parts.append(
+                f"[task] {heading}{text} -> Stored task. To help the customer do it, call "
+                f'start_workflow with name "{item["heading"]}".'
+            )
+        else:
+            parts.append(f"[{item['kind']}] {heading}{text}")
     return "\n".join(parts)
 
 

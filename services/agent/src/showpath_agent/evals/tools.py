@@ -9,6 +9,7 @@ from typing import Any
 from livekit.agents import function_tool
 
 from showpath_agent.eyes.screen_watcher import ScreenWatcher
+from showpath_agent.guide_tools import GUIDE_STARTED
 from showpath_agent.knowledge_client import KnowledgeClient, KnowledgeError
 from showpath_agent.tools import build_tools, format_workflow
 
@@ -26,9 +27,12 @@ def build_exam_tools(watcher: ScreenWatcher, knowledge: KnowledgeClient) -> list
             name: the name of the task.
         """
         try:
-            return format_workflow(await knowledge.workflow(name))
+            workflow = await knowledge.workflow(name)
         except KnowledgeError:
             return NO_ARROW
+        # Same words as the real tool after a guide starts, so the judge sees what Maya was told.
+        text = format_workflow(workflow)
+        return f"{text}\n{GUIDE_STARTED}" if workflow is not None else text
 
     @function_tool
     async def show_arrow(target: str, label: str = "Click here") -> str:

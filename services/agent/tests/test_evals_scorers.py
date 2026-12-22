@@ -78,3 +78,7 @@ def test_judge_answers_are_read_even_when_wrapped() -> None:
     for broken in ("no json here", '{"unsupported": []}', "{not json}"):
         with pytest.raises(JudgeError):
             parse_verdict(broken)
+
+
+def test_spoken_and_counts_as_ampersand() -> None:
+    assert missing_facts("Room and Dates, then Review and Confirm", ["Room & Dates"]) == []

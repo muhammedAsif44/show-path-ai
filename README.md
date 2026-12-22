@@ -54,12 +54,16 @@ flowchart LR
 
 | Measure | Result | Notes |
 |---|---|---|
-| Page detection | 31 of 31 screenshots (100%) | `evals/reports/2026-12-15.md` |
-| Groundedness (AI judge) | 6 of 6 answers | first run, many questions not answered (provider rate limit) |
+| Page detection | 31 of 31 screenshots (100%) | full exam 2026-12-22 |
+| Right task opened | 13 of 13 (100%) | `pnpm run eval` writes the full report to `evals/reports/` (kept local) |
+| Groundedness (AI judge) | 22 of 23 (96%) | one invented claim (Tally import) |
+| No invented menu names | 24 of 24 (100%) | plain check, no AI |
+| Says "not sure" correctly | 28 of 30 (93%) | |
+| Key facts in the answer | 7 of 9 (78%) | below the 85% minimum, still to improve |
 | Exact task buttons | 12 of 12 | plain check, no AI |
 | Reply starts within 2 s | not measured yet | `pnpm run latency -- agent.log` after a real meeting |
 
-A full exam run (`pnpm run eval`) and a latency measurement from a real meeting are the next steps.
+Brain and judge: Gemini (free tier). A latency measurement from a real meeting is the next step.
 
 ## Quick start
 

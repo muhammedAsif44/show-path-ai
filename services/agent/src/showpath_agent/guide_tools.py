@@ -27,6 +27,13 @@ CLICK_TIMEOUT_S = 45.0
 MAX_PAGES = 30
 
 
+# Told to the brain after a guide starts (the exam's stand-in says the same).
+GUIDE_STARTED = (
+    "The guide now shows each arrow and speaks each step by itself. Do not repeat the steps. "
+    "Answer with one very short sentence such as 'Let's start.'"
+)
+
+
 def format_page_explanation(page: dict[str, Any] | None) -> str:
     """What a page is for and what its main buttons do (from the page card)."""
     if page is None:
@@ -75,10 +82,7 @@ def build_guide_tools(
             engine.on_video_screen(watcher.current.page_id)
         result = engine.start(workflow, state.language)
         if engine.active:
-            return (
-                f"{result} The guide now shows each arrow and speaks each step by itself. Do not "
-                "repeat the steps. Answer with one very short sentence such as 'Let's start.'"
-            )
+            return f"{result} {GUIDE_STARTED}"
         return f"{result} Explain the steps in words: call get_workflow and read them out."
 
     @function_tool

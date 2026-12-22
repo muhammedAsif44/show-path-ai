@@ -780,3 +780,19 @@ multi-agent framework). Adding them would add a layer without adding a feature.
 invented-name detection, the exam runner (a good brain gets 100%, a brain that invents "Magic"
 fails `exact_labels`), log parsing (plain and JSON lines), median/p90, the MET / NOT MET verdict.
 **Not tested:** a real full exam run and a real meeting log (needs keys and a live meeting).
+
+**Update 2026-12-22: first full exam run, and a fix for opening tasks.** The first full run (Gemini
+as brain and judge) gave "Right task chosen" 36%. Why: when a customer asked "How do I cancel a
+booking?", search_knowledge returned the stored task, but Maya just retold its text in her own
+words and never opened it, or she guessed a task name that does not exist ("New Booking"). Fix in
+`tools.py` (`format_results`): a search result that is a stored task is now shown as
+`[task] Cancel a booking: ... -> Stored task. To help the customer do it, call start_workflow with
+name "Cancel a booking".` The prompt (`prompts/presenter.md`) got one rule: when a [task] result
+fits, call start_workflow with that exact name and do not retell the steps. Result: 13 of 13.
+Two exam fairness fixes (Maya did nothing wrong): the exam's stand-in start_workflow now returns
+the same "the guide now shows each arrow" sentence as the real tool (one shared constant,
+`GUIDE_STARTED`), so the judge no longer calls "I started the guide" invented; and the fact check
+treats "&" as "and", because Maya speaks "Room & Dates" as "Room and Dates". Final scores:
+groundedness 96%, no invented names 100%, not sure 93%, key facts 78% (below the 85% minimum:
+she says "online travel agencies" instead of "OTA", and once left out "reason"). One real
+invented claim was caught by the judge: she said data can be imported into Tally.

@@ -49,7 +49,7 @@ Run these from the repo root unless noted. One-time setup: install Node 22+, pnp
 - Knowledge: `pnpm run dev:jobs` (background worker: uploaded documents, meeting summary emails, booking reminders every minute, team alerts when a customer asks for a person, hourly transcript cleanup, nightly Insights question grouping, weekly Insights email; needs Redis), `pnpm run seed:knowledge` (loads `evals/seed/orvynpms/*.json`).
   Real embedding-model test (downloads ~67 MB once): `cd services/api && RUN_MODEL_TESTS=1 uv run pytest tests/test_embeddings.py`
 - Tests started from the admin panel need the worker: `pnpm run dev:evals`
-- Exam (pages, questions, workflows; needs API running + keys, uses many Groq requests): `pnpm run eval` (`-- --only questions`); scores must meet `evals/thresholds.yaml`, report in `evals/reports/`
+- Exam (pages, questions, workflows; needs API running + keys, uses many Groq requests): `pnpm run eval` (one part: `pnpm run eval --only questions`, no extra `--`); scores must meet `evals/thresholds.yaml`, report in `evals/reports/`
 - Answer speed after a real meeting: `pnpm run dev:agent 2>&1 | tee agent.log`, have the meeting, then `pnpm run latency -- agent.log` (median and p90; goal: reply starts within 2 s)
 - Page detection accuracy (needs GEMINI_API_KEY, API running, screenshots in `evals/screens/`): `pnpm run eval:pages -- <product_id>`
 - Format TS/JSON: `pnpm run format`
