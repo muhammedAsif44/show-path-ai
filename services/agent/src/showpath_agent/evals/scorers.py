@@ -10,6 +10,7 @@ from dataclasses import dataclass
 def normalise(text: str) -> str:
     """Lowercase, curly quotes and dashes made plain, spaces squeezed. So 'Don’t' equals "don't"."""
     text = text.replace("’", "'").replace("‘", "'").replace("–", "-")
+    text = text.replace("\u2010", "-").replace("\u2011", "-")  # hyphen, non-breaking hyphen
     text = text.replace("&", " and ")  # Maya speaks "Room & Dates" as "Room and Dates"
     text = text.replace("—", "-").replace(" ", " ").replace(" ", " ")
     return re.sub(r"\s+", " ", text).strip().lower()

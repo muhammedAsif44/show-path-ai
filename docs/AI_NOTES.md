@@ -796,3 +796,12 @@ treats "&" as "and", because Maya speaks "Room & Dates" as "Room and Dates". Fin
 groundedness 96%, no invented names 100%, not sure 93%, key facts 78% (below the 85% minimum:
 she says "online travel agencies" instead of "OTA", and once left out "reason"). One real
 invented claim was caught by the judge: she said data can be imported into Tally.
+
+**Update 2026-12-22 (later): key facts.** Two new prompt lines: keep the exact words the tool
+results use for names, options, roles and short forms (say "OTA", not "online travel agencies"),
+name every option in a list, and when asked why, give the reason from the tool results. Next run:
+key facts 8 of 9 (89%, passes). In that same run "Right task chosen" fell to 11 of 14 (79%): she
+again explained cancel and pay-commission in words. So the task rule was made stronger ("you must
+call start_workflow ... before you answer; never only offer to start it"). That stronger rule is
+NOT measured yet: both free AI quotas (Gemini 500 a day, Groq 100 a day) ran out. Also fixed in
+the fact check: a non-breaking hyphen ("Walk\u2011in") now counts as a normal hyphen.
