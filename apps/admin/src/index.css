@@ -3,14 +3,52 @@
 @import '@fontsource/poppins/500.css';
 @import '@fontsource/poppins/600.css';
 
-/* Showpath design tokens (see CLAUDE.md "Code style") */
+/*
+ * Showpath design tokens (see CLAUDE.md "Code style"). Same brand as apps/meet.
+ * Contrast, measured: muted #5E5B78 on white 6.4:1; field border #8A86A8 on white 3.5:1 (controls need 3);
+ * coral and mint are too light for text, so text uses coral-text #B83A1C (5.3) and mint-text #0B6E55 (5.4).
+ * Coral has one job here: the pointer that shows "you are here" (the same arrow Maya shows customers).
+ */
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --color-primary: #5b47fb;
+  --color-primary-strong: #4a36e6;
+  --color-primary-soft: #eeebff;
   --color-ink: #14122b;
+  --color-muted: #5e5b78;
+  --color-line: #e4e1f3;
+  --color-field: #8a86a8;
   --color-coral: #ff6b4a;
+  --color-coral-text: #b83a1c;
   --color-mint: #14b88f;
+  --color-mint-text: #0b6e55;
+  --color-amber-soft: #fff4dc;
+  --color-amber-text: #855300;
   --color-canvas: #f7f6fd;
+  --color-surface: #ffffff;
+
+  --shadow-pop: 0 16px 40px -12px rgb(20 18 43 / 0.25), 0 2px 6px rgb(20 18 43 / 0.06);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
 }
 
 body {
@@ -18,4 +56,9 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-primary-soft);
 }
