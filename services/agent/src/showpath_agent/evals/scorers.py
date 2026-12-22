@@ -29,6 +29,34 @@ def missing_facts(answer: str, facts: list[str]) -> list[str]:
     return [fact for fact in facts if normalise(fact) not in text]
 
 
+# Double quotes, straight or curly. Maya names buttons and menus inside them.
+_QUOTE_CHARS = re.compile('["\u201c\u201d]')
+
+
+def quoted_labels(answer: str) -> list[str]:
+    """Button and menu names Maya put in quotes, for example "New Booking" (each once).
+
+    Quotes are paired in order (1st with 2nd, 3rd with 4th), so the text BETWEEN two quoted
+    names is never taken for a name. Only 2 to 40 letters count: longer is a sentence.
+    """
+    marks = [m.start() for m in _QUOTE_CHARS.finditer(answer)]
+    seen: list[str] = []
+    for start, end in zip(marks[0::2], marks[1::2], strict=False):
+        label = answer[start + 1 : end].strip()
+        if 2 <= len(label) <= 40 and "\n" not in label and label not in seen:
+            seen.append(label)
+    return seen
+
+
+def invented_labels(answer: str, evidence: str) -> list[str]:
+    """Quoted names that appear nowhere in what her tools returned: she made them up.
+
+    No AI here: a plain text search, so a name either exists in the library or it does not.
+    """
+    known = normalise(evidence)
+    return [label for label in quoted_labels(answer) if normalise(label) not in known]
+
+
 @dataclass(frozen=True)
 class ToolCall:
     name: str

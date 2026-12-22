@@ -17,7 +17,7 @@ Done when: CI green; protocol used in a Python and a TS test.
 - [x] Meet: join page, room (mic, cam, chat, status) (live call with the agent verified 2026-12-14)
 - [x] Agent: worker joins room; STT → LLM → TTS; turn detection (verified live 2026-12-14 with the free route: Groq Whisper, Groq gpt-oss-120b, ElevenLabs v4 turbo; interruptions not yet tested; Claude route untested)
 - [x] Captions + status over data channel (verified live 2026-12-14: Thinking / Looking at your screen / Speaking / Listening, live captions)
-- [ ] Per-stage latency + token logging (Langfuse) (console timing built; Langfuse optional, untried)
+- [ ] Per-stage latency + token logging (Langfuse) (console timing built; `pnpm run latency -- agent.log` gives median and p90 from a real meeting, BUILT 2026-12-22; Langfuse optional, untried; real numbers not measured yet)
 Done when: voice conversation works; replies start in ~2 s.
 
 ### Phase 2 — Eyes & knowledge
@@ -27,7 +27,7 @@ Done when: voice conversation works; replies start in ~2 s.
 - [x] Screen share + frame-on-change + privacy blur (verified in a live meeting 2026-12-14/15 with a test browser; a real human screen share not yet tried)
 - [x] Vision page detection with candidate page cards (Gemini free tier behind an interface; 97% on the 31 screenshots)
 - [x] Agent tools: get_current_page, read_screen, search_knowledge, get_workflow
-- [x] Eval runner: page accuracy & groundedness (BUILT 2026-12-15 as `pnpm run eval`, see AI_NOTES 20; first real full run still to do, Groq daily limit hit; page accuracy earlier: `pnpm run eval:pages` gave 29 of 30 = 97% on 2026-12-15, 1 picture got a Google quota error; groundedness / no-invented-names check not built)
+- [x] Eval runner: page accuracy & groundedness (BUILT 2026-12-15 as `pnpm run eval`, see AI_NOTES 20; first real full run still to do, Groq daily limit hit; page accuracy earlier: `pnpm run eval:pages` gave 29 of 30 = 97% on 2026-12-15, 1 picture got a Google quota error; no-invented-names check BUILT 2026-12-22 as the `exact_labels` score, no AI)
 Done when: page detection ≥ 90% on eval; no invented menu names.
 
 ### Phase 3 — Helper & arrows
@@ -57,7 +57,7 @@ Done when: new user completes "Create invoice" following arrows only.
 - [x] Transcripts; add-to-knowledge
 - [x] Outdated step alerts; insights dashboards (BUILT 2026-12-22)
 ### Phase 8 — Production & launch
-- [ ] Security & privacy review; Terraform AWS; CI/CD; monitoring; load test
+- [ ] Security & privacy review (threat model written: docs/SECURITY.md, 2026-12-22; outside review not done); Terraform AWS; CI/CD; monitoring; load test
 - [ ] Chrome Web Store; product script; docker-compose self-host; docs; OSS release
 
 ## Progress log
@@ -89,3 +89,4 @@ Done when: new user completes "Create invoice" following arrows only.
 - 2026-12-17: P15 built: meeting summary email + PDF after each meeting (jobs worker), public booking page with email code, .ics invite, 24 h and 15 min reminders, links that open only near the booked time, admin Booking page; migration 0011; Mailpit for local email.
 - 2026-12-17: P16 built: human join-in. Rules + `call_team` tool call a person, alert by email/Slack with AI summary, Admin "Live meetings" + Join into the same room (meet `/staff`), Maya quiet while staff present, transcripts with retention, "Add to knowledge" with review; migration 0012.
 - 2026-12-22: P17 built: Insights (nightly grouping of questions with embeddings, confusing pages, knowledge gaps, outdated steps, hours saved, cost estimate, ratings, weekly email); Admin Insights pages; migration 0013; Apache-2.0 LICENSE added.
+- 2026-12-22: Exam gets a plain "no invented menu names" score (`exact_labels`: every quoted button name must be in the tool results). `pnpm run latency -- agent.log` prints median/p90 answer speed from Maya's timing lines and says if the 2 s goal is met. Threat model in docs/SECURITY.md, README rewritten as a landing page. Not yet: full exam run, real latency numbers, live Langfuse.

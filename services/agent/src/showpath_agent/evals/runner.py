@@ -16,6 +16,7 @@ from showpath_agent.evals.data import Question, WorkflowExpect
 from showpath_agent.evals.judge import Judge
 from showpath_agent.evals.scorers import (
     Score,
+    invented_labels,
     missing_facts,
     normalise,
     opened_workflow,
@@ -37,6 +38,7 @@ class QuestionResult:
     facts_missing: list[str] | None = None
     grounded: bool | None = None
     unsupported: list[str] = field(default_factory=list)
+    invented: list[str] = field(default_factory=list)  # quoted names not in the tool results
     judge_error: str | None = None
 
     @property
@@ -55,6 +57,7 @@ class QuestionResult:
             or self.workflow_ok is False
             or bool(self.facts_missing)
             or self.grounded is False
+            or bool(self.invented)
         )
 
 
@@ -133,6 +136,7 @@ async def run_question(
     if q.facts:
         result.facts_missing = missing_facts(answer.text, q.facts)
     if not unsure and answer.text:  # a "not sure" answer makes no claims to check
+        result.invented = invented_labels(answer.text, answer.evidence)
         try:
             verdict = await with_retries(
                 lambda: judge.check(q.question, answer.text, answer.evidence), retries, delay_s
@@ -166,6 +170,7 @@ def score_questions(rs: list[QuestionResult]) -> list[Score]:
         ),
         count("key_facts", [r for r in rs if r.question.facts], lambda r: not r.facts_missing),
         grounded,
+        Score("exact_labels", sum(1 for r in claims if not r.invented), len(claims)),
         count("not_sure_correct", rs, lambda r: bool(r.not_sure_ok)),
     ]
     return [x for x in scores if x.total > 0]

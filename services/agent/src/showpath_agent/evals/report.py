@@ -13,6 +13,7 @@ LABELS = {
     "workflow_chosen": "Right task chosen",
     "key_facts": "Key facts in the answer",
     "groundedness": "Groundedness (judge)",
+    "exact_labels": "No invented menu names",
     "not_sure_correct": "Says 'not sure' correctly",
     "workflow_buttons": "Task buttons match the notes",
 }
@@ -112,6 +113,8 @@ def render_markdown(results: Results, thresholds: Thresholds, meta: Meta, today:
                     "- Problem: unsupported claims: "
                     + "; ".join(r.unsupported or ["(none listed)"])
                 )
+            if r.invented:
+                out.append("- Problem: names not in the library: " + "; ".join(r.invented))
             if r.judge_error:
                 out.append(f"- Judge could not decide: {r.judge_error}")
         out.append("")

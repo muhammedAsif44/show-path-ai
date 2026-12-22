@@ -740,3 +740,43 @@ Tested live: the wrong-page sentence. NOT tested live: the busy sentence.
 **Ratings.** Before leaving, the customer sees "How was your meeting?" (1 to 5 stars, optional comment, Skip always works). The browser sends a `rating` message over the LiveKit data channel, and the agent saves it through the API. The agent waits for it to finish before it closes.
 
 **Tested.** Unit tests with sample data: grouping, naming (AI fails, wrong count, prompt injection guard, blurring), hours saved, confusion score, cost, weeks. API tests: questions saved once and blurred, rating checks, nightly grouping keeps ids, old questions leave, one failing product does not stop the run, overview numbers, date filter, gaps, outdated steps (mark fixed, roles), other company blocked, weekly email once to owners and admins. Browser test of the Insights pages with a fake API. Real embedding model checked on sample questions (numbers above). NOT tested live yet: naming with the real Gemini key through the job, the weekly email on a Monday by the cron timer, cost with real prices, and a rating from a real browser meeting.
+
+## 37. "No invented menu names" check and answer-speed report (2026-12-22) - BUILT (real numbers not measured yet)
+
+**Why.** Two promises need proof: Maya never makes up a button or menu name, and she starts to
+answer within about 2 seconds.
+
+**No invented menu names (`exact_labels` in the exam).** Maya is told to say button and menu
+names in quotes, exactly as on screen, for example "New Booking". The exam now takes every quoted
+name from her answer and searches for it in everything her tools returned (the library text she
+was given). If a name is in no tool result, she invented it, and the question fails with
+"names not in the library: ...". This is plain text search, no AI, so it is cheap and cannot be
+fooled the way an AI judge can. Quotes are paired in order (1st with 2nd, 3rd with 4th), and only
+2 to 40 letters count, so a whole quoted sentence is skipped. Minimum score: 100%
+(`evals/thresholds.yaml`). It runs next to the AI judge (groundedness): the judge checks the
+meaning of every claim, this check is strict on names. Limit: a name she says WITHOUT quotes is
+not checked. Code: `services/agent/src/showpath_agent/evals/scorers.py` (`quoted_labels`,
+`invented_labels`).
+
+**Answer-speed report.** Maya already writes one line per answer (timing.py), for example
+`turn 3 | end of turn 0.42s | LLM first word 0.71s | first audio 0.28s | total 1.52s | tokens 812+24`.
+"total" is what the customer feels: they stop talking, then Maya's voice starts. The new command
+`pnpm run latency -- agent.log` reads those lines from a saved agent log and prints the median
+(middle value) and p90 (9 of 10 answers are faster than this) for each part, the average tokens
+per answer, and "Goal ... MET" or "NOT MET" for a 2 second median. No AI and no network. Code:
+`services/agent/src/showpath_agent/latency_report.py`.
+
+**Langfuse (optional).** Langfuse is a website that shows the same timings as charts per meeting
+and per answer (a "trace"). It is already wired in `telemetry.py`: set `LANGFUSE_PUBLIC_KEY`,
+`LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` in `services/agent/.env` (free cloud account, or
+self-host it with Docker). `allow_pii=False` keeps what customers say out of it. Not yet tried
+with a real account. The console report above works without it.
+
+**LangChain / LangGraph: not used, on purpose.** LiveKit Agents already runs the voice loop and
+tool calls, and the step-by-step guide is plain code (golden rule 9: one agent with tools, no
+multi-agent framework). Adding them would add a layer without adding a feature.
+
+**Tested.** Unit tests: quote finding (straight and curly, each name once, long text skipped),
+invented-name detection, the exam runner (a good brain gets 100%, a brain that invents "Magic"
+fails `exact_labels`), log parsing (plain and JSON lines), median/p90, the MET / NOT MET verdict.
+**Not tested:** a real full exam run and a real meeting log (needs keys and a live meeting).

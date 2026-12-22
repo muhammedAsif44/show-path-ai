@@ -34,6 +34,7 @@
     "dev:jobs": "uv run --directory services/api arq showpath_api.jobs.WorkerSettings",
     "eval": "uv run --directory services/agent evals run --product orvynpms",
     "eval:pages": "uv run --directory services/agent python -m showpath_agent.eval_pages",
+    "latency": "uv run --project services/agent python -m showpath_agent.latency_report",
     "seed:knowledge": "uv run --directory services/api python -m showpath_api.knowledge.seed --product orvynpms --folder ../../evals/seed/orvynpms"
   },
   "devDependencies": {

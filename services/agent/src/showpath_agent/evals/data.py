@@ -55,6 +55,7 @@ class Thresholds(BaseModel):
     key_facts: float = Field(ge=0, le=1)
     groundedness: float = Field(ge=0, le=1)
     not_sure_correct: float = Field(ge=0, le=1)
+    exact_labels: float = Field(default=1.0, ge=0, le=1)
     workflow_buttons: float = Field(ge=0, le=1)
 
 

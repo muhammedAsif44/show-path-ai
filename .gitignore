@@ -35,3 +35,4 @@ apps/helper/dist-test/
 
 # Emails saved by the console email provider
 services/api/outbox/
+*.log

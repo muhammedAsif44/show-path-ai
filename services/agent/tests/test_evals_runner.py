@@ -68,7 +68,7 @@ class ScriptedAsker:
             if "advance" in question:
                 return Answer(GOOD, [ToolCall("search_knowledge", "{}", GOOD)])
             return Answer("I'm not sure about that - I can connect you with our team.", [])
-        return Answer("It costs 5 dollars a month and you press the Magic button.", [])
+        return Answer('It costs 5 dollars a month and you press the "Magic" button.', [])
 
 
 class FakeJudge:
@@ -106,6 +106,7 @@ async def test_a_good_brain_passes_everything() -> None:
         "workflow_chosen": 1.0,
         "key_facts": 1.0,
         "groundedness": 1.0,
+        "exact_labels": 1.0,
         "not_sure_correct": 1.0,
         "workflow_buttons": 1.0,
     }
@@ -119,12 +120,19 @@ async def test_a_worse_brain_scores_lower_and_the_exam_fails() -> None:
     assert scores["workflow_chosen"] == 0.0
     assert scores["key_facts"] == 0.0
     assert scores["groundedness"] == 0.0
+    assert scores["exact_labels"] == 0.0  # "Magic" is in no tool result
     not_sure = scores["not_sure_correct"]
     assert (
         not_sure is not None and not_sure < 1.0
     )  # it invented an answer to the unanswerable question
     low = failed_measures(results, THRESHOLDS)
-    assert {"workflow_chosen", "key_facts", "groundedness", "not_sure_correct"} <= set(low)
+    assert {
+        "workflow_chosen",
+        "key_facts",
+        "groundedness",
+        "exact_labels",
+        "not_sure_correct",
+    } <= set(low)
     assert "workflow_buttons" not in low  # the notes themselves did not change
 
 

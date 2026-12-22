@@ -4,10 +4,31 @@ from showpath_agent.evals.judge import JudgeError, parse_verdict
 from showpath_agent.evals.scorers import (
     Score,
     ToolCall,
+    invented_labels,
     missing_facts,
     opened_workflow,
+    quoted_labels,
     says_not_sure,
 )
+
+
+def test_quoted_labels_finds_straight_and_curly_quotes_once() -> None:
+    text = 'Click "New Booking", then \u201cSave\u201d. Then "New Booking" again.'
+    assert quoted_labels(text) == ["New Booking", "Save"]
+
+
+def test_quoted_labels_skips_long_sentences_and_single_letters() -> None:
+    assert quoted_labels('"a" and "' + "x" * 60 + '"') == []
+
+
+def test_invented_labels_only_lists_names_missing_from_the_tools() -> None:
+    evidence = "Step 1: click New Booking (button). Step 2: click Save."
+    answer = 'Press "new booking", then "Save", then "Magic Wand".'
+    assert invented_labels(answer, evidence) == ["Magic Wand"]
+
+
+def test_invented_labels_is_empty_when_nothing_is_quoted() -> None:
+    assert invented_labels("Open the bookings page.", "(no tool results)") == []
 
 
 @pytest.mark.parametrize(
