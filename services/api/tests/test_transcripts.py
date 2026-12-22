@@ -92,11 +92,16 @@ async def test_old_transcripts_are_deleted(
 async def test_only_managers_change_retention(client: AsyncClient, session: AsyncSession) -> None:
     product = await make_product(session)
     await sign_in(client, session, product, "support")
-    assert (await client.get("/company/settings")).json() == {"transcript_retention_days": 90}
+    assert (await client.get("/company/settings")).json() == {
+        "transcript_retention_days": 90,
+        "human_onboarding_hours": 2.0,
+    }
     body = {"transcript_retention_days": 7}
     assert (await client.put("/company/settings", json=body)).status_code == 403
     await sign_in(client, session, product, "admin")
-    assert (await client.put("/company/settings", json=body)).json() == body
+    assert (await client.put("/company/settings", json=body)).json()[
+        "transcript_retention_days"
+    ] == 7
     too_long = {"transcript_retention_days": 99999}
     assert (await client.put("/company/settings", json=too_long)).status_code == 422
 

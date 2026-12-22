@@ -22,6 +22,7 @@ Every message: `{ "v": 1, "id": "<uuid>", "ts": <epoch_ms>, "type": "<type>", ..
 | helper.status | installed, permitted, product_tab_found |
 | chat | text |
 | staff.release | (none). A staff member hands the talk back to the AI. The agent accepts it only from a participant whose token says `showpath.role = staff` |
+| rating | stars (1 to 5), comment (optional). The customer rates the meeting just before leaving; the agent saves it |
 
 ## Page card (JSON)
 { id, product_id, url_pattern, title, headings[], description, elements[{name, role, purpose}], screenshot_key }

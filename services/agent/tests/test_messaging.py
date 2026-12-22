@@ -89,3 +89,15 @@ def test_markdown_is_removed_from_captions() -> None:
     assert strip_markdown("## Steps\n- First\n- Second") == "Steps\nFirst\nSecond"
     assert strip_markdown("See [the guide](https://x.y/z).") == "See the guide."
     assert strip_markdown("Plain sentence.") == "Plain sentence."
+
+
+def test_a_rating_from_the_customer_is_accepted_and_one_from_anyone_else_is_not() -> None:
+    packet = json.dumps(
+        {"v": 1, "id": "5d1e9b27-8a64-4c0f-b3a2-7e6f1c9d4a58", "ts": 1760000000000,
+         "type": "rating", "stars": 5}
+    ).encode()  # fmt: skip
+    message = accept_from_browser(packet, PROTOCOL_TOPIC, from_customer=True)
+    assert message is not None and message.type == "rating"
+    assert accept_from_browser(packet, PROTOCOL_TOPIC, from_customer=False) is None
+    bad = packet.replace(b'"stars": 5', b'"stars": 9')
+    assert accept_from_browser(bad, PROTOCOL_TOPIC, from_customer=True) is None

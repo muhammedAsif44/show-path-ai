@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { useCtx } from '@/components/Layout';
 import { ShotPreview } from '@/components/ShotPreview';
@@ -263,7 +264,9 @@ export function Workflows() {
     queryKey: ['pages', productId],
     queryFn: () => api<PageCard[]>(`/products/${productId}/pages`),
   });
-  const [open, setOpen] = useState<string | null>(null);
+  // A link from Insights (Outdated steps) opens the workflow straight away: ?workflow=<id>
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(params.get('workflow'));
   const remove = useMutation({
     mutationFn: (id: string) => api(`${base}/${id}`, 'DELETE'),
     onSettled: () => client.invalidateQueries({ queryKey: ['workflows', productId] }),

@@ -12,6 +12,7 @@ from showpath_api.routes import (
     evals,
     handoffs,
     health,
+    insights,
     internal,
     internal_handoff,
     invites,
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(internal_handoff.router)
     app.include_router(handoffs.router)
     app.include_router(handoffs.company)
+    app.include_router(insights.router)
     return app
 
 

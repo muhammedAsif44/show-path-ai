@@ -145,6 +145,10 @@ class FakeQueue:
         self.builds: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.recaps: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.handoffs: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.insights: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def enqueue_insights(self, product_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        self.insights.append((product_id, company_id))
 
     async def enqueue_handoff(self, handoff_id: uuid.UUID, company_id: uuid.UUID) -> None:
         self.handoffs.append((handoff_id, company_id))

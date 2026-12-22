@@ -36,6 +36,8 @@ class StepAlert(Base):
     )
     step_id: Mapped[str] = mapped_column(Text, nullable=False)  # the step's key, e.g. "s2"
     reason: Mapped[str] = mapped_column(Text, nullable=False)
+    # Set when someone fixed the workflow: the step leaves the "Outdated steps" list.
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

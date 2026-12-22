@@ -93,6 +93,22 @@ class Settings(BaseSettings):
     slack_webhook_url: SecretStr = SecretStr("")
     staff_token_ttl_minutes: int = 10  # how long a staff "Join" pass can be used to enter
 
+    # Insights (nightly question grouping, weekly summary email, cost estimate).
+    insights_enabled: bool = True
+    # Two questions count as "the same" when their embeddings are at least this similar (0 to 1).
+    # Higher = smaller, stricter groups.
+    insights_group_similarity: float = 0.78
+    insights_window_days: int = 90  # the nightly job looks at questions of the last N days
+    insights_hour_utc: int = 21  # nightly job time (21:00 UTC = 02:30 in India)
+    insights_weekly_weekday: int = 0  # weekly email day: 0 = Monday ... 6 = Sunday
+    insights_weekly_hour_utc: int = 3  # 03:30 UTC = 09:00 in India
+    # Prices used to ESTIMATE the cost of a meeting (in USD). 0 = unknown: set your real prices.
+    cost_avatar_per_minute: float = 0.0
+    cost_stt_per_minute: float = 0.0
+    cost_tts_per_1k_chars: float = 0.0
+    cost_llm_per_1m_input_tokens: float = 0.0
+    cost_llm_per_1m_output_tokens: float = 0.0
+
     # Demo data created by `python -m showpath_api.seed`
     seed_product_domain: str = "localhost:3000"
 

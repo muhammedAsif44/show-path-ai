@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messages/rating.json",
+  "title": "RatingMessage",
+  "description": "The customer rates the meeting (1 to 5 stars) just before leaving. The comment is optional.",
+  "x-direction": "client_to_agent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "ts", "type", "stars"],
+  "properties": {
+    "v": { "$ref": "../common.json#/$defs/ProtocolVersion" },
+    "id": { "$ref": "../common.json#/$defs/MessageId" },
+    "ts": { "$ref": "../common.json#/$defs/Timestamp" },
+    "type": { "const": "rating" },
+    "stars": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "comment": { "type": "string", "maxLength": 500 }
+  }
+}

@@ -16,6 +16,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from showpath_api.db.session import get_session, set_company
+from showpath_api.insights.store import AskedQuestion, save_questions
 from showpath_api.jobs import JobQueue, get_job_queue
 from showpath_api.knowledge.embeddings import EmbeddingProvider, get_embedding_provider
 from showpath_api.knowledge.pages import best_page, find_workflow
@@ -42,6 +43,7 @@ from showpath_api.schemas.internal import (
     PageListResponse,
     PageMatchRequest,
     PageMatchResponse,
+    RatingRequest,
     SearchRequest,
     SearchResponse,
     SearchResult,
@@ -339,9 +341,26 @@ async def end_meeting(
         {"question": redact(q.question)[:500], "answer": redact(q.answer)[:1000]}
         for q in body.questions
     ]
+    await save_questions(
+        session,
+        meeting,
+        [AskedQuestion(q.question, q.page, q.answered) for q in body.questions],
+    )
     company_id = meeting.company_id
     await session.commit()
     await queue.enqueue_recap(meeting_id, company_id)
+
+
+@router.post("/meetings/{meeting_id}/rating", status_code=status.HTTP_204_NO_CONTENT)
+async def save_rating(meeting_id: uuid.UUID, body: RatingRequest, session: Session) -> None:
+    """The customer rated the meeting (1 to 5 stars, optional comment)."""
+    product = await _scope(session, body.product_id)
+    meeting = await session.get(Meeting, meeting_id)
+    if meeting is None or meeting.product_id != product.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
+    meeting.rating = body.stars
+    meeting.rating_comment = " ".join(redact(body.comment).split())[:500]
+    await session.commit()
 
 
 @router.post("/meetings/{meeting_id}/usage", status_code=status.HTTP_204_NO_CONTENT)

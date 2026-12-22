@@ -26,6 +26,7 @@ from showpath_protocol.models import (
     PageSnapshotMessage,
     PlanItem,
     PlanUpdateMessage,
+    RatingMessage,
     StaffReleaseMessage,
     StatusMessage,
     StepTarget,
@@ -46,6 +47,7 @@ AnyMessage = (
     | HelperStatusMessage
     | ChatMessage
     | StaffReleaseMessage
+    | RatingMessage
 )
 
 
@@ -92,6 +94,7 @@ __all__ = [
     "PageSnapshotMessage",
     "PlanItem",
     "PlanUpdateMessage",
+    "RatingMessage",
     "StaffReleaseMessage",
     "StatusMessage",
     "StepTarget",

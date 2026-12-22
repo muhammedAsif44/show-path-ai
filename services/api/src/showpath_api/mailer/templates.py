@@ -159,3 +159,60 @@ def reminder_email(product: str, name: str, when: str, soon: bool) -> tuple[str,
     )
     text = f"Your meeting {lead}: {when}. Use the Join link in your booking email or calendar."
     return _layout("Meeting reminder", body, product), text
+
+
+@dataclass
+class WeeklySummary:
+    product: str
+    period: str  # e.g. "14 Dec to 20 Dec"
+    meetings: int
+    finished: int
+    rating: str  # e.g. "4.5 (6 ratings)" or "no ratings yet"
+    hours_saved: float
+    handoffs: int
+    top_questions: list[tuple[str, int]] = field(default_factory=list)
+    confusing_page: str = ""
+    gaps: int = 0
+    outdated: int = 0
+    url: str = ""
+
+
+def weekly_email(summary: WeeklySummary) -> tuple[str, str, str]:
+    """(subject, html, text) of the weekly Insights summary for company admins."""
+    s = summary
+    facts = [
+        ("Meetings", f"{s.meetings} ({s.finished} finished)"),
+        ("Rating", s.rating),
+        ("Estimated human hours saved", f"{s.hours_saved:g}"),
+        ("Times a person had to join", str(s.handoffs)),
+    ]
+    rows = "".join(
+        f'<tr><td style="padding:6px 0;color:#5f5c78;">{escape(k)}</td>'
+        f'<td style="padding:6px 0;text-align:right;font-weight:600;">{escape(v)}</td></tr>'
+        for k, v in facts
+    )
+    body = f'<table role="presentation" width="100%" cellspacing="0">{rows}</table>'
+    text = [f"{s.product}: week {s.period}", ""] + [f"{k}: {v}" for k, v in facts]
+    if s.top_questions:
+        items = "".join(f"<li>{escape(n)} ({c})</li>" for n, c in s.top_questions)
+        body += f"<h3 style='margin:20px 0 6px;font-size:16px;'>Top questions</h3><ul>{items}</ul>"
+        text += ["", "Top questions:"] + [f"- {n} ({c})" for n, c in s.top_questions]
+    todo = []
+    if s.confusing_page:
+        todo.append(f"Most confusing page: {s.confusing_page}")
+    if s.gaps:
+        todo.append(f"{s.gaps} question topic(s) the AI could not answer. Add them to knowledge.")
+    if s.outdated:
+        todo.append(f"{s.outdated} workflow step(s) are outdated. Fix them.")
+    if todo:
+        items = "".join(f"<li>{escape(t)}</li>" for t in todo)
+        body += f"<h3 style='margin:20px 0 6px;font-size:16px;'>To do</h3><ul>{items}</ul>"
+        text += ["", "To do:"] + [f"- {t}" for t in todo]
+    if s.url:
+        body += _button(s.url, "Open Insights")
+        text += ["", f"Open Insights: {s.url}"]
+    return (
+        f"Weekly summary: {s.product}",
+        _layout("Your week with Showpath", body, s.product),
+        "\n".join(text),
+    )

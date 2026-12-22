@@ -92,5 +92,15 @@ class UsageRequest(BaseModel):
     usage: Annotated[dict[str, Annotated[float, Field(ge=0)]], Field(max_length=20)]
 
 
+class RatingRequest(BaseModel):
+    """The customer rated the meeting just before leaving."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID
+    stars: Annotated[int, Field(ge=1, le=5)]
+    comment: Annotated[str, StringConstraints(max_length=500)] = ""
+
+
 class CreatedResponse(BaseModel):
     id: uuid.UUID

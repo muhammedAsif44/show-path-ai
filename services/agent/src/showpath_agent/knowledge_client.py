@@ -76,6 +76,13 @@ class KnowledgeClient:
         if response.status_code != 204:
             raise KnowledgeError(f"HTTP {response.status_code}")
 
+    async def save_rating(self, meeting_id: str, stars: int, comment: str) -> None:
+        """The customer's rating (1 to 5 stars, optional comment). The API blurs the comment."""
+        body = {"product_id": self._product_id, "stars": stars, "comment": comment[:500]}
+        response = await self._call("POST", f"/internal/meetings/{meeting_id}/rating", json=body)
+        if response.status_code != 204:
+            raise KnowledgeError(f"HTTP {response.status_code}")
+
     async def meeting_plan(self, meeting_id: str) -> dict[str, Any]:
         """The customer's learning plan with saved progress (also from earlier meetings)."""
         response = await self._call(
@@ -105,7 +112,7 @@ class KnowledgeClient:
             raise KnowledgeError(f"HTTP {response.status_code}")
         return str(response.json()["state"])
 
-    async def end_meeting(self, meeting_id: str, questions: list[dict[str, str]]) -> None:
+    async def end_meeting(self, meeting_id: str, questions: list[dict[str, object]]) -> None:
         """The meeting is over: the API marks it ended and sends the recap email."""
         body = {"product_id": self._product_id, "questions": questions}
         response = await self._call("POST", f"/internal/meetings/{meeting_id}/end", json=body)

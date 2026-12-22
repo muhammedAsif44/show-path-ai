@@ -123,3 +123,12 @@ class SuggestionRow(BaseModel):
 
 class CompanySettings(BaseModel):
     transcript_retention_days: int = Field(ge=0, le=3650)
+    # How many hours a human onboarding takes (Insights estimates the hours the AI saved).
+    human_onboarding_hours: float = Field(default=2, ge=0, le=1000)
+
+
+class CompanySettingsUpdate(BaseModel):
+    """Send only what changes."""
+
+    transcript_retention_days: int | None = Field(default=None, ge=0, le=3650)
+    human_onboarding_hours: float | None = Field(default=None, ge=0, le=1000)

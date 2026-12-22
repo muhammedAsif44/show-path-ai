@@ -19,8 +19,8 @@ import {
   VideoTrack,
 } from '@livekit/components-react';
 import { ConnectionState, Track } from 'livekit-client';
-import type { ArrowClearMessage, ArrowShowMessage } from '@showpath/protocol';
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { envelope, type ArrowClearMessage, type ArrowShowMessage } from '@showpath/protocol';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import { useHelper } from '@/hooks/useHelper';
 import { useProtocol } from '@/hooks/useProtocol';
@@ -29,6 +29,7 @@ import { initialMeetingState, meetingReducer } from '@/room/meetingState';
 import { ScreenShareView } from '@/room/ScreenShareView';
 import { StatusChip } from '@/room/StatusChip';
 import { Button } from '@/components/ui/button';
+import { RatingCard } from '@/room/RatingCard';
 import { RoomLayout } from '@/room/RoomLayout';
 import type { LinkState } from '@/room/ReconnectBanner';
 
@@ -49,6 +50,7 @@ export function LiveRoom({ meetingId, productName, customerName, notice, onLeave
       arrowToHelper.current?.(message);
     dispatch({ kind: 'agent_message', message });
   });
+  const [askRating, setAskRating] = useState(false);
   const helper = useHelper({ meetingId, send });
   const { sendArrow } = helper;
   useEffect(() => {
@@ -95,6 +97,16 @@ export function LiveRoom({ meetingId, productName, customerName, notice, onLeave
   const presenter =
     state.presenter === 'listening' && agentIsSpeaking ? 'speaking' : state.presenter;
 
+  // The customer pressed Leave: send the rating (if any), give it a moment to arrive, then leave.
+  const submitRating = useCallback(
+    async (stars: number, comment: string) => {
+      await send({ ...envelope(), type: 'rating', stars, ...(comment ? { comment } : {}) });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      onLeave();
+    },
+    [send, onLeave],
+  );
+
   const onSendChat = useCallback(
     async (text: string) => {
       const sent = await sendChat(text);
@@ -136,7 +148,7 @@ export function LiveRoom({ meetingId, productName, customerName, notice, onLeave
       <VideoTrack trackRef={myCamera} />
     ) : null;
 
-  return (
+  const layout = (
     <RoomLayout
       productName={productName}
       customerName={customerName}
@@ -161,11 +173,18 @@ export function LiveRoom({ meetingId, productName, customerName, notice, onLeave
       notice={notice}
       onToggleMic={() => void mic.toggle()}
       onToggleCam={() => void cam.toggle()}
-      onLeave={onLeave}
+      onLeave={() => setAskRating(true)}
       onSendChat={onSendChat}
       helper={helper}
       guideView={guideView}
     />
+  );
+
+  return (
+    <>
+      {layout}
+      {askRating && <RatingCard onSubmit={submitRating} onSkip={onLeave} />}
+    </>
   );
 }
 

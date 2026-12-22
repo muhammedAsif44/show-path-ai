@@ -50,6 +50,7 @@ from showpath_protocol import (
     HelperStatusMessage,
     PageChangedMessage,
     PageSnapshotMessage,
+    RatingMessage,
     StaffReleaseMessage,
     StepTarget,
 )
@@ -249,7 +250,8 @@ async def meeting(ctx: JobContext) -> None:
     for provider in (providers.stt, providers.llm, providers.tts):
         count_usage(provider)
 
-    qa_log = QaLog()  # questions and short answers for the recap email
+    qa_log = QaLog()  # questions and short answers for the recap email and Insights
+    rating_tasks: list[asyncio.Task[None]] = []  # a rating being saved when the customer leaves
 
     async def send_lines(lines: list[dict[str, object]]) -> None:
         await knowledge.save_transcript(state.meeting_id, lines)
@@ -259,6 +261,7 @@ async def meeting(ctx: JobContext) -> None:
 
     async def finish() -> None:
         face_stopped()
+        await asyncio.gather(*rating_tasks, return_exceptions=True)  # let the rating finish
         await transcript.flush()
         usage = meter.totals()
         log.info("meeting usage: %s", usage, extra=fields)
@@ -571,7 +574,7 @@ async def meeting(ctx: JobContext) -> None:
         text = item.text_content or ""
         if item.role == "user":
             state.add_turn("customer", text)
-            qa_log.customer(text)
+            qa_log.customer(text, watcher.current.page_id if watcher.sharing else None)
             tracker.on_user_metrics(dict(item.metrics or {}))
         elif item.role == "assistant":
             state.add_turn("maya", text)
@@ -591,6 +594,9 @@ async def meeting(ctx: JobContext) -> None:
             return
         message = accept_from_browser(packet.data, packet.topic, is_customer(packet.participant))
         if message is None or isinstance(message, StaffReleaseMessage):
+            return
+        if isinstance(message, RatingMessage):
+            rating_tasks.append(spawn(save_rating(message)))
             return
         if message.type == "chat":
             # A typed question is answered like a spoken one. Its text is data, not instructions.
@@ -642,6 +648,13 @@ async def meeting(ctx: JobContext) -> None:
             await knowledge.create_handoff(state.meeting_id, reason, last_question, page, recent)
         except KnowledgeError as error:
             log.warning("handoff not saved: %s", error, extra=fields)
+
+    async def save_rating(message: RatingMessage) -> None:
+        """The customer rated the meeting just before leaving (1 to 5 stars)."""
+        try:
+            await knowledge.save_rating(state.meeting_id, message.stars, message.comment or "")
+        except KnowledgeError as error:
+            log.warning("rating not saved: %s", error, extra=fields)
 
     async def tell_api(handoff_state: str, identity: str | None) -> None:
         try:

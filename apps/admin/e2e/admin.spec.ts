@@ -41,6 +41,22 @@ async function fakeApi(page: Page) {
     hours: null as unknown,
     joined: [] as string[],
     suggestions: [] as { id: string; question: string; answer: string; status: string }[],
+    outdated: [
+      {
+        alert_id: 'a1',
+        workflow_id: 'w1',
+        workflow_name: 'Create a booking',
+        step_number: 2,
+        step_text: 'New Booking',
+        reason: "Button 'New Booking' not found",
+        times: 3,
+        last_seen: '2026-12-20T05:00:00Z',
+        page_id: null,
+        page_title: 'Bookings',
+        has_screenshot: false,
+      },
+    ] as object[],
+    refreshed: 0,
   };
   await page.route('http://localhost:8000/**', async (route) => {
     const request = route.request();
@@ -69,7 +85,8 @@ async function fakeApi(page: Page) {
       state.docs.push(doc);
       return json(doc, 202);
     }
-    if (path.endsWith('/questions') && method === 'GET') return json([]);
+    if (path.endsWith('/questions') && !path.includes('/insights/') && method === 'GET')
+      return json([]);
     if (path.endsWith('/evals') && method === 'GET')
       return json([
         { id: 'r1', status: 'done', passed: true, scores: [], failures: [], error: '' },
@@ -79,7 +96,7 @@ async function fakeApi(page: Page) {
       return route.fulfill({ status: 204, headers });
     }
     if (path.endsWith('/documents')) return json(state.docs);
-    if (path.endsWith('/pages')) return json([page1]);
+    if (path.endsWith('/pages') && !path.includes('/insights/')) return json([page1]);
     if (path.endsWith('/presenter')) return json({ arrow_color: '#FF6B4A' });
     if (path.endsWith('/workflows/w1') && method === 'PUT') {
       state.saved = request.postDataJSON();
@@ -228,6 +245,81 @@ async function fakeApi(page: Page) {
     if (path.endsWith('/suggestions/s1/approve')) {
       state.suggestions = state.suggestions.map((x) => ({ ...x, status: 'approved' }));
       return json(state.suggestions[0]);
+    }
+    if (path.endsWith('/insights/overview'))
+      return json({
+        start: '2026-12-01',
+        end: '2026-12-03',
+        meetings: 5,
+        finished_meetings: 4,
+        avg_minutes: 22.5,
+        tasks_finished: 7,
+        practice_finished: 2,
+        handoffs: 1,
+        wrong_clicks: 3,
+        rating_avg: 4.5,
+        rating_count: 4,
+        human_hours_per_onboarding: 2,
+        hours_saved: 6.5,
+        cost_total: null,
+        cost_per_meeting: null,
+        days: [
+          { day: '2026-12-01', meetings: 1, questions: 2 },
+          { day: '2026-12-02', meetings: 3, questions: 6 },
+          { day: '2026-12-03', meetings: 1, questions: 1 },
+        ],
+      });
+    if (path.endsWith('/insights/plans'))
+      return json([
+        { role: 'Accountant', customers: 2, tasks: 3, done: 3, taught: 1, percent_done: 50 },
+      ]);
+    if (path.endsWith('/insights/questions'))
+      return json({
+        last_refresh: '2026-12-03T21:30:00Z',
+        topics: [
+          {
+            id: 'g1',
+            name: 'Adding a new guest',
+            count: 4,
+            unanswered: 1,
+            example: 'How do I add a guest?',
+            weeks: [
+              { week: '2026-11-30', count: 4 },
+              { week: '2026-12-07', count: 0 },
+            ],
+          },
+        ],
+      });
+    if (path.endsWith('/insights/refresh')) {
+      state.refreshed += 1;
+      return json({ queued: true }, 202);
+    }
+    if (path.endsWith('/insights/pages'))
+      return json([
+        {
+          page_key: 'bookings',
+          title: 'Bookings',
+          page_id: 'p1',
+          questions: 2,
+          wrong_clicks: 3,
+          hints: 1,
+          score: 9,
+        },
+      ]);
+    if (path.endsWith('/insights/gaps'))
+      return json([
+        {
+          id: 'gap1',
+          name: 'Exporting to Tally',
+          count: 2,
+          examples: ['How do I export to Tally?'],
+          last_seen: '2026-12-03T05:00:00Z',
+        },
+      ]);
+    if (path.endsWith('/insights/outdated')) return json(state.outdated);
+    if (path.includes('/insights/outdated/') && path.endsWith('/resolve')) {
+      state.outdated = [];
+      return route.fulfill({ status: 204, headers });
     }
     return json({ detail: 'Not found' }, 404);
   });
@@ -393,4 +485,50 @@ test('see a meeting that needs a person, join it, and teach the AI the answer', 
   await page.getByRole('button', { name: 'Approve: add to knowledge' }).click();
   await expect(page.getByText('Nothing here')).toBeVisible();
   expect(state.suggestions[0]?.status).toBe('approved');
+});
+
+test('Insights: see numbers, top questions, confusing pages, gaps and fix an outdated step', async ({
+  page,
+}) => {
+  const state = await fakeApi(page);
+  state.products.push({
+    id: 'x1',
+    name: 'Orvyn PMS',
+    slug: 'orvynpms',
+    domains: [],
+    has_logo: false,
+  });
+  await page.goto('/p/x1/insights');
+  await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible();
+  await expect(page.getByText('6.5')).toBeVisible(); // human hours saved
+  await expect(page.getByText('4.5 / 5')).toBeVisible();
+  await expect(page.getByText('Not set')).toBeVisible(); // prices not set: cost unknown
+  await expect(page.getByText('Accountant')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Meetings and questions per day' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Top questions' }).click();
+  await expect(page.getByText('Adding a new guest (4)')).toBeVisible();
+  await expect(page.getByText('1 not answered by the AI')).toBeVisible();
+  await page.getByRole('button', { name: 'Group questions now' }).click();
+  await expect.poll(() => state.refreshed).toBe(1);
+
+  await page.getByRole('button', { name: 'Confusing pages' }).click();
+  await expect(page.getByText('3 wrong clicks')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Knowledge gaps' }).click();
+  await expect(page.getByText('How do I export to Tally?')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Outdated steps' }).click();
+  await expect(page.getByText('Create a booking, step 2')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fix this workflow' })).toHaveAttribute(
+    'href',
+    '/p/x1/workflows?workflow=w1',
+  );
+  await page.getByRole('button', { name: 'Mark as fixed' }).click();
+  await expect(page.getByText('No outdated steps')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Overview' }).click();
+  await page.getByLabel('From').fill('2026-12-05');
+  await page.getByLabel('To').fill('2026-12-01');
+  await expect(page.getByText('The start day must not be after the end day.')).toBeVisible();
 });

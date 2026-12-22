@@ -39,6 +39,9 @@
     },
     {
       "$ref": "messages/staff.release.json"
+    },
+    {
+      "$ref": "messages/rating.json"
     }
   ],
   "discriminator": {

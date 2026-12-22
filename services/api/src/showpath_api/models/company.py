@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, Text, func
+from sqlalchemy import DateTime, Float, Integer, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,6 +17,8 @@ class Company(Base):
     transcript_retention_days: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="90"
     )
+    # How many hours a human onboarding takes. Insights uses it to estimate hours saved.
+    human_onboarding_hours: Mapped[float] = mapped_column(Float, nullable=False, server_default="2")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

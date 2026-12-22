@@ -6,17 +6,24 @@ import { Button, ErrorText, Input, Loaded, Panel, Saved } from './ui';
 
 interface CompanySettings {
   transcript_retention_days: number;
+  human_onboarding_hours: number;
 }
 
 function Form({ saved }: { saved: CompanySettings }) {
   const client = useQueryClient();
   const [days, setDays] = useState(String(saved.transcript_retention_days));
+  const [hours, setHours] = useState(String(saved.human_onboarding_hours));
   const save = useMutation({
     mutationFn: () =>
-      api<CompanySettings>('/company/settings', 'PUT', { transcript_retention_days: Number(days) }),
+      api<CompanySettings>('/company/settings', 'PUT', {
+        transcript_retention_days: Number(days),
+        human_onboarding_hours: Number(hours),
+      }),
     onSuccess: (data) => client.setQueryData(['company-settings'], data),
   });
-  const valid = /^\d{1,4}$/.test(days) && Number(days) <= 3650;
+  const daysOk = /^\d{1,4}$/.test(days) && Number(days) <= 3650;
+  const hoursOk = /^\d{1,4}(\.\d)?$/.test(hours) && Number(hours) <= 1000;
+  const valid = daysOk && hoursOk;
   return (
     <form
       className="flex flex-wrap items-end gap-3"
@@ -38,11 +45,29 @@ function Form({ saved }: { saved: CompanySettings }) {
           }}
         />
       </div>
+      <div className="w-56">
+        <Input
+          label="Hours a human onboarding takes"
+          hint="Insights uses it to estimate the hours the AI saved."
+          inputMode="decimal"
+          value={hours}
+          aria-invalid={!hoursOk}
+          onChange={(e) => {
+            save.reset();
+            setHours(e.target.value.trim());
+          }}
+        />
+      </div>
       <Button type="submit" disabled={!valid || save.isPending}>
         Save
       </Button>
       <Saved show={save.isSuccess} />
-      {!valid && <p className="w-full text-sm text-[#b83a1c]">Enter a number from 0 to 3650.</p>}
+      {!daysOk && (
+        <p className="w-full text-sm text-[#b83a1c]">Days: enter a number from 0 to 3650.</p>
+      )}
+      {!hoursOk && (
+        <p className="w-full text-sm text-[#b83a1c]">Hours: enter a number from 0 to 1000.</p>
+      )}
       <ErrorText error={save.error} />
     </form>
   );
@@ -56,7 +81,7 @@ export function RetentionSetting() {
   });
   return (
     <Panel>
-      <h2 className="mb-3 font-semibold">Meeting transcripts</h2>
+      <h2 className="mb-3 font-semibold">Company settings</h2>
       <Loaded query={query}>{(saved) => <Form saved={saved} />}</Loaded>
     </Panel>
   );

@@ -255,6 +255,22 @@ export const PlanUpdateMessageSchema = z
   .describe('The current learning plan and the state of each item.');
 export type PlanUpdateMessage = z.infer<typeof PlanUpdateMessageSchema>;
 
+/** The customer rates the meeting (1 to 5 stars) just before leaving. The comment is optional. */
+export const RatingMessageSchema = z
+  .object({
+    v: ProtocolVersionSchema,
+    id: MessageIdSchema,
+    ts: TimestampSchema,
+    type: z.literal('rating'),
+    stars: z.number().int().gte(1).lte(5),
+    comment: z.string().max(500).optional(),
+  })
+  .strict()
+  .describe(
+    'The customer rates the meeting (1 to 5 stars) just before leaving. The comment is optional.',
+  );
+export type RatingMessage = z.infer<typeof RatingMessageSchema>;
+
 /** A staff member in the meeting hands the conversation back to the AI presenter. Accepted only from a staff participant. */
 export const StaffReleaseMessageSchema = z
   .object({
@@ -373,6 +389,7 @@ export const MessageSchema = z.discriminatedUnion('type', [
   HelperStatusMessageSchema,
   ChatMessageSchema,
   StaffReleaseMessageSchema,
+  RatingMessageSchema,
 ]);
 export type Message = z.infer<typeof MessageSchema>;
 
@@ -390,6 +407,7 @@ export const MESSAGE_TYPES = [
   'helper.status',
   'chat',
   'staff.release',
+  'rating',
 ] as const;
 export type MessageType = (typeof MESSAGE_TYPES)[number];
 
@@ -411,4 +429,5 @@ export const CLIENT_TO_AGENT_TYPES = [
   'helper.status',
   'chat',
   'staff.release',
+  'rating',
 ] as const;

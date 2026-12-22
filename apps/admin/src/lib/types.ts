@@ -216,3 +216,77 @@ export interface Suggestion {
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
 }
+
+// ---- Insights ----
+export interface DayCount {
+  day: string;
+  meetings: number;
+  questions: number;
+}
+export interface Overview {
+  start: string;
+  end: string;
+  meetings: number;
+  finished_meetings: number;
+  avg_minutes: number | null;
+  tasks_finished: number;
+  practice_finished: number;
+  handoffs: number;
+  wrong_clicks: number;
+  rating_avg: number | null;
+  rating_count: number;
+  human_hours_per_onboarding: number;
+  hours_saved: number;
+  cost_total: number | null;
+  cost_per_meeting: number | null;
+  days: DayCount[];
+}
+export interface QuestionTopic {
+  id: string;
+  name: string;
+  count: number;
+  unanswered: number;
+  example: string;
+  weeks: { week: string; count: number }[];
+}
+export interface TopQuestions {
+  topics: QuestionTopic[];
+  last_refresh: string | null;
+}
+export interface ConfusingPage {
+  page_key: string;
+  title: string;
+  page_id: string | null;
+  questions: number;
+  wrong_clicks: number;
+  hints: number;
+  score: number;
+}
+export interface KnowledgeGap {
+  id: string;
+  name: string;
+  count: number;
+  examples: string[];
+  last_seen: string;
+}
+export interface OutdatedStep {
+  alert_id: string;
+  workflow_id: string;
+  workflow_name: string;
+  step_number: number | null;
+  step_text: string;
+  reason: string;
+  times: number;
+  last_seen: string;
+  page_id: string | null;
+  page_title: string | null;
+  has_screenshot: boolean;
+}
+export interface RoleProgress {
+  role: string;
+  customers: number;
+  tasks: number;
+  done: number;
+  taught: number;
+  percent_done: number;
+}

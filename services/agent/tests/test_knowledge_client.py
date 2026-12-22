@@ -65,3 +65,17 @@ async def test_handoff_and_transcript_calls() -> None:
     sent_recent = seen[1][1]["recent"]
     assert isinstance(sent_recent, list) and len(sent_recent[0]["text"]) == 2000
     assert seen[2][1] == {"product_id": "p", "state": "joined", "staff_identity": "staff-1"}
+
+
+async def test_rating_is_sent_with_a_short_comment() -> None:
+    seen: list[tuple[str, dict[str, object]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(204)
+
+    client = KnowledgeClient("http://api", "t", "p", transport=httpx.MockTransport(handler))
+    await client.save_rating("m", 5, "x" * 900)
+    await client.aclose()
+    assert seen[0][0] == "/internal/meetings/m/rating"
+    assert seen[0][1]["stars"] == 5 and len(str(seen[0][1]["comment"])) == 500

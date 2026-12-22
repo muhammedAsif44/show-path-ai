@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, SmallInteger, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -13,6 +13,7 @@ class Meeting(Base):
     __table_args__ = (
         CheckConstraint("language IN ('en', 'ml', 'hi')", name="ck_meetings_language"),
         CheckConstraint("status IN ('created', 'live', 'ended')", name="ck_meetings_status"),
+        CheckConstraint("rating IS NULL OR (rating BETWEEN 1 AND 5)", name="ck_meetings_rating"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -47,3 +48,6 @@ class Meeting(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The customer's rating just before leaving (1 to 5 stars) and an optional comment (blurred).
+    rating: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    rating_comment: Mapped[str] = mapped_column(Text, nullable=False, server_default="")

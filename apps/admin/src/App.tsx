@@ -8,6 +8,7 @@ import { Documents } from '@/pages/Documents';
 import { AcceptInvite, Login } from '@/pages/Login';
 import { Meetings } from '@/pages/Meetings';
 import { Live } from '@/pages/Live';
+import { Insights } from '@/pages/Insights';
 import { Suggestions } from '@/pages/Suggestions';
 import { Pages } from '@/pages/Pages';
 import { PresenterPage } from '@/pages/Presenter';
@@ -56,6 +57,7 @@ export function App() {
             <Route path="/p/:productId/meetings" element={<Meetings />} />
             <Route path="/p/:productId/live" element={<Live />} />
             <Route path="/p/:productId/suggestions" element={<Suggestions />} />
+            <Route path="/p/:productId/insights" element={<Insights />} />
           </Route>
           <Route path="*" element={<Navigate to="/products" replace />} />
         </Routes>

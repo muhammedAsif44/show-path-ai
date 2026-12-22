@@ -349,6 +349,30 @@ class PlanUpdateMessage(BaseModel):
     items: list[PlanItem]
 
 
+class RatingMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    v: Annotated[
+        Literal[1],
+        Field(
+            description="Protocol version. Bump only for breaking changes.", title="ProtocolVersion"
+        ),
+    ]
+    id: Annotated[UUID, Field(description="Unique id of this message (UUID).", title="MessageId")]
+    ts: Annotated[
+        int,
+        Field(
+            description="When the message was created, in milliseconds since 1970 (Date.now()).",
+            ge=0,
+            title="Timestamp",
+        ),
+    ]
+    type: Literal["rating"]
+    stars: Annotated[int, Field(ge=1, le=5)]
+    comment: Annotated[str | None, Field(max_length=500)] = None
+
+
 class StaffReleaseMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -493,6 +517,7 @@ class Message(
         | HelperStatusMessage
         | ChatMessage
         | StaffReleaseMessage
+        | RatingMessage
     ]
 ):
     root: Annotated[
@@ -507,7 +532,8 @@ class Message(
         | ClickMessage
         | HelperStatusMessage
         | ChatMessage
-        | StaffReleaseMessage,
+        | StaffReleaseMessage
+        | RatingMessage,
         Field(
             description='Any data-channel message. The "type" field says which one.',
             discriminator="type",

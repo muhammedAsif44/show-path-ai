@@ -58,6 +58,9 @@ test('Leave goes to "You left the meeting" and forgets the pass', async ({ page 
   await hangLiveKit(page);
   await page.goto(`/m/${MEETING_ID}`);
   await page.getByRole('button', { name: 'Leave' }).click();
+  // Leave first asks "How was your meeting?". Rating is optional: Skip leaves at once.
+  await expect(page.getByRole('dialog', { name: 'How was your meeting?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByRole('heading', { name: 'You left the meeting' })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('showpath.meeting'))).toBeNull();
 });

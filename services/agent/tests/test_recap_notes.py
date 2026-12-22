@@ -14,6 +14,7 @@ def test_only_real_questions_with_their_answer() -> None:
         {
             "question": "How do I add a guest to booking [number]?",
             "answer": "Open Front desk. Then press New Booking.",
+            "answered": True,
         }
     ]
 
@@ -31,3 +32,24 @@ def test_question_rules() -> None:
     assert is_question("Where is it?") and is_question("what does the cash book show")
     assert not is_question("okay thanks") and not is_question("I clicked it now")
     assert short_answer("One. Two! Three?") == "One. Two!"
+
+
+def test_page_and_unanswered_are_kept_for_insights() -> None:
+    log = QaLog()
+    log.customer("How do I export to Tally?", page="invoices")
+    log.presenter("I am not sure about that. I can bring in someone from our team.")
+    log.customer("How do I print an invoice?")
+    log.presenter("Press Print at the top right.")
+    assert log.payload() == [
+        {
+            "question": "How do I export to Tally?",
+            "answer": "I am not sure about that. I can bring in someone from our team.",
+            "answered": False,
+            "page": "invoices",
+        },
+        {
+            "question": "How do I print an invoice?",
+            "answer": "Press Print at the top right.",
+            "answered": True,
+        },
+    ]

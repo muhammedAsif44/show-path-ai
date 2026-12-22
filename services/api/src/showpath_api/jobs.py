@@ -17,6 +17,8 @@ from showpath_api.config import get_settings
 from showpath_api.db.session import get_sessionmaker
 from showpath_api.handoff.alert import send_handoff_alert
 from showpath_api.handoff.channels import build_channels
+from showpath_api.insights.refresh import refresh_one, run_daily
+from showpath_api.insights.weekly import send_weekly
 from showpath_api.knowledge.embeddings import get_embedding_provider
 from showpath_api.knowledge.ingest import ingest_document
 from showpath_api.knowledge.storage import get_storage
@@ -82,16 +84,61 @@ async def transcripts_cleanup_job(ctx: dict[str, Any]) -> int:
     return await delete_old_transcripts(get_sessionmaker(), datetime.now(UTC))
 
 
+async def insights_job(ctx: dict[str, Any]) -> int:
+    """Runs every night (cron): groups the customers' questions and names the groups."""
+    settings = get_settings()
+    if not settings.insights_enabled:
+        return 0
+    return await run_daily(
+        get_sessionmaker(), get_embedding_provider(), get_drafter, settings, datetime.now(UTC)
+    )
+
+
+async def refresh_insights_job(ctx: dict[str, Any], product_id: str, company_id: str) -> int:
+    """ "Refresh now" in the admin panel: one product."""
+    return await refresh_one(
+        get_sessionmaker(),
+        uuid.UUID(company_id),
+        uuid.UUID(product_id),
+        get_embedding_provider(),
+        get_drafter,
+        get_settings(),
+        datetime.now(UTC),
+    )
+
+
+async def weekly_summary_job(ctx: dict[str, Any]) -> int:
+    """Runs once a week (cron): the Insights summary email for company admins."""
+    settings = get_settings()
+    if not settings.insights_enabled:
+        return 0
+    return await send_weekly(get_sessionmaker(), get_email_provider(), settings, datetime.now(UTC))
+
+
 async def _startup(ctx: dict[str, Any]) -> None:
     configure_logging(get_settings().log_level)
 
 
 class WorkerSettings:
-    functions = [ingest_document_job, build_drafts_job, send_recap_job, handoff_alert_job]
+    functions = [
+        ingest_document_job,
+        build_drafts_job,
+        send_recap_job,
+        handoff_alert_job,
+        refresh_insights_job,
+    ]
     # A cron job is a timer: ARQ runs it at these seconds of every minute (here: second 0).
     cron_jobs = [
         cron(reminders_job, second=0, run_at_startup=True),
         cron(transcripts_cleanup_job, minute=5, second=30, run_at_startup=True),
+        cron(insights_job, hour=get_settings().insights_hour_utc, minute=30, second=0),
+        cron(
+            weekly_summary_job,
+            weekday=get_settings().insights_weekly_weekday,
+            hour=get_settings().insights_weekly_hour_utc,
+            minute=30,
+            second=0,
+        ),
     ]
     on_startup = _startup
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
@@ -106,6 +153,8 @@ class JobQueue(Protocol):
     async def enqueue_recap(self, meeting_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
 
     async def enqueue_handoff(self, handoff_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
+
+    async def enqueue_insights(self, product_id: uuid.UUID, company_id: uuid.UUID) -> None: ...
 
 
 class ArqQueue:
@@ -130,6 +179,16 @@ class ArqQueue:
             self._pool = await create_pool(RedisSettings.from_dsn(get_settings().redis_url))
         await self._pool.enqueue_job(
             "handoff_alert_job", str(handoff_id), str(company_id), _job_id=f"handoff-{handoff_id}"
+        )
+
+    async def enqueue_insights(self, product_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        if self._pool is None:
+            self._pool = await create_pool(RedisSettings.from_dsn(get_settings().redis_url))
+        await self._pool.enqueue_job(
+            "refresh_insights_job",
+            str(product_id),
+            str(company_id),
+            _job_id=f"insights-{product_id}",
         )
 
     async def enqueue_ingest(self, document_id: uuid.UUID, company_id: uuid.UUID) -> None:

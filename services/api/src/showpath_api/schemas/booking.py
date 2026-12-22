@@ -95,6 +95,9 @@ class BookingDone(BaseModel):
 class QuestionAnswer(BaseModel):
     question: Annotated[str, StringConstraints(max_length=500)]
     answer: Annotated[str, StringConstraints(max_length=1000)]
+    # For Insights: the page the customer was on (our page card key) and whether the AI knew.
+    page: Annotated[str, StringConstraints(max_length=200)] | None = None
+    answered: bool = True
 
 
 class MeetingEndBody(BaseModel):

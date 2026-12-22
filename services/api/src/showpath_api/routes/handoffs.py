@@ -22,6 +22,7 @@ from showpath_api.livekit import LiveKitError, LiveKitGateway, get_livekit_gatew
 from showpath_api.models import Company, Handoff, KnowledgeSuggestion, Meeting, User
 from showpath_api.schemas.handoffs import (
     CompanySettings,
+    CompanySettingsUpdate,
     HandoffRow,
     LiveMeeting,
     StaffJoin,
@@ -306,8 +307,13 @@ async def read_settings(member: Reader, session: Db) -> CompanySettings:
 
 
 @company.put("/settings")
-async def save_settings(body: CompanySettings, member: Manager, session: Db) -> CompanySettings:
+async def save_settings(
+    body: CompanySettingsUpdate, member: Manager, session: Db
+) -> CompanySettings:
     found = await _company(session, member)
-    found.transcript_retention_days = body.transcript_retention_days
+    if body.transcript_retention_days is not None:
+        found.transcript_retention_days = body.transcript_retention_days
+    if body.human_onboarding_hours is not None:
+        found.human_onboarding_hours = body.human_onboarding_hours
     await session.commit()
-    return body
+    return CompanySettings.model_validate(found, from_attributes=True)

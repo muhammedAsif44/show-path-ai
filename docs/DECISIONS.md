@@ -108,3 +108,14 @@
 - Transcripts are kept 90 days by default; a company can pick 0 (never save) up to 3650 days.
 - Staff answers become knowledge only after a person approves them.
 - Alerts go through a `HandoffChannel` interface (email, Slack webhook). `SHOWPATH_API_HANDOFF_CHANNELS` picks them.
+
+## Insights decisions (2026-12-22)
+- The nightly job only does the heavy part (embed, group, name). All counts and charts are plain SQL when the page opens, so the numbers are always exact and the date filter is free.
+- Grouping uses embeddings and a similarity limit (0.78, set after measuring the real model), not an LLM. The LLM only names groups, and has a plain fallback.
+- Insights keeps its own blurred copy of each question (`insight_questions`, 90 days by default) instead of reading transcripts, because transcripts can be switched off (retention 0) and Insights should still work.
+- Charts are plain SVG and HTML (no chart library). Every chart has a hidden table for screen readers and a sentence that explains it.
+- Hours saved is a conservative estimate: only finished-task meetings without a person, and never more than the human time. The human time is a company setting (default 2 hours).
+- Cost is an estimate from prices in `.env`. No prices set means "Not set", never a fake zero.
+- The rating is optional and comes from the meeting screen through the data channel (message `rating`), so no public rating link or token is needed.
+- Weekly summary goes to owners and admins only, once per product per week, and not at all in a quiet week.
+- The project license is Apache-2.0 (patent grant, accepted by most companies).
